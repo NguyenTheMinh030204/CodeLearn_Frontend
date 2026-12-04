@@ -1,0 +1,58 @@
+import type { LearningResource } from '@/shared/types/learning.types';
+
+export const MOCK_LEARNING_RESOURCES: LearningResource[] = [
+  {
+    id: 'res-01',
+    lessonId: 'les-01-1-1',
+    title: 'Tài liệu tóm tắt cú pháp C# cơ bản (PDF)',
+    resourceType: 'Slide',
+    url: 'https://learn.microsoft.com/vi-vn/dotnet/csharp/',
+    fileSizeBytes: 1245000,
+    createdAt: '2026-02-01T08:00:00Z',
+  },
+  {
+    id: 'res-02',
+    lessonId: 'les-01-1-2',
+    title: 'Mã nguồn ví dụ biến và kiểu dữ liệu',
+    resourceType: 'SourceCode',
+    url: 'https://github.com/dotnet/samples',
+    fileSizeBytes: 42500,
+    createdAt: '2026-02-02T08:00:00Z',
+  },
+  {
+    id: 'res-03',
+    lessonId: 'les-03-1-1',
+    title: 'So sánh độ phức tạp các cấu trúc dữ liệu',
+    resourceType: 'Slide',
+    url: 'https://visualgo.net/en',
+    fileSizeBytes: 890000,
+    createdAt: '2026-02-15T08:00:00Z',
+  },
+  {
+    id: 'res-04',
+    lessonId: 'les-08-1-1',
+    title: 'Tài liệu chính thức React + TypeScript',
+    resourceType: 'Link',
+    url: 'https://react.dev/learn/typescript',
+    fileSizeBytes: null,
+    createdAt: '2026-03-05T08:00:00Z',
+  },
+  {
+    id: 'res-05',
+    lessonId: 'les-10-1-1',
+    title: 'Sổ tay câu lệnh PostgreSQL thông dụng',
+    resourceType: 'File',
+    url: 'https://www.postgresql.org/docs/current/tutorial.html',
+    fileSizeBytes: 640000,
+    createdAt: '2026-03-18T08:00:00Z',
+  },
+  {
+    id: 'res-06',
+    lessonId: 'les-12-1-1',
+    title: 'Mẫu docker-compose cho môi trường học tập',
+    resourceType: 'SourceCode',
+    url: 'https://docs.docker.com/compose/',
+    fileSizeBytes: 18400,
+    createdAt: '2026-03-22T08:00:00Z',
+  },
+];

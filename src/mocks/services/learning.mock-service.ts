@@ -1,0 +1,249 @@
+import { mockStore, simulateDelay } from '@/mocks/store';
+import type {
+  Category,
+  Chapter,
+  Course,
+  CourseLevel,
+  LearningResource,
+  Lesson,
+} from '@/shared/types/learning.types';
+
+export interface CourseListItem extends Course {
+  categoryName: string;
+  categoryCode: string;
+  chapterCount: number;
+  lessonCount: number;
+  completedLessonsCount: number;
+  progressPercent: number;
+  isEnrolled: boolean;
+}
+
+export interface ChapterWithLessons extends Chapter {
+  lessons: Array<
+    Lesson & {
+      isCompleted: boolean;
+    }
+  >;
+}
+
+export interface CourseDetailView extends CourseListItem {
+  chapters: ChapterWithLessons[];
+}
+
+export interface LessonDetailView {
+  lesson: Lesson;
+  chapter: Chapter;
+  course: Course;
+  isEnrolled: boolean;
+  isCompleted: boolean;
+  resources: LearningResource[];
+  relatedProblems: Array<{ id: string; code: string; title: string; difficulty: string }>;
+  prevLessonId: string | null;
+  nextLessonId: string | null;
+  chapters: ChapterWithLessons[];
+}
+
+function buildCourseListItem(course: Course, userId: string): CourseListItem {
+  const category = mockStore.categories.find((c) => c.id === course.categoryId);
+  const chapters = mockStore.chapters.filter((ch) => ch.courseId === course.id);
+  const chapterIds = new Set(chapters.map((ch) => ch.id));
+  const lessons = mockStore.lessons.filter((l) => chapterIds.has(l.chapterId) && l.isPublished);
+  const completedLessonsCount = lessons.filter((l) =>
+    mockStore.lessonProgresses.some(
+      (lp) => lp.userId === userId && lp.lessonId === l.id && lp.isCompleted
+    )
+  ).length;
+  const isEnrolled = mockStore.enrollments.some(
+    (e) => e.userId === userId && e.courseId === course.id
+  );
+  const progressPercent =
+    lessons.length > 0 ? Math.round((completedLessonsCount / lessons.length) * 100) : 0;
+
+  return {
+    ...course,
+    categoryName: category?.name ?? 'Chưa phân loại',
+    categoryCode: category?.code ?? 'OTHER',
+    chapterCount: chapters.length,
+    lessonCount: lessons.length,
+    completedLessonsCount,
+    progressPercent,
+    isEnrolled,
+  };
+}
+
+export const learningMockService = {
+  async getCategories(): Promise<Category[]> {
+    await simulateDelay(100);
+    return [...mockStore.categories].sort((a, b) => a.displayOrder - b.displayOrder);
+  },
+
+  async getCourses(
+    userId: string,
+    filters?: { search?: string; categoryId?: string; level?: CourseLevel | ''; enrolledOnly?: boolean }
+  ): Promise<CourseListItem[]> {
+    await simulateDelay();
+    const search = filters?.search?.trim().toLowerCase() ?? '';
+    const published = mockStore.courses.filter((c) => c.isPublished && !c.deletedAt);
+
+    let items = published.map((c) => buildCourseListItem(c, userId));
+
+    if (search) {
+      items = items.filter(
+        (c) =>
+          c.title.toLowerCase().includes(search) ||
+          (c.description ?? '').toLowerCase().includes(search)
+      );
+    }
+    if (filters?.categoryId) {
+      items = items.filter((c) => c.categoryId === filters.categoryId);
+    }
+    if (filters?.level) {
+      items = items.filter((c) => c.level === filters.level);
+    }
+    if (filters?.enrolledOnly) {
+      items = items.filter((c) => c.isEnrolled);
+    }
+
+    return items;
+  },
+
+  async getCourseDetail(courseId: string, userId: string): Promise<CourseDetailView> {
+    await simulateDelay();
+    const course = mockStore.courses.find(
+      (c) => c.id === courseId && c.isPublished && !c.deletedAt
+    );
+    if (!course) throw new Error('Không tìm thấy khóa học.');
+
+    const base = buildCourseListItem(course, userId);
+    const chapters = mockStore.chapters
+      .filter((ch) => ch.courseId === course.id)
+      .sort((a, b) => a.orderIndex - b.orderIndex)
+      .map((ch) => ({
+        ...ch,
+        lessons: mockStore.lessons
+          .filter((l) => l.chapterId === ch.id && l.isPublished)
+          .sort((a, b) => a.orderIndex - b.orderIndex)
+          .map((l) => ({
+            ...l,
+            isCompleted: mockStore.lessonProgresses.some(
+              (lp) => lp.userId === userId && lp.lessonId === l.id && lp.isCompleted
+            ),
+          })),
+      }));
+
+    return { ...base, chapters };
+  },
+
+  async enrollCourse(courseId: string, userId: string): Promise<void> {
+    await simulateDelay();
+    const course = mockStore.courses.find((c) => c.id === courseId && c.isPublished && !c.deletedAt);
+    if (!course) throw new Error('Khóa học không tồn tại.');
+
+    const exists = mockStore.enrollments.some(
+      (e) => e.userId === userId && e.courseId === courseId
+    );
+    if (exists) {
+      throw new Error('Bạn đã đăng ký khóa học này rồi (BR-05).');
+    }
+
+    mockStore.enrollments.push({
+      userId,
+      courseId,
+      enrolledAt: new Date().toISOString(),
+      completedAt: null,
+    });
+  },
+
+  async getLessonDetail(lessonId: string, userId: string): Promise<LessonDetailView> {
+    await simulateDelay();
+    const lesson = mockStore.lessons.find((l) => l.id === lessonId && l.isPublished);
+    if (!lesson) throw new Error('Không tìm thấy bài học.');
+
+    const chapter = mockStore.chapters.find((ch) => ch.id === lesson.chapterId);
+    if (!chapter) throw new Error('Không tìm thấy chương học.');
+
+    const course = mockStore.courses.find(
+      (c) => c.id === chapter.courseId && c.isPublished && !c.deletedAt
+    );
+    if (!course) throw new Error('Không tìm thấy khóa học.');
+
+    const isEnrolled = mockStore.enrollments.some(
+      (e) => e.userId === userId && e.courseId === course.id
+    );
+    if (!isEnrolled) {
+      throw new Error('Bạn cần đăng ký khóa học trước khi truy cập nội dung bài học.');
+    }
+
+    const chapters = mockStore.chapters
+      .filter((ch) => ch.courseId === course.id)
+      .sort((a, b) => a.orderIndex - b.orderIndex)
+      .map((ch) => ({
+        ...ch,
+        lessons: mockStore.lessons
+          .filter((l) => l.chapterId === ch.id && l.isPublished)
+          .sort((a, b) => a.orderIndex - b.orderIndex)
+          .map((l) => ({
+            ...l,
+            isCompleted: mockStore.lessonProgresses.some(
+              (lp) => lp.userId === userId && lp.lessonId === l.id && lp.isCompleted
+            ),
+          })),
+      }));
+
+    const flatLessons = chapters.flatMap((ch) => ch.lessons);
+    const currentIdx = flatLessons.findIndex((l) => l.id === lesson.id);
+    const prevLessonId = currentIdx > 0 ? flatLessons[currentIdx - 1].id : null;
+    const nextLessonId =
+      currentIdx >= 0 && currentIdx < flatLessons.length - 1
+        ? flatLessons[currentIdx + 1].id
+        : null;
+
+    const isCompleted = mockStore.lessonProgresses.some(
+      (lp) => lp.userId === userId && lp.lessonId === lesson.id && lp.isCompleted
+    );
+
+    const resources = mockStore.learningResources.filter((r) => r.lessonId === lesson.id);
+    const relatedProblems = mockStore.problems
+      .filter((p) => p.lessonId === lesson.id && p.isPublished)
+      .map((p) => ({
+        id: p.id,
+        code: p.code,
+        title: p.title,
+        difficulty: p.difficulty,
+      }));
+
+    return {
+      lesson: structuredClone(lesson),
+      chapter: structuredClone(chapter),
+      course: structuredClone(course),
+      isEnrolled,
+      isCompleted,
+      resources: structuredClone(resources),
+      relatedProblems,
+      prevLessonId,
+      nextLessonId,
+      chapters,
+    };
+  },
+
+  async toggleLessonComplete(lessonId: string, userId: string, completed: boolean): Promise<void> {
+    await simulateDelay();
+    const existing = mockStore.lessonProgresses.find(
+      (lp) => lp.userId === userId && lp.lessonId === lessonId
+    );
+    const now = new Date().toISOString();
+    if (existing) {
+      existing.isCompleted = completed;
+      existing.completedAt = completed ? now : null;
+      existing.lastAccessedAt = now;
+    } else {
+      mockStore.lessonProgresses.push({
+        userId,
+        lessonId,
+        isCompleted: completed,
+        completedAt: completed ? now : null,
+        lastAccessedAt: now,
+      });
+    }
+  },
+};

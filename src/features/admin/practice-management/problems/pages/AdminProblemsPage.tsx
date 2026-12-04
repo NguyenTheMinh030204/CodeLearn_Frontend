@@ -1,0 +1,428 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { FlaskConical, Pencil, Plus, Trash2 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { ROUTES } from '@/app/routes/route-paths';
+import { adminService } from '@/services';
+import { FilterBar } from '@/shared/components/data-display/FilterBar';
+import { PageHeader } from '@/shared/components/data-display/PageHeader';
+import { Table, type ColumnDef } from '@/shared/components/data-display/Table';
+import { ErrorState } from '@/shared/components/feedback/ErrorState';
+import { useToast } from '@/shared/components/feedback/Toast';
+import { Pagination } from '@/shared/components/navigation/Pagination';
+import { Badge } from '@/shared/components/ui/Badge';
+import { Button } from '@/shared/components/ui/Button';
+import { Checkbox } from '@/shared/components/ui/Checkbox';
+import { ConfirmDialog } from '@/shared/components/ui/ConfirmDialog';
+import { FormField } from '@/shared/components/ui/FormField';
+import { Input } from '@/shared/components/ui/Input';
+import { Modal } from '@/shared/components/ui/Modal';
+import { SearchInput } from '@/shared/components/ui/SearchInput';
+import { Select } from '@/shared/components/ui/Select';
+import { Switch } from '@/shared/components/ui/Switch';
+import { Textarea } from '@/shared/components/ui/Textarea';
+import type { Problem, ProblemDifficulty, ProblemType, ProgrammingLanguage } from '@/shared/types/judge.types';
+import type { Category } from '@/shared/types/learning.types';
+
+type ProblemRow = Problem & {
+  categoryName: string;
+  languageCount: number;
+  testCaseCount: number;
+  submissionCount: number;
+};
+
+const PAGE_SIZE = 10;
+
+export function AdminProblemsPage() {
+  const navigate = useNavigate();
+  const { showToast } = useToast();
+
+  const [problems, setProblems] = useState<ProblemRow[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [languages, setLanguages] = useState<ProgrammingLanguage[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const [search, setSearch] = useState('');
+  const [difficultyFilter, setDifficultyFilter] = useState<ProblemDifficulty | ''>('');
+  const [page, setPage] = useState(1);
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState<ProblemRow | null>(null);
+  const [code, setCode] = useState('');
+  const [title, setTitle] = useState('');
+  const [categoryId, setCategoryId] = useState('');
+  const [difficulty, setDifficulty] = useState<ProblemDifficulty>('Easy');
+  const [problemType, setProblemType] = useState<ProblemType>('Algorithm');
+  const [timeLimitMs, setTimeLimitMs] = useState(2000);
+  const [memoryLimitKb, setMemoryLimitKb] = useState(262144);
+  const [descriptionMarkdown, setDescriptionMarkdown] = useState('');
+  const [sqlInitScript, setSqlInitScript] = useState('');
+  const [isPublished, setIsPublished] = useState(true);
+  const [selectedLangIds, setSelectedLangIds] = useState<string[]>([]);
+  const [saving, setSaving] = useState(false);
+
+  const [deleteTarget, setDeleteTarget] = useState<ProblemRow | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const loadData = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const [prbs, cats, langs] = await Promise.all([
+        adminService.getProblems(),
+        adminService.getCategories(),
+        adminService.getLanguages(),
+      ]);
+      setProblems(prbs);
+      setCategories(cats);
+      setLanguages(langs);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không thể tải danh sách bài tập.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadData();
+  }, []);
+
+  const filtered = problems.filter((p) => {
+    const q = search.trim().toLowerCase();
+    const matchQ = !q || p.title.toLowerCase().includes(q) || p.code.toLowerCase().includes(q);
+    const matchDiff = !difficultyFilter || p.difficulty === difficultyFilter;
+    return matchQ && matchDiff;
+  });
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+  const openCreate = () => {
+    setEditing(null);
+    setCode(`CL-${String(problems.length + 1).padStart(3, '0')}`);
+    setTitle('');
+    setCategoryId(categories[0]?.id ?? '');
+    setDifficulty('Easy');
+    setProblemType('Algorithm');
+    setTimeLimitMs(2000);
+    setMemoryLimitKb(262144);
+    setDescriptionMarkdown('### Mô tả bài toán\n\n### Định dạng đầu vào\n\n### Định dạng đầu ra\n');
+    setSqlInitScript('');
+    setIsPublished(true);
+    setSelectedLangIds(languages.slice(0, 3).map((l) => l.id));
+    setModalOpen(true);
+  };
+
+  const openEdit = (row: ProblemRow) => {
+    setEditing(row);
+    setCode(row.code);
+    setTitle(row.title);
+    setCategoryId(row.categoryId);
+    setDifficulty(row.difficulty);
+    setProblemType(row.problemType);
+    setTimeLimitMs(row.timeLimitMs);
+    setMemoryLimitKb(row.memoryLimitKb);
+    setDescriptionMarkdown(row.descriptionMarkdown);
+    setSqlInitScript(row.sqlInitScript ?? '');
+    setIsPublished(row.isPublished);
+    setSelectedLangIds(languages.slice(0, Math.max(1, row.languageCount)).map((l) => l.id));
+    setModalOpen(true);
+  };
+
+  const toggleLanguage = (id: string) => {
+    setSelectedLangIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const handleSave = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!code.trim() || !title.trim() || !categoryId || selectedLangIds.length === 0) {
+      showToast('Vui lòng nhập mã bài, tên bài, danh mục và chọn ít nhất 1 ngôn ngữ.', 'error');
+      return;
+    }
+    setSaving(true);
+    try {
+      await adminService.saveProblem({
+        id: editing?.id,
+        code,
+        title,
+        categoryId,
+        difficulty,
+        problemType,
+        timeLimitMs,
+        memoryLimitKb,
+        descriptionMarkdown,
+        sqlInitScript,
+        isPublished,
+        languageIds: selectedLangIds,
+      });
+      showToast(editing ? 'Đã cập nhật bài tập.' : 'Đã tạo bài tập mới.', 'success');
+      setModalOpen(false);
+      await loadData();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Lưu bài tập thất bại.', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      await adminService.deleteProblem(deleteTarget.id);
+      showToast('Đã xóa bài tập.', 'success');
+      setDeleteTarget(null);
+      await loadData();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Xóa bài tập thất bại.', 'error');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const columns: ColumnDef<ProblemRow>[] = [
+    {
+      key: 'code',
+      header: 'Mã bài',
+      width: '90px',
+      render: (row) => <span className="font-mono text-[13px] font-medium">{row.code}</span>,
+    },
+    {
+      key: 'title',
+      header: 'Tên bài tập',
+      render: (row) => (
+        <div>
+          <p className="font-medium text-[#0A0A0A]">{row.title}</p>
+          <p className="text-[12px] text-[#888888]">{row.categoryName}</p>
+        </div>
+      ),
+    },
+    {
+      key: 'difficulty',
+      header: 'Độ khó',
+      render: (row) => (
+        <Badge
+          tone={
+            row.difficulty === 'Easy' ? 'success' : row.difficulty === 'Medium' ? 'warning' : 'error'
+          }
+        >
+          {row.difficulty}
+        </Badge>
+      ),
+    },
+    {
+      key: 'meta',
+      header: 'Cấu hình',
+      render: (row) => (
+        <span className="text-[12px] text-[#5A5A5C]">
+          {row.languageCount} ngôn ngữ • {row.testCaseCount} test
+        </span>
+      ),
+    },
+    {
+      key: 'actions',
+      header: 'Thao tác',
+      align: 'right',
+      render: (row) => (
+        <div className="inline-flex items-center gap-1.5">
+          <Button
+            variant="outline"
+            size="sm"
+            leftIcon={<FlaskConical className="h-3.5 w-3.5" />}
+            onClick={() => navigate(`${ROUTES.ADMIN.TEST_CASES}?problemId=${row.id}`)}
+          >
+            Test
+          </Button>
+          <Button variant="outline" size="sm" leftIcon={<Pencil className="h-3.5 w-3.5" />} onClick={() => openEdit(row)}>
+            Sửa
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-[#D45656]"
+            leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+            onClick={() => setDeleteTarget(row)}
+          >
+            Xóa
+          </Button>
+        </div>
+      ),
+    },
+  ];
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        title="Quản lý bài tập lập trình"
+        description="Quản lý đề bài, độ khó, giới hạn tài nguyên và ngôn ngữ lập trình được phép nộp."
+        actions={
+          <Button size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={openCreate}>
+            Thêm bài tập
+          </Button>
+        }
+      />
+
+      <FilterBar>
+        <SearchInput
+          value={search}
+          onChange={(v) => {
+            setSearch(v);
+            setPage(1);
+          }}
+          placeholder="Tìm theo mã bài hoặc tên bài..."
+          className="flex-1"
+        />
+        <Select
+          value={difficultyFilter}
+          onChange={(e) => {
+            setDifficultyFilter(e.target.value as ProblemDifficulty | '');
+            setPage(1);
+          }}
+          placeholder="Tất cả độ khó"
+          options={[
+            { value: 'Easy', label: 'Easy' },
+            { value: 'Medium', label: 'Medium' },
+            { value: 'Hard', label: 'Hard' },
+          ]}
+          className="md:w-44"
+        />
+      </FilterBar>
+
+      {error ? (
+        <ErrorState message={error} onRetry={loadData} />
+      ) : (
+        <>
+          <Table columns={columns} data={paged} rowKey={(r) => r.id} loading={loading} />
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            totalItems={filtered.length}
+            pageSize={PAGE_SIZE}
+            onPageChange={setPage}
+          />
+        </>
+      )}
+
+      <Modal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title={editing ? 'Chỉnh sửa bài tập' : 'Thêm bài tập mới'}
+        size="xl"
+      >
+        <form onSubmit={handleSave} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <FormField label="Mã bài" htmlFor="prb-code" required>
+              <Input id="prb-code" value={code} onChange={(e) => setCode(e.target.value)} />
+            </FormField>
+            <FormField label="Tên bài tập" htmlFor="prb-title" required className="sm:col-span-2">
+              <Input id="prb-title" value={title} onChange={(e) => setTitle(e.target.value)} />
+            </FormField>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <FormField label="Danh mục" htmlFor="prb-cat" required>
+              <Select
+                id="prb-cat"
+                value={categoryId}
+                onChange={(e) => setCategoryId(e.target.value)}
+                options={categories.map((c) => ({ value: c.id, label: c.name }))}
+              />
+            </FormField>
+            <FormField label="Độ khó" htmlFor="prb-diff" required>
+              <Select
+                id="prb-diff"
+                value={difficulty}
+                onChange={(e) => setDifficulty(e.target.value as ProblemDifficulty)}
+                options={[
+                  { value: 'Easy', label: 'Easy' },
+                  { value: 'Medium', label: 'Medium' },
+                  { value: 'Hard', label: 'Hard' },
+                ]}
+              />
+            </FormField>
+            <FormField label="Thời gian (ms)" htmlFor="prb-time">
+              <Input
+                id="prb-time"
+                type="number"
+                value={timeLimitMs}
+                onChange={(e) => setTimeLimitMs(Number(e.target.value) || 2000)}
+              />
+            </FormField>
+            <FormField label="Bộ nhớ (KB)" htmlFor="prb-mem">
+              <Input
+                id="prb-mem"
+                type="number"
+                value={memoryLimitKb}
+                onChange={(e) => setMemoryLimitKb(Number(e.target.value) || 262144)}
+              />
+            </FormField>
+          </div>
+
+          <FormField label="Đề bài (Markdown)" htmlFor="prb-md" required>
+            <Textarea
+              id="prb-md"
+              rows={6}
+              value={descriptionMarkdown}
+              onChange={(e) => setDescriptionMarkdown(e.target.value)}
+              className="font-mono text-[13px]"
+            />
+          </FormField>
+
+          {problemType === 'DatabaseSQL' && (
+            <FormField label="Kịch bản khởi tạo SQL (tùy chọn)" htmlFor="prb-sql">
+              <Textarea
+                id="prb-sql"
+                rows={3}
+                value={sqlInitScript}
+                onChange={(e) => setSqlInitScript(e.target.value)}
+                className="font-mono text-[12px]"
+              />
+            </FormField>
+          )}
+
+          <div className="space-y-2">
+            <p className="text-[13px] font-medium text-[#1C1C1E]">Ngôn ngữ lập trình cho phép *</p>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 p-3 rounded-[6px] border border-[#E5E5E5] bg-[#FAFAFA]">
+              {languages.map((lang) => (
+                <Checkbox
+                  key={lang.id}
+                  id={`lang-chk-${lang.id}`}
+                  checked={selectedLangIds.includes(lang.id)}
+                  onChange={() => toggleLanguage(lang.id)}
+                  label={lang.name}
+                />
+              ))}
+            </div>
+          </div>
+
+          <Switch checked={isPublished} onChange={setIsPublished} label="Hiển thị bài tập cho học viên" />
+
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="outline" onClick={() => setModalOpen(false)}>
+              Hủy
+            </Button>
+            <Button type="submit" loading={saving}>
+              Lưu bài tập
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleDelete}
+        loading={deleting}
+        title="Xác nhận xóa bài tập"
+        description={
+          deleteTarget && deleteTarget.submissionCount > 0
+            ? `Cảnh báo: Bài tập "${deleteTarget.title}" đã có ${deleteTarget.submissionCount} lượt nộp bài. Bạn có chắc chắn muốn xóa?`
+            : `Bạn có chắc muốn xóa bài tập "${deleteTarget?.title}"?`
+        }
+        confirmLabel="Xóa bài tập"
+      />
+    </div>
+  );
+}

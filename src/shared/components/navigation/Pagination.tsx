@@ -1,0 +1,63 @@
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Button } from '@/shared/components/ui/Button';
+import { cn } from '@/shared/utils/cn';
+
+export interface PaginationProps {
+  page: number;
+  totalPages: number;
+  totalItems: number;
+  pageSize: number;
+  onPageChange: (page: number) => void;
+  className?: string;
+}
+
+export function Pagination({
+  page,
+  totalPages,
+  totalItems,
+  pageSize,
+  onPageChange,
+  className,
+}: PaginationProps) {
+  if (totalPages <= 1) return null;
+
+  const start = (page - 1) * pageSize + 1;
+  const end = Math.min(totalItems, page * pageSize);
+
+  return (
+    <div
+      className={cn(
+        'flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-3 text-[13px] text-[#5A5A5C]',
+        className
+      )}
+    >
+      <span>
+        Hiển thị <strong className="text-[#0A0A0A] font-medium">{start}–{end}</strong> trong tổng số{' '}
+        <strong className="text-[#0A0A0A] font-medium">{totalItems}</strong> mục
+      </span>
+      <div className="flex items-center gap-1.5">
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={page <= 1}
+          onClick={() => onPageChange(page - 1)}
+          leftIcon={<ChevronLeft className="h-4 w-4" />}
+        >
+          Trước
+        </Button>
+        <span className="px-2.5 text-[13px] font-medium text-[#0A0A0A]">
+          Trang {page} / {totalPages}
+        </span>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={page >= totalPages}
+          onClick={() => onPageChange(page + 1)}
+          rightIcon={<ChevronRight className="h-4 w-4" />}
+        >
+          Sau
+        </Button>
+      </div>
+    </div>
+  );
+}
