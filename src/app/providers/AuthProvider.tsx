@@ -1,10 +1,24 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { AuthModal } from '@/features/auth/components/AuthModal';
 import { authService, type LoginPayload } from '@/services';
 import type { User } from '@/shared/types/user.types';
+
+export type AuthModalMode = 'login' | 'register' | 'forgot' | null;
+
+export interface AuthModalOptions {
+  mode?: Exclude<AuthModalMode, null>;
+  message?: string;
+  redirectTo?: string;
+}
 
 interface AuthContextValue {
   user: User | null;
   loading: boolean;
+  authModalMode: AuthModalMode;
+  authModalMessage: string;
+  authModalRedirectTo: string | null;
+  openAuthModal: (modeOrOptions?: Exclude<AuthModalMode, null> | AuthModalOptions) => void;
+  closeAuthModal: () => void;
   login: (payload: LoginPayload) => Promise<User>;
   loginDemo: (role: 'Client' | 'Admin') => Promise<User>;
   logout: () => Promise<void>;
@@ -16,6 +30,28 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [authModalMode, setAuthModalMode] = useState<AuthModalMode>(null);
+  const [authModalMessage, setAuthModalMessage] = useState('');
+  const [authModalRedirectTo, setAuthModalRedirectTo] = useState<string | null>(null);
+
+  const openAuthModal = useCallback(
+    (modeOrOptions: Exclude<AuthModalMode, null> | AuthModalOptions = 'login') => {
+      if (typeof modeOrOptions === 'string') {
+        setAuthModalMode(modeOrOptions);
+        return;
+      }
+      setAuthModalMode(modeOrOptions.mode ?? 'login');
+      setAuthModalMessage(modeOrOptions.message ?? '');
+      setAuthModalRedirectTo(modeOrOptions.redirectTo ?? null);
+    },
+    []
+  );
+
+  const closeAuthModal = useCallback(() => {
+    setAuthModalMode(null);
+    setAuthModalMessage('');
+    setAuthModalRedirectTo(null);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -54,8 +90,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, loginDemo, logout, refreshUser }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        loading,
+        authModalMode,
+        authModalMessage,
+        authModalRedirectTo,
+        openAuthModal,
+        closeAuthModal,
+        login,
+        loginDemo,
+        logout,
+        refreshUser,
+      }}
+    >
       {children}
+      <AuthModal />
     </AuthContext.Provider>
   );
 }

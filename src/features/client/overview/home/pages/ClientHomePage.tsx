@@ -64,19 +64,19 @@ const PLATFORM_INTRO = [
 ];
 
 export function ClientHomePage() {
-  const { user } = useAuth();
+  const { user, openAuthModal } = useAuth();
   const [courses, setCourses] = useState<CourseListItem[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [problems, setProblems] = useState<ProblemListItem[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!user) return;
+    const userId = user?.id ?? '';
     let active = true;
     Promise.all([
-      learningService.getCourses(user.id),
+      learningService.getCourses(userId),
       learningService.getCategories(),
-      judgeService.getProblems(user.id),
+      judgeService.getProblems(userId),
     ])
       .then(([crs, cats, prbs]) => {
         if (!active) return;
@@ -349,6 +349,16 @@ export function ClientHomePage() {
               <Link
                 key={p.id}
                 to={ROUTES.CLIENT.PROBLEM_WORKSPACE(p.id)}
+                onClick={(e) => {
+                  if (!user) {
+                    e.preventDefault();
+                    openAuthModal({
+                      mode: 'login',
+                      message: 'Vui lòng đăng nhập hoặc đăng ký để vào làm bài tập.',
+                      redirectTo: ROUTES.CLIENT.PROBLEM_WORKSPACE(p.id),
+                    });
+                  }
+                }}
                 className="px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-[#F7F9FC] transition-colors"
               >
                 <div className="flex items-center gap-3 min-w-0">

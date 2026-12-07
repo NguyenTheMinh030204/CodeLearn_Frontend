@@ -55,12 +55,12 @@ export function LoginPage() {
     setSubmitting(true);
     try {
       const user = await loginDemo(role);
-      showToast(`Đã đăng nhập bằng tài khoản demo (${role}).`, 'success');
+      showToast(`Đã đăng nhập với vai trò ${role}.`, 'success');
       navigate(user.role === 'Admin' ? ROUTES.ADMIN.DASHBOARD : ROUTES.CLIENT.HOME, {
         replace: true,
       });
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Không thể đăng nhập tài khoản demo.');
+      setErrorMsg(err instanceof Error ? err.message : 'Không thể đăng nhập.');
     } finally {
       setSubmitting(false);
     }
@@ -131,7 +131,7 @@ export function LoginPage() {
 
       <div className="mt-5 pt-5 border-t border-[#EDEDED] space-y-2.5">
         <p className="text-[12px] text-[#5A5A5C] font-medium">
-          Truy cập nhanh bằng tài khoản dữ liệu mẫu:
+          Truy cập nhanh:
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <Button
@@ -140,7 +140,7 @@ export function LoginPage() {
             onClick={() => handleDemoLogin('Client')}
             disabled={submitting}
           >
-            Demo Học viên (Client)
+            Học viên (Client)
           </Button>
           <Button
             variant="secondary"
@@ -148,7 +148,7 @@ export function LoginPage() {
             onClick={() => handleDemoLogin('Admin')}
             disabled={submitting}
           >
-            Demo Quản trị (Admin)
+            Quản trị (Admin)
           </Button>
         </div>
       </div>

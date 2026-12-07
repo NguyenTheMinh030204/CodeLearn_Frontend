@@ -16,10 +16,9 @@ import {
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { ROUTES } from '@/app/routes/route-paths';
-import { env } from '@/config/env';
 import { Avatar } from '@/shared/components/ui/Avatar';
-import { Badge } from '@/shared/components/ui/Badge';
 import { BrandLogo } from '@/shared/components/ui/BrandLogo';
+import { Button } from '@/shared/components/ui/Button';
 import { IconButton } from '@/shared/components/ui/IconButton';
 import { ThemeToggle } from '@/shared/components/ui/ThemeToggle';
 import { cn } from '@/shared/utils/cn';
@@ -54,7 +53,7 @@ const DEMO_NOTIFICATIONS = [
 ];
 
 export function ClientHeader() {
-  const { user, logout } = useAuth();
+  const { user, logout, openAuthModal } = useAuth();
   const navigate = useNavigate();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -91,14 +90,13 @@ export function ClientHeader() {
     setMenuOpen(false);
     setMobileOpen(false);
     await logout();
-    navigate(ROUTES.LOGIN);
   };
 
   return (
-    <header className="sticky top-0 z-30 h-16 bg-white border-b border-[#E3E9F2] shadow-xs print:hidden">
-      <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4">
+    <header className="fixed top-0 left-0 right-0 z-30 h-16 bg-white/95 dark:bg-[#111827]/95 backdrop-blur-sm border-b border-[#E3E9F2] dark:border-[#1F2937] shadow-xs print:hidden">
+      <div className="max-w-7xl mx-auto h-full px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4">
         {/* Left: Logo + Main Nav */}
-        <div className="flex items-center gap-7 min-w-0">
+        <div className="flex items-center gap-3 xl:gap-6 min-w-0">
           <Link
             to={ROUTES.CLIENT.HOME}
             className="inline-flex items-center text-[#0F172A] dark:text-[#F1F5F9] shrink-0"
@@ -106,14 +104,24 @@ export function ClientHeader() {
             <BrandLogo size="md" textClassName="text-[18px]" />
           </Link>
 
-          <nav aria-label="Điều hướng chính" className="hidden lg:flex items-center gap-1">
+          <nav aria-label="Điều hướng chính" className="hidden lg:flex items-center gap-0.5 xl:gap-1">
             {MAIN_NAV.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
+                onClick={(e) => {
+                  if (!user && item.to === ROUTES.CLIENT.CV_BUILDER) {
+                    e.preventDefault();
+                    openAuthModal({
+                      mode: 'login',
+                      message: 'Vui lòng đăng nhập hoặc đăng ký để sử dụng công cụ Tạo CV.',
+                      redirectTo: ROUTES.CLIENT.CV_BUILDER,
+                    });
+                  }
+                }}
                 className={({ isActive }) =>
                   cn(
-                    'px-3 py-1.5 rounded-[6px] text-[14px] font-medium transition-colors whitespace-nowrap',
+                    'px-2.5 xl:px-3 py-1.5 rounded-[6px] text-[13.5px] xl:text-[14px] font-medium transition-colors whitespace-nowrap',
                     isActive
                       ? 'bg-[#EAF3FF] text-[#1769D2]'
                       : 'text-[#475569] hover:text-[#123B75] hover:bg-[#F7F9FC]'
@@ -127,7 +135,7 @@ export function ClientHeader() {
         </div>
 
         {/* Right: Search, Notifications, User Menu */}
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           <form onSubmit={handleSearch} className="hidden md:flex items-center relative">
             <Search className="h-4 w-4 text-[#888888] absolute left-3 pointer-events-none" />
             <input
@@ -136,59 +144,67 @@ export function ClientHeader() {
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Tìm khóa học..."
               aria-label="Tìm kiếm khóa học"
-              className="h-9 w-48 xl:w-60 pl-9 pr-3 rounded-[8px] border border-[#E5E5E5] bg-[#FAFAFA] text-[13px] text-[#0A0A0A] placeholder:text-[#888888] focus:bg-white focus:border-[#0A0A0A] focus:outline-none transition-colors"
+              className="h-9 w-36 lg:w-44 xl:w-56 pl-9 pr-3 rounded-[8px] border border-[#E5E5E5] bg-[#FAFAFA] text-[13px] text-[#0A0A0A] placeholder:text-[#888888] focus:bg-white focus:border-[#0A0A0A] focus:outline-none transition-colors"
             />
           </form>
 
-          {env.useMock && (
-            <Badge tone="brand" className="hidden xl:inline-flex">
-              Demo
-            </Badge>
-          )}
-
           <ThemeToggle size="md" />
 
-          {/* Notifications */}
-          <div className="relative" ref={notifRef}>
-            <IconButton
-              label="Thông báo học tập"
-              variant="outline"
-              size="md"
-              onClick={() => {
-                setNotifOpen((p) => !p);
-                setUnreadCount(0);
-              }}
-              className="relative"
-            >
-              <Bell className="h-4 w-4" />
-              {unreadCount > 0 && (
-                <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[#00B48A]" />
-              )}
-            </IconButton>
+          {/* Notifications (Authenticated only) */}
+          {user && (
+            <div className="relative" ref={notifRef}>
+              <IconButton
+                label="Thông báo học tập"
+                variant="outline"
+                size="md"
+                onClick={() => {
+                  setNotifOpen((p) => !p);
+                  setUnreadCount(0);
+                }}
+                className="relative"
+              >
+                <Bell className="h-4 w-4" />
+                {unreadCount > 0 && (
+                  <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[#00B48A]" />
+                )}
+              </IconButton>
 
-            {notifOpen && (
-              <div className="absolute right-0 mt-2 w-[calc(100vw-2rem)] sm:w-80 bg-white border border-[#E5E5E5] rounded-[10px] shadow-lg py-2 z-40">
-                <div className="px-4 py-2 border-b border-[#EDEDED] flex items-center justify-between">
-                  <span className="text-[13px] font-semibold text-[#0A0A0A]">Thông báo</span>
-                  <span className="text-[11px] text-[#888888]">Hoạt động gần đây</span>
+              {notifOpen && (
+                <div className="absolute right-0 mt-2 w-[calc(100vw-2rem)] sm:w-80 bg-white border border-[#E5E5E5] rounded-[10px] shadow-lg py-2 z-40">
+                  <div className="px-4 py-2 border-b border-[#EDEDED] flex items-center justify-between">
+                    <span className="text-[13px] font-semibold text-[#0A0A0A]">Thông báo</span>
+                    <span className="text-[11px] text-[#888888]">Hoạt động gần đây</span>
+                  </div>
+                  <ul className="divide-y divide-[#EDEDED]">
+                    {DEMO_NOTIFICATIONS.map((n) => (
+                      <li key={n.id}>
+                        <Link
+                          to={n.to}
+                          onClick={() => setNotifOpen(false)}
+                          className="block px-4 py-2.5 hover:bg-[#FAFAFA] transition-colors"
+                        >
+                          <p className="text-[13px] text-[#1C1C1E] font-medium">{n.title}</p>
+                          <p className="text-[11px] text-[#888888] mt-0.5">{n.time}</p>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-                <ul className="divide-y divide-[#EDEDED]">
-                  {DEMO_NOTIFICATIONS.map((n) => (
-                    <li key={n.id}>
-                      <Link
-                        to={n.to}
-                        onClick={() => setNotifOpen(false)}
-                        className="block px-4 py-2.5 hover:bg-[#FAFAFA] transition-colors"
-                      >
-                        <p className="text-[13px] text-[#1C1C1E] font-medium">{n.title}</p>
-                        <p className="text-[11px] text-[#888888] mt-0.5">{n.time}</p>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+          )}
+
+          {/* Guest Auth Actions */}
+          {!user && (
+            <div className="hidden sm:flex items-center gap-2">
+              <Button variant="outline" size="sm" onClick={() => openAuthModal('login')}>
+                Đăng nhập
+              </Button>
+              <Button size="sm" onClick={() => openAuthModal('register')}>
+                Đăng ký
+              </Button>
+            </div>
+          )}
 
           {/* Account Menu */}
           {user && (
@@ -317,7 +333,17 @@ export function ClientHeader() {
                   <NavLink
                     key={item.to}
                     to={item.to}
-                    onClick={() => setMobileOpen(false)}
+                    onClick={(e) => {
+                      setMobileOpen(false);
+                      if (!user && item.to === ROUTES.CLIENT.CV_BUILDER) {
+                        e.preventDefault();
+                        openAuthModal({
+                          mode: 'login',
+                          message: 'Vui lòng đăng nhập hoặc đăng ký để sử dụng công cụ Tạo CV.',
+                          redirectTo: ROUTES.CLIENT.CV_BUILDER,
+                        });
+                      }
+                    }}
                     className={({ isActive }) =>
                       cn(
                         'block px-3 py-2.5 rounded-[6px] text-[14px] font-medium',
@@ -330,56 +356,80 @@ export function ClientHeader() {
                 ))}
               </nav>
 
-              <div className="pt-4 border-t border-[#EDEDED] space-y-1">
-                <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-[#888888] mb-1">
-                  Cá nhân
-                </p>
-                <Link
-                  to={ROUTES.CLIENT.DASHBOARD}
-                  onClick={() => setMobileOpen(false)}
-                  className="block px-3 py-2 rounded-[6px] text-[14px] text-[#3A3A3C] hover:bg-[#F7F7F7]"
-                >
-                  Tổng quan học tập
-                </Link>
-                <Link
-                  to={ROUTES.CLIENT.MY_COURSES}
-                  onClick={() => setMobileOpen(false)}
-                  className="block px-3 py-2 rounded-[6px] text-[14px] text-[#3A3A3C] hover:bg-[#F7F7F7]"
-                >
-                  Khóa học của tôi
-                </Link>
-                <Link
-                  to={ROUTES.CLIENT.SUBMISSIONS}
-                  onClick={() => setMobileOpen(false)}
-                  className="block px-3 py-2 rounded-[6px] text-[14px] text-[#3A3A3C] hover:bg-[#F7F7F7]"
-                >
-                  Lịch sử nộp bài
-                </Link>
-                <Link
-                  to={ROUTES.CLIENT.ACHIEVEMENTS}
-                  onClick={() => setMobileOpen(false)}
-                  className="block px-3 py-2 rounded-[6px] text-[14px] text-[#3A3A3C] hover:bg-[#F7F7F7]"
-                >
-                  Thành tích
-                </Link>
-                <Link
-                  to={ROUTES.CLIENT.PROFILE}
-                  onClick={() => setMobileOpen(false)}
-                  className="block px-3 py-2 rounded-[6px] text-[14px] text-[#3A3A3C] hover:bg-[#F7F7F7]"
-                >
-                  Hồ sơ cá nhân
-                </Link>
-              </div>
+              {user && (
+                <div className="pt-4 border-t border-[#EDEDED] space-y-1">
+                  <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-[#888888] mb-1">
+                    Cá nhân
+                  </p>
+                  <Link
+                    to={ROUTES.CLIENT.DASHBOARD}
+                    onClick={() => setMobileOpen(false)}
+                    className="block px-3 py-2 rounded-[6px] text-[14px] text-[#3A3A3C] hover:bg-[#F7F7F7]"
+                  >
+                    Tổng quan học tập
+                  </Link>
+                  <Link
+                    to={ROUTES.CLIENT.MY_COURSES}
+                    onClick={() => setMobileOpen(false)}
+                    className="block px-3 py-2 rounded-[6px] text-[14px] text-[#3A3A3C] hover:bg-[#F7F7F7]"
+                  >
+                    Khóa học của tôi
+                  </Link>
+                  <Link
+                    to={ROUTES.CLIENT.SUBMISSIONS}
+                    onClick={() => setMobileOpen(false)}
+                    className="block px-3 py-2 rounded-[6px] text-[14px] text-[#3A3A3C] hover:bg-[#F7F7F7]"
+                  >
+                    Lịch sử nộp bài
+                  </Link>
+                  <Link
+                    to={ROUTES.CLIENT.ACHIEVEMENTS}
+                    onClick={() => setMobileOpen(false)}
+                    className="block px-3 py-2 rounded-[6px] text-[14px] text-[#3A3A3C] hover:bg-[#F7F7F7]"
+                  >
+                    Thành tích
+                  </Link>
+                  <Link
+                    to={ROUTES.CLIENT.PROFILE}
+                    onClick={() => setMobileOpen(false)}
+                    className="block px-3 py-2 rounded-[6px] text-[14px] text-[#3A3A3C] hover:bg-[#F7F7F7]"
+                  >
+                    Hồ sơ cá nhân
+                  </Link>
+                </div>
+              )}
             </div>
 
             <div className="p-4 border-t border-[#EDEDED]">
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="w-full py-2.5 rounded-[6px] text-[14px] font-medium text-[#D45656] bg-[#FEF2F2]"
-              >
-                Đăng xuất
-              </button>
+              {user ? (
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="w-full py-2.5 rounded-[6px] text-[14px] font-medium text-[#D45656] bg-[#FEF2F2]"
+                >
+                  Đăng xuất
+                </button>
+              ) : (
+                <div className="grid grid-cols-2 gap-2.5">
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setMobileOpen(false);
+                      openAuthModal('login');
+                    }}
+                  >
+                    Đăng nhập
+                  </Button>
+                  <Button
+                    onClick={() => {
+                      setMobileOpen(false);
+                      openAuthModal('register');
+                    }}
+                  >
+                    Đăng ký
+                  </Button>
+                </div>
+              )}
             </div>
           </div>
         </div>

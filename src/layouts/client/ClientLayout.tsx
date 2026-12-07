@@ -17,7 +17,7 @@ export function ClientLayout() {
       <main
         className={cn(
           'flex-1 w-full mx-auto',
-          isWorkspace ? 'max-w-[1440px] px-4 sm:px-6 py-5' : 'max-w-7xl px-4 sm:px-6 py-8'
+          isWorkspace ? 'max-w-[1440px] px-4 sm:px-6 pb-5 pt-20' : 'max-w-7xl px-4 sm:px-6 pb-8 pt-24'
         )}
       >
         <Outlet />

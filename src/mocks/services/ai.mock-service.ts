@@ -8,6 +8,7 @@ export interface SendAiMessagePayload {
   mode: AiMode;
   content: string;
   codeSnapshot?: string | null;
+  courseId?: string | null;
   lessonId?: string | null;
   problemId?: string | null;
   languageId?: string | null;
@@ -17,6 +18,9 @@ function buildMockAiReply(payload: SendAiMessagePayload): {
   reply: string;
   referencedLessonTitle: string | null;
 } {
+  const course = payload.courseId
+    ? mockStore.courses.find((c) => c.id === payload.courseId)
+    : null;
   const lesson = payload.lessonId
     ? mockStore.lessons.find((l) => l.id === payload.lessonId)
     : null;
@@ -27,43 +31,96 @@ function buildMockAiReply(payload: SendAiMessagePayload): {
     ? mockStore.programmingLanguages.find((l) => l.id === payload.languageId)
     : null;
 
+  const q = payload.content.trim();
+  const qLower = q.toLowerCase();
   const langNote = lang ? ` (${lang.name})` : '';
   const problemNote = problem ? ` cho bài **${problem.code} — ${problem.title}**` : '';
+  const codeLines = payload.codeSnapshot ? payload.codeSnapshot.trim().split('\n').length : 0;
+  const hasNestedLoops =
+    payload.codeSnapshot &&
+    ((payload.codeSnapshot.match(/\bfor\b|\bwhile\b/g)?.length ?? 0) >= 2);
+
+  // Course-grounded study guidance
+  if (course && !lesson && !problem) {
+    const chapters = mockStore.chapters
+      .filter((ch) => ch.courseId === course.id)
+      .sort((a, b) => a.orderIndex - b.orderIndex);
+    const chapterList = chapters
+      .slice(0, 4)
+      .map((ch, i) => `${i + 1}. **${ch.title}**`)
+      .join('\n');
+    return {
+      referencedLessonTitle: null,
+      reply: `**Hướng dẫn học theo giáo trình khóa "${course.title}" (${course.level})**\n\nĐể học đúng chuẩn tài liệu trên CodeLearn, bạn nên đi lần lượt từng chương:\n${chapterList || '- Xem lần lượt các bài giảng và tài liệu đính kèm trong từng chương.'}\n\nMẹo: Đọc phần tóm tắt Markdown + tài liệu đính kèm sau mỗi video và đánh dấu hoàn thành trước khi qua bài kế tiếp.`,
+    };
+  }
+
+  // Learning path / course recommendation grounded strictly in published courses
+  if (
+    !lesson &&
+    !problem &&
+    (qLower.includes('lộ trình') ||
+      qLower.includes('khóa') ||
+      qLower.includes('bắt đầu') ||
+      qLower.includes('sql') ||
+      qLower.includes('thuật toán') ||
+      qLower.includes('cơ bản'))
+  ) {
+    const published = mockStore.courses.filter((c) => c.isPublished && !c.deletedAt);
+    const matched = qLower.includes('sql')
+      ? published.filter((c) => c.title.toLowerCase().includes('sql') || c.title.toLowerCase().includes('dữ liệu'))
+      : qLower.includes('thuật toán') || qLower.includes('cấu trúc')
+        ? published.filter((c) => c.title.toLowerCase().includes('cấu trúc') || c.title.toLowerCase().includes('thuật toán'))
+        : published;
+    const list = (matched.length > 0 ? matched : published)
+      .slice(0, 4)
+      .map((c) => `- **${c.title}** (${c.level})`)
+      .join('\n');
+    return {
+      referencedLessonTitle: null,
+      reply: `**Đề xuất khóa học hiện có trên CodeLearn:**\n\n${list}\n\nBạn có thể mở mục **Khóa học** để xem chi tiết từng chương trước khi bấm đăng ký học.`,
+    };
+  }
 
   if (payload.mode === 'LessonQA' && lesson) {
     return {
       referencedLessonTitle: lesson.title,
-      reply: `**[Phản hồi mô phỏng RAG — dựa trên bài học: ${lesson.title}]**\n\nVới câu hỏi *"${payload.content.trim()}"*, nội dung bài học nhấn mạnh việc xác định rõ đầu vào, điều kiện dừng và kiểm tra các trường hợp biên trước khi triển khai mã nguồn.`,
+      reply: `**Hỏi đáp theo bài học: ${lesson.title}**\n\nDựa trên nội dung bài giảng *"${lesson.title}"*, trọng tâm để trả lời *"${payload.content.trim()}"* là:\n- Xác định rõ dữ liệu đầu vào/đầu ra và điều kiện biên.\n- Áp dụng đúng cú pháp và kiểm tra từng bước với ví dụ nhỏ trước khi mở rộng.`,
     };
   }
   if (payload.mode === 'Hint') {
     return {
       referencedLessonTitle: lesson?.title ?? null,
-      reply: `**[Gợi ý từng bước${problemNote} — chế độ demo]**\n\n1. Đọc kỹ ràng buộc kích thước đầu vào để chọn cấu trúc dữ liệu phù hợp.\n2. Xử lý các trường hợp biên như mảng rỗng, ` + '`n = 0`' + ` hoặc số âm.\n3. Thử tự chạy tay với bộ test mẫu trước khi tối ưu vòng lặp.`,
+      reply: `**Gợi ý hướng giải${problemNote}**\n\n1. Đọc kỹ ràng buộc kích thước đầu vào để chọn cấu trúc dữ liệu phù hợp.\n2. Xử lý các trường hợp biên như mảng rỗng, ` + '`n = 0`' + ` hoặc giá trị âm.\n3. Thử tự chạy tay với bộ test mẫu trước khi tối ưu vòng lặp.`,
     };
   }
   if (payload.mode === 'ExplainCode') {
+    const codeInfo = codeLines > 0 ? ` (đã đọc ${codeLines} dòng code bạn đang viết)` : '';
     return {
       referencedLessonTitle: null,
-      reply: `**[Giải thích mã nguồn${langNote} — chế độ demo]**\n\nĐoạn mã bạn gửi xử lý dữ liệu đầu vào theo luồng tuần tự. Hãy chú ý kiểm tra kiểu dữ liệu trả về và phạm vi chỉ số mảng để tránh lỗi ngoài biên.`,
+      reply: `**Giải thích mã nguồn${langNote}**${codeInfo}\n\nĐoạn mã của bạn đang xử lý dữ liệu theo luồng tuần tự. Hãy chú ý kiểm tra kiểu dữ liệu trả về, điều kiện dừng vòng lặp và phạm vi chỉ số để tránh lỗi ngoài biên.`,
     };
   }
   if (payload.mode === 'DebugAssistant') {
+    const codeInfo = codeLines > 0 ? `\n- Đã kiểm tra ${codeLines} dòng code hiện tại${langNote}.` : '';
     return {
       referencedLessonTitle: null,
-      reply: `**[Hỗ trợ gỡ lỗi${langNote}${problemNote} — chế độ demo]**\n\nCác nguyên nhân phổ biến dẫn đến lỗi:\n- Truy cập chỉ số mảng vượt quá kích thước hoặc ngăn xếp rỗng.\n- Tràn số nguyên khi cộng/nhân giá trị lớn (nên dùng kiểu 64-bit khi cần).\n- Định dạng in ra thừa hoặc thiếu khoảng trắng/xuống dòng.`,
+      reply: `**Phân tích gỡ lỗi${langNote}${problemNote}**${codeInfo}\n- Kiểm tra truy cập chỉ số mảng hoặc cấu trúc rỗng.\n- Lưu ý tràn số nguyên khi cộng/nhân giá trị lớn (dùng 64-bit nếu cần).\n- Đối chiếu lại định dạng output (khoảng trắng, xuống dòng) với test mẫu.`,
     };
   }
   if (payload.mode === 'CodeReview') {
+    const loopTip = hasNestedLoops
+      ? '\n- **Độ phức tạp:** Phát hiện nhiều vòng lặp (`for`/`while`) — cân nhắc dùng HashMap/Dictionary hoặc Two Pointers để giảm từ $O(n^2)$ xuống $O(n)$.'
+      : '\n- **Độ phức tạp:** Luồng xử lý gọn, kiểm tra thêm các edge case ở đầu hàm.';
     return {
       referencedLessonTitle: null,
-      reply: `**[Đánh giá mã nguồn${langNote} — chế độ demo]**\n\n- **Cấu trúc:** Nên tách phần đọc dữ liệu và hàm xử lý chính để dễ kiểm thử.\n- **Đặt tên:** Ưu tiên tên biến mô tả đúng ý nghĩa nghiệp vụ.\n- **Độ phức tạp:** Kiểm tra xem có vòng lặp lồng nhau không cần thiết hay không.`,
+      reply: `**Đánh giá & tối ưu mã nguồn${langNote}**${loopTip}\n- **Cấu trúc:** Tách rõ phần xử lý logic chính để dễ đọc và kiểm thử.\n- **Đặt tên:** Ưu tiên tên biến thể hiện rõ ý nghĩa bài toán.`,
     };
   }
 
   return {
     referencedLessonTitle: lesson?.title ?? null,
-    reply: `**[Gia sư AI${langNote} — chế độ demo]**\n\nCâu hỏi của bạn: *"${payload.content.trim()}"*.\n\nBạn nên nắm chắc khái niệm nền tảng trước, viết thử một ví dụ nhỏ và kiểm tra kết quả trên **Chạy thử** để xác nhận cách hoạt động.`,
+    reply: `**Trợ lý học tập CodeLearn${langNote}**\n\nTôi chỉ hỗ trợ các nội dung liên quan đến khóa học, bài giảng, bài tập lập trình và lộ trình học trên CodeLearn.\n\nVới câu hỏi *"${q}"*, bạn có thể mở trực tiếp khóa học hoặc bài tập liên quan để tôi phân tích sát nhất theo tài liệu và mã nguồn của bạn.`,
   };
 }
 

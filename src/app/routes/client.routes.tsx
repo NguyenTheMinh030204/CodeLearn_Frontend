@@ -1,6 +1,6 @@
 import { lazy } from 'react';
 import { Navigate, Route } from 'react-router-dom';
-import { RequireAuth } from '@/app/guards/RouteGuards';
+import { AllowClientOrGuest, RequireAuth } from '@/app/guards/RouteGuards';
 import { ROUTES } from '@/app/routes/route-paths';
 import { ClientLayout } from '@/layouts/client/ClientLayout';
 
@@ -68,11 +68,6 @@ const LeaderboardPage = lazy(() =>
 );
 
 // 5. Công cụ hỗ trợ (tools)
-const AiAssistantPage = lazy(() =>
-  import('@/features/client/tools/ai-assistant/pages/AiAssistantPage').then((m) => ({
-    default: m.AiAssistantPage,
-  }))
-);
 const CvBuilderPage = lazy(() =>
   import('@/features/client/tools/career/pages/CvBuilderPage').then((m) => ({
     default: m.CvBuilderPage,
@@ -92,25 +87,33 @@ const ChangePasswordPage = lazy(() =>
 );
 
 export const clientRoutes = (
-  <Route element={<RequireAuth />}>
-    <Route path={ROUTES.CLIENT.ROOT} element={<ClientLayout />}>
-      <Route index element={<Navigate to={ROUTES.CLIENT.HOME} replace />} />
-      <Route path="home" element={<ClientHomePage />} />
-      <Route path="dashboard" element={<ClientDashboardPage />} />
-      <Route path="courses" element={<CourseListPage enrolledOnly={false} />} />
-      <Route path="my-courses" element={<CourseListPage enrolledOnly={true} />} />
-      <Route path="courses/:courseId" element={<CourseDetailPage />} />
-      <Route path="lessons/:lessonId" element={<LessonLearningPage />} />
-      <Route path="problems" element={<ProblemListPage />} />
-      <Route path="problems/:problemId" element={<ProblemWorkspacePage />} />
-      <Route path="submissions" element={<SubmissionHistoryPage />} />
-      <Route path="submissions/:submissionId" element={<SubmissionDetailPage />} />
-      <Route path="ai-assistant" element={<AiAssistantPage />} />
-      <Route path="achievements" element={<AchievementsPage />} />
-      <Route path="leaderboard" element={<LeaderboardPage />} />
-      <Route path="profile" element={<ProfilePage />} />
-      <Route path="change-password" element={<ChangePasswordPage />} />
-      <Route path="cv-builder" element={<CvBuilderPage />} />
+  <>
+    {/* Public Guest + Client routes */}
+    <Route element={<AllowClientOrGuest />}>
+      <Route path={ROUTES.CLIENT.ROOT} element={<ClientLayout />}>
+        <Route index element={<Navigate to={ROUTES.CLIENT.HOME} replace />} />
+        <Route path="home" element={<ClientHomePage />} />
+        <Route path="courses" element={<CourseListPage enrolledOnly={false} />} />
+        <Route path="courses/:courseId" element={<CourseDetailPage />} />
+        <Route path="problems" element={<ProblemListPage />} />
+        <Route path="leaderboard" element={<LeaderboardPage />} />
+      </Route>
     </Route>
-  </Route>
+
+    {/* Authenticated Client routes */}
+    <Route element={<RequireAuth />}>
+      <Route path={ROUTES.CLIENT.ROOT} element={<ClientLayout />}>
+        <Route path="dashboard" element={<ClientDashboardPage />} />
+        <Route path="my-courses" element={<CourseListPage enrolledOnly={true} />} />
+        <Route path="lessons/:lessonId" element={<LessonLearningPage />} />
+        <Route path="problems/:problemId" element={<ProblemWorkspacePage />} />
+        <Route path="submissions" element={<SubmissionHistoryPage />} />
+        <Route path="submissions/:submissionId" element={<SubmissionDetailPage />} />
+        <Route path="achievements" element={<AchievementsPage />} />
+        <Route path="profile" element={<ProfilePage />} />
+        <Route path="change-password" element={<ChangePasswordPage />} />
+        <Route path="cv-builder" element={<CvBuilderPage />} />
+      </Route>
+    </Route>
+  </>
 );

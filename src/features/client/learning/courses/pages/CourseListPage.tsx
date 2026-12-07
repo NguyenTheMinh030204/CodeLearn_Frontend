@@ -46,13 +46,14 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
   }, [searchParams]);
 
   const loadData = async () => {
-    if (!user) return;
+    if (enrolledOnly && !user) return;
+    const userId = user?.id ?? '';
     setLoading(true);
     setError('');
     try {
       const [cats, list] = await Promise.all([
         learningService.getCategories(),
-        learningService.getCourses(user.id, {
+        learningService.getCourses(userId, {
           search,
           categoryId,
           level,

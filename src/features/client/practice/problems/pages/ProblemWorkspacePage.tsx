@@ -2,17 +2,16 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import {
   CheckCircle2,
   GripVertical,
-  MessageSquareText,
   Play,
   RotateCcw,
   Send,
   XCircle,
 } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
+import { useAiContext } from '@/app/providers/AiContextProvider';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { ROUTES } from '@/app/routes/route-paths';
 import {
-  aiService,
   judgeService,
   type ProblemWorkspaceData,
   type RunCodeResult,
@@ -31,8 +30,6 @@ import { Card } from '@/shared/components/ui/Card';
 import { Select } from '@/shared/components/ui/Select';
 import { Tabs } from '@/shared/components/ui/Tabs';
 import { Textarea } from '@/shared/components/ui/Textarea';
-import type { AiMode } from '@/shared/types/ai-badge.types';
-import { cn } from '@/shared/utils/cn';
 import { formatMemoryKb } from '@/shared/utils/format';
 
 // Lazy-load Monaco Editor chỉ tại Coding Workspace (Mục 13)
@@ -41,6 +38,7 @@ const MonacoEditor = lazy(() => import('@monaco-editor/react'));
 export function ProblemWorkspacePage() {
   const { problemId = '' } = useParams();
   const { user } = useAuth();
+  const { setAiContext, clearAiContext } = useAiContext();
   const { showToast } = useToast();
 
   const [workspace, setWorkspace] = useState<ProblemWorkspaceData | null>(null);
@@ -56,15 +54,8 @@ export function ProblemWorkspacePage() {
   const [runResult, setRunResult] = useState<RunCodeResult | null>(null);
   const [submitResult, setSubmitResult] = useState<SubmissionDetailView | null>(null);
 
-  // Mobile/Tablet tabs & Left/Right panel tabs
+  // Mobile/Tablet tabs
   const [mobileTab, setMobileTab] = useState<'description' | 'editor' | 'result'>('description');
-  const [leftTab, setLeftTab] = useState<'statement' | 'ai'>('statement');
-
-  // Contextual AI helper inside workspace
-  const [aiMode, setAiMode] = useState<AiMode>('Hint');
-  const [aiQuestion, setAiQuestion] = useState('');
-  const [aiLoading, setAiLoading] = useState(false);
-  const [aiHistory, setAiHistory] = useState<Array<{ role: 'User' | 'Assistant'; content: string }>>([]);
 
   // Resizable desktop split pane (%)
   const [leftWidthPercent, setLeftWidthPercent] = useState(42);
@@ -170,28 +161,23 @@ export function ProblemWorkspacePage() {
     }
   };
 
-  const handleAskAi = async () => {
-    if (!user || !workspace || !aiQuestion.trim()) return;
-    const text = aiQuestion.trim();
-    setAiQuestion('');
-    setAiLoading(true);
-    setAiHistory((prev) => [...prev, { role: 'User', content: text }]);
-    try {
-      const res = await aiService.sendMessage({
-        userId: user.id,
-        mode: aiMode,
-        content: text,
-        codeSnapshot: code,
-        problemId: workspace.problem.id,
-        languageId: selectedLangId || null,
-      });
-      setAiHistory((prev) => [...prev, { role: 'Assistant', content: res.assistantMessage.content }]);
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Không thể gọi Trợ lý AI.', 'error');
-    } finally {
-      setAiLoading(false);
-    }
-  };
+  useEffect(() => {
+    if (!workspace) return;
+    const activeLang = workspace.allowedLanguages.find((l) => l.id === selectedLangId);
+    setAiContext({
+      problemId: workspace.problem.id,
+      problemCode: workspace.problem.code,
+      problemTitle: workspace.problem.title,
+      languageId: selectedLangId || undefined,
+      languageName: activeLang?.name,
+      codeSnapshot: code,
+      submitStatus: submitResult?.status,
+    });
+  }, [workspace, selectedLangId, code, submitResult?.status, setAiContext]);
+
+  useEffect(() => {
+    return () => clearAiContext();
+  }, [clearAiContext]);
 
   if (loading) return <PageSkeleton />;
   if (error || !workspace) {
@@ -264,62 +250,6 @@ export function ProblemWorkspacePage() {
           ))}
         </div>
       )}
-    </div>
-  );
-
-  const aiPanel = (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <Select
-          value={aiMode}
-          onChange={(e) => setAiMode(e.target.value as AiMode)}
-          options={[
-            { value: 'Hint', label: 'Gợi ý hướng giải' },
-            { value: 'ExplainCode', label: 'Giải thích mã nguồn' },
-            { value: 'DebugAssistant', label: 'Hỗ trợ gỡ lỗi' },
-            { value: 'CodeReview', label: 'Đánh giá mã nguồn' },
-            { value: 'Tutor', label: 'Gia sư AI' },
-          ]}
-          aria-label="Chế độ trợ lý AI"
-        />
-        <Badge tone="neutral">Demo</Badge>
-      </div>
-      <div className="max-h-72 overflow-y-auto space-y-2.5 text-[13px] border border-[#EDEDED] rounded-[6px] p-3 bg-[#FAFAFA]">
-        {aiHistory.length === 0 ? (
-          <p className="text-[#888888]">
-            Chọn chế độ và đặt câu hỏi. AI chỉ hỗ trợ gợi ý và phân tích, không tự chấm bài.
-          </p>
-        ) : (
-          aiHistory.map((m, i) => (
-            <div
-              key={i}
-              className={cn(
-                'p-2.5 rounded-[6px]',
-                m.role === 'User'
-                  ? 'bg-[#0A0A0A] text-white ml-6'
-                  : 'bg-white border border-[#E5E5E5] text-[#1C1C1E] mr-3'
-              )}
-            >
-              <MarkdownRenderer content={m.content} className="text-[13px]" />
-            </div>
-          ))
-        )}
-      </div>
-      <Textarea
-        rows={2}
-        value={aiQuestion}
-        onChange={(e) => setAiQuestion(e.target.value)}
-        placeholder="Nhập câu hỏi về bài tập hoặc đoạn mã đang viết..."
-      />
-      <Button
-        size="sm"
-        className="w-full"
-        loading={aiLoading}
-        disabled={!aiQuestion.trim()}
-        onClick={handleAskAi}
-      >
-        Gửi cho Trợ lý AI
-      </Button>
     </div>
   );
 
@@ -509,20 +439,7 @@ export function ProblemWorkspacePage() {
           style={{ width: `${leftWidthPercent}%` }}
           className="shrink-0 max-h-[calc(100vh-140px)] overflow-y-auto sticky top-20"
         >
-          <Tabs
-            activeKey={leftTab}
-            onChange={(k) => setLeftTab(k as typeof leftTab)}
-            className="mb-4"
-            items={[
-              { key: 'statement', label: 'Đề bài' },
-              {
-                key: 'ai',
-                label: 'Trợ lý AI',
-                icon: <MessageSquareText className="h-3.5 w-3.5" />,
-              },
-            ]}
-          />
-          {leftTab === 'statement' ? statementPanel : aiPanel}
+          {statementPanel}
         </Card>
 
         <div

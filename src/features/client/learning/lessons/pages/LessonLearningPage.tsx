@@ -13,10 +13,11 @@ import {
   PanelLeftOpen,
 } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useAiContext } from '@/app/providers/AiContextProvider';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { ROUTES } from '@/app/routes/route-paths';
 import { LESSON_EDITOR_METADATA, LESSON_VIDEO_METADATA } from '@/mocks/data/lesson-metadata.mock';
-import { aiService, learningService, type LessonDetailView } from '@/services';
+import { learningService, type LessonDetailView } from '@/services';
 import {
   extractMarkdownHeadings,
   MarkdownRenderer,
@@ -31,7 +32,6 @@ import { Badge } from '@/shared/components/ui/Badge';
 import { Button } from '@/shared/components/ui/Button';
 import { IconButton } from '@/shared/components/ui/IconButton';
 import { Tabs } from '@/shared/components/ui/Tabs';
-import { Textarea } from '@/shared/components/ui/Textarea';
 import { getCategoryTheme } from '@/shared/utils/category-theme';
 import { cn } from '@/shared/utils/cn';
 import { formatFileSize } from '@/shared/utils/format';
@@ -39,6 +39,7 @@ import { formatFileSize } from '@/shared/utils/format';
 export function LessonLearningPage() {
   const { lessonId = '' } = useParams();
   const { user } = useAuth();
+  const { setAiContext, clearAiContext } = useAiContext();
   const navigate = useNavigate();
   const { showToast } = useToast();
 
@@ -48,11 +49,7 @@ export function LessonLearningPage() {
   const [toggling, setToggling] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileSyllabusOpen, setMobileSyllabusOpen] = useState(false);
-  const [rightTab, setRightTab] = useState<'toc' | 'resources' | 'ai'>('toc');
-
-  const [aiPrompt, setAiPrompt] = useState('');
-  const [aiSending, setAiSending] = useState(false);
-  const [aiMessages, setAiMessages] = useState<Array<{ role: 'User' | 'Assistant'; content: string }>>([]);
+  const [rightTab, setRightTab] = useState<'toc' | 'resources'>('toc');
 
   const loadLesson = async () => {
     if (!user || !lessonId) return;
@@ -61,7 +58,6 @@ export function LessonLearningPage() {
     try {
       const res = await learningService.getLessonDetail(lessonId, user.id);
       setData(res);
-      setAiMessages([]);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể tải bài học.');
     } finally {
@@ -96,26 +92,17 @@ export function LessonLearningPage() {
     }
   };
 
-  const handleAskLessonAi = async () => {
-    if (!user || !data || !aiPrompt.trim()) return;
-    const question = aiPrompt.trim();
-    setAiPrompt('');
-    setAiSending(true);
-    setAiMessages((prev) => [...prev, { role: 'User', content: question }]);
-    try {
-      const res = await aiService.sendMessage({
-        userId: user.id,
-        mode: 'LessonQA',
-        content: question,
-        lessonId: data.lesson.id,
-      });
-      setAiMessages((prev) => [...prev, { role: 'Assistant', content: res.assistantMessage.content }]);
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Không thể gửi câu hỏi AI.', 'error');
-    } finally {
-      setAiSending(false);
-    }
-  };
+  useEffect(() => {
+    if (!data) return;
+    setAiContext({
+      lessonId: data.lesson.id,
+      lessonTitle: data.lesson.title,
+    });
+  }, [data, setAiContext]);
+
+  useEffect(() => {
+    return () => clearAiContext();
+  }, [clearAiContext]);
 
   if (loading) return <PageSkeleton />;
   if (error || !data) {
@@ -331,11 +318,10 @@ export function LessonLearningPage() {
         <aside className="lg:col-span-3 min-w-0 rounded-[12px] border border-[#E3E9F2] bg-white p-4 lg:sticky lg:top-20 space-y-4 shadow-xs">
           <Tabs
             activeKey={rightTab}
-            onChange={(k) => setRightTab(k as 'toc' | 'resources' | 'ai')}
+            onChange={(k) => setRightTab(k as 'toc' | 'resources')}
             items={[
               { key: 'toc', label: 'Mục lục' },
               { key: 'resources', label: 'Tài nguyên' },
-              { key: 'ai', label: 'Hỏi AI' },
             ]}
           />
 
@@ -434,51 +420,6 @@ export function LessonLearningPage() {
                   </ul>
                 )}
               </div>
-            </div>
-          )}
-
-          {rightTab === 'ai' && (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-[12px] text-[#637189]">Hỏi đáp theo nội dung bài học</span>
-                <Badge tone="purple">Demo RAG</Badge>
-              </div>
-              <div className="max-h-72 overflow-y-auto space-y-2.5 text-[13px] p-2.5 rounded-[8px] bg-[#F7F9FC] border border-[#E3E9F2]">
-                {aiMessages.length === 0 ? (
-                  <p className="text-[#637189]">
-                    Đặt câu hỏi về khái niệm, ví dụ code hoặc lỗi thường gặp trong bài học này.
-                  </p>
-                ) : (
-                  aiMessages.map((m, idx) => (
-                    <div
-                      key={idx}
-                      className={cn(
-                        'p-2.5 rounded-[6px]',
-                        m.role === 'User'
-                          ? 'bg-[#1769D2] text-white ml-4'
-                          : 'bg-white border border-[#E3E9F2] text-[#17243A] mr-2'
-                      )}
-                    >
-                      <MarkdownRenderer content={m.content} className="text-[13px]" />
-                    </div>
-                  ))
-                )}
-              </div>
-              <Textarea
-                rows={2}
-                value={aiPrompt}
-                onChange={(e) => setAiPrompt(e.target.value)}
-                placeholder="Nhập câu hỏi về bài học..."
-              />
-              <Button
-                size="sm"
-                className="w-full"
-                loading={aiSending}
-                disabled={!aiPrompt.trim()}
-                onClick={handleAskLessonAi}
-              >
-                Gửi câu hỏi
-              </Button>
             </div>
           )}
         </aside>

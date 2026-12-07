@@ -152,7 +152,7 @@ export function AdminLanguagesPage() {
     <div className="space-y-5">
       <PageHeader
         title="Quản lý ngôn ngữ lập trình"
-        description="Cấu hình ánh xạ Monaco Editor và mã ngôn ngữ Judge0 (ID hiện tại là dữ liệu minh họa cho chế độ demo)."
+        description="Cấu hình ánh xạ Monaco Editor và mã ngôn ngữ Judge0."
         actions={
           <Button size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={openCreate}>
             Thêm ngôn ngữ

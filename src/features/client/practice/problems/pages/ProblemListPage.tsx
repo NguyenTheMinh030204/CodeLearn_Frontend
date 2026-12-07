@@ -20,7 +20,7 @@ import type { Category } from '@/shared/types/learning.types';
 const PAGE_SIZE = 12;
 
 export function ProblemListPage() {
-  const { user } = useAuth();
+  const { user, openAuthModal } = useAuth();
   const navigate = useNavigate();
 
   const [problems, setProblems] = useState<ProblemListItem[]>([]);
@@ -35,13 +35,12 @@ export function ProblemListPage() {
   const [page, setPage] = useState(1);
 
   const loadData = async () => {
-    if (!user) return;
     setLoading(true);
     setError('');
     try {
       const [cats, list] = await Promise.all([
         learningService.getCategories(),
-        judgeService.getProblems(user.id, { search, difficulty, categoryId, status }),
+        judgeService.getProblems(user?.id ?? '', { search, difficulty, categoryId, status }),
       ]);
       setCategories(cats);
       setProblems(list);
@@ -222,7 +221,17 @@ export function ProblemListPage() {
             data={paged}
             rowKey={(r) => r.id}
             loading={loading}
-            onRowClick={(row) => navigate(ROUTES.CLIENT.PROBLEM_WORKSPACE(row.id))}
+            onRowClick={(row) => {
+              if (!user) {
+                openAuthModal({
+                  mode: 'login',
+                  message: 'Vui lòng đăng nhập hoặc đăng ký để vào làm bài tập.',
+                  redirectTo: ROUTES.CLIENT.PROBLEM_WORKSPACE(row.id),
+                });
+                return;
+              }
+              navigate(ROUTES.CLIENT.PROBLEM_WORKSPACE(row.id));
+            }}
             emptyTitle="Không tìm thấy bài tập"
             emptyDescription="Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm."
           />

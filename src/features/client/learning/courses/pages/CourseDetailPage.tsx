@@ -15,7 +15,7 @@ import { Button } from '@/shared/components/ui/Button';
 
 export function CourseDetailPage() {
   const { courseId = '' } = useParams();
-  const { user } = useAuth();
+  const { user, openAuthModal } = useAuth();
   const navigate = useNavigate();
   const { showToast } = useToast();
 
@@ -26,11 +26,11 @@ export function CourseDetailPage() {
   const [expandedChapters, setExpandedChapters] = useState<Record<string, boolean>>({});
 
   const loadCourse = async () => {
-    if (!user || !courseId) return;
+    if (!courseId) return;
     setLoading(true);
     setError('');
     try {
-      const res = await learningService.getCourseDetail(courseId, user.id);
+      const res = await learningService.getCourseDetail(courseId, user?.id ?? '');
       setCourse(res);
       const initialExpanded: Record<string, boolean> = {};
       res.chapters.forEach((ch, idx) => {
@@ -49,7 +49,14 @@ export function CourseDetailPage() {
   }, [courseId, user?.id]);
 
   const handleEnroll = async () => {
-    if (!user || !course) return;
+    if (!user) {
+      openAuthModal({
+        mode: 'login',
+        message: 'Vui lòng đăng nhập hoặc đăng ký để đăng ký khóa học này.',
+      });
+      return;
+    }
+    if (!course) return;
     setEnrolling(true);
     try {
       await learningService.enrollCourse(course.id, user.id);

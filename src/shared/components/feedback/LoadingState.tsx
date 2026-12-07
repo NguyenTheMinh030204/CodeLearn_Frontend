@@ -1,4 +1,37 @@
+import { OwlLogoMark } from '@/shared/components/ui/BrandLogo';
 import { cn } from '@/shared/utils/cn';
+
+export function BrandLoader({
+  fullScreen = false,
+  label = 'Đang tải...',
+}: {
+  fullScreen?: boolean;
+  label?: string;
+}) {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className={cn(
+        'flex flex-col items-center justify-center gap-3',
+        fullScreen ? 'min-h-screen bg-[#F8FAFC] dark:bg-[#0B0F17]' : 'min-h-[60vh] w-full'
+      )}
+    >
+      <div className="relative h-20 w-20 flex items-center justify-center">
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 rounded-full border-[3px] border-[#DBEAFE] border-t-[#2563EB] dark:border-[#1E293B] dark:border-t-[#3B82F6] animate-spin"
+        />
+        <OwlLogoMark className="h-12 w-12 rounded-[12px] shadow-xs" />
+      </div>
+      {label && (
+        <span className="text-[13px] font-medium text-[#64748B] dark:text-[#94A3B8]">
+          {label}
+        </span>
+      )}
+    </div>
+  );
+}
 
 export function Skeleton({ className }: { className?: string }) {
   return <div className={cn('animate-pulse rounded-[6px] bg-[#EDEDED]', className)} />;

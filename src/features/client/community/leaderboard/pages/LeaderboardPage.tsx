@@ -16,11 +16,10 @@ export function LeaderboardPage() {
   const [error, setError] = useState('');
 
   const loadData = async () => {
-    if (!user) return;
     setLoading(true);
     setError('');
     try {
-      const res = await analyticsService.getLeaderboard(user.id, period);
+      const res = await analyticsService.getLeaderboard(user?.id ?? '', period);
       setEntries(res);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể tải bảng xếp hạng.');

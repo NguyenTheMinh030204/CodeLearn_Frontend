@@ -21,7 +21,6 @@ import {
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { ROUTES } from '@/app/routes/route-paths';
-import { env } from '@/config/env';
 import { Avatar } from '@/shared/components/ui/Avatar';
 import { Badge } from '@/shared/components/ui/Badge';
 import { BrandLogo } from '@/shared/components/ui/BrandLogo';
@@ -101,7 +100,7 @@ export function AdminLayout() {
 
   const handleLogout = async () => {
     await logout();
-    navigate(ROUTES.LOGIN);
+    navigate(ROUTES.CLIENT.HOME, { replace: true });
   };
 
   const sidebarContent = (
@@ -215,7 +214,6 @@ export function AdminLayout() {
 
           <div className="flex items-center gap-2 shrink-0">
             <ThemeToggle size="sm" />
-            {env.useMock && <Badge tone="neutral">Demo Store</Badge>}
             <Badge tone="info" icon={<ShieldCheck className="h-3 w-3" />}>
               Admin
             </Badge>

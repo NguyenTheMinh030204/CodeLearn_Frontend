@@ -9,7 +9,6 @@ import { EmptyState } from '@/shared/components/feedback/EmptyState';
 import { ErrorState } from '@/shared/components/feedback/ErrorState';
 import { PageSkeleton } from '@/shared/components/feedback/LoadingState';
 import { useToast } from '@/shared/components/feedback/Toast';
-import { Badge } from '@/shared/components/ui/Badge';
 import { Button } from '@/shared/components/ui/Button';
 import { Card } from '@/shared/components/ui/Card';
 import { Select } from '@/shared/components/ui/Select';
@@ -233,7 +232,6 @@ export function AiAssistantPage() {
                 aria-label="Chọn chế độ AI"
               />
             </div>
-            <Badge tone="neutral">Phản hồi Demo</Badge>
           </div>
 
           <div className="flex-1 overflow-y-auto p-4 space-y-4">
@@ -278,7 +276,7 @@ export function AiAssistantPage() {
                   )}
                 >
                   <span className="text-[11px] font-medium text-[#888888]">
-                    {msg.role === 'User' ? 'Bạn' : 'Trợ lý AI (Demo)'}
+                    {msg.role === 'User' ? 'Bạn' : 'Trợ lý AI'}
                   </span>
                   <div
                     className={cn(

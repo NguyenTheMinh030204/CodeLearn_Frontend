@@ -43,8 +43,8 @@ export function ClientFooter() {
                 </Link>
               </li>
               <li>
-                <Link to={ROUTES.CLIENT.AI_ASSISTANT} className="hover:text-[#0A0A0A]">
-                  Trợ lý học tập AI
+                <Link to={ROUTES.CLIENT.CV_BUILDER} className="hover:text-[#0A0A0A]">
+                  Công cụ tạo CV
                 </Link>
               </li>
             </ul>
