@@ -6,6 +6,7 @@ export const MOCK_CATEGORIES: Category[] = [
     code: 'PROGRAMMING',
     name: 'Lập trình cơ bản và nền tảng',
     description: 'Tư duy thuật toán, biến, vòng lặp, hàm và kỹ năng giải quyết vấn đề nền tảng.',
+    thumbnailUrl: null,
     displayOrder: 1,
   },
   {
@@ -13,6 +14,7 @@ export const MOCK_CATEGORIES: Category[] = [
     code: 'DSA',
     name: 'Cấu trúc dữ liệu và giải thuật',
     description: 'Mảng, danh sách liên kết, ngăn xếp, hàng đợi, cây, đồ thị và thuật toán sắp xếp/tìm kiếm.',
+    thumbnailUrl: null,
     displayOrder: 2,
   },
   {
@@ -20,6 +22,7 @@ export const MOCK_CATEGORIES: Category[] = [
     code: 'LANGUAGES',
     name: 'Ngôn ngữ lập trình',
     description: 'Làm chủ cú pháp và mô hình lập trình của C#, Java, Python, C++ và JavaScript.',
+    thumbnailUrl: null,
     displayOrder: 3,
   },
   {
@@ -27,6 +30,7 @@ export const MOCK_CATEGORIES: Category[] = [
     code: 'FRONTEND',
     name: 'Phát triển Frontend',
     description: 'HTML, CSS, JavaScript hiện đại, TypeScript và xây dựng giao diện với React.',
+    thumbnailUrl: null,
     displayOrder: 4,
   },
   {
@@ -34,6 +38,7 @@ export const MOCK_CATEGORIES: Category[] = [
     code: 'BACKEND',
     name: 'Phát triển Backend',
     description: 'Thiết kế Web API, kiến trúc dịch vụ, xác thực và xử lý dữ liệu phía máy chủ.',
+    thumbnailUrl: null,
     displayOrder: 5,
   },
   {
@@ -41,6 +46,7 @@ export const MOCK_CATEGORIES: Category[] = [
     code: 'DATABASE',
     name: 'Cơ sở dữ liệu',
     description: 'Thiết kế CSDL quan hệ chuẩn 3NF, truy vấn SQL, tối ưu chỉ mục và PostgreSQL.',
+    thumbnailUrl: null,
     displayOrder: 6,
   },
   {
@@ -48,6 +54,7 @@ export const MOCK_CATEGORIES: Category[] = [
     code: 'DEVTOOLS',
     name: 'Công cụ và môi trường phát triển',
     description: 'Git, GitHub, Docker, dòng lệnh Bash và quy trình làm việc kỹ sư phần mềm.',
+    thumbnailUrl: null,
     displayOrder: 7,
   },
 ];

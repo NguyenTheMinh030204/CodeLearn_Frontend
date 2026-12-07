@@ -235,7 +235,11 @@ export function ClientHomePage() {
                 className="group rounded-[12px] border border-[#E3E9F2] bg-white overflow-hidden hover:border-[#1769D2] hover:shadow-sm transition-all flex flex-col justify-between"
               >
                 <div>
-                  <CourseIllustration categoryCode={course.categoryCode} />
+                  <CourseIllustration
+                    categoryCode={course.categoryCode}
+                    thumbnailUrl={course.thumbnailUrl}
+                    title={course.title}
+                  />
                   <div className="p-5 space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
                       <Badge tone={theme.badgeTone}>{course.categoryName}</Badge>
@@ -299,7 +303,16 @@ export function ClientHomePage() {
               >
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <Badge tone={theme.badgeTone}>{theme.shortLabel}</Badge>
+                    <div className="flex items-center gap-2">
+                      {cat.thumbnailUrl && (
+                        <img
+                          src={cat.thumbnailUrl}
+                          alt={cat.name}
+                          className="h-6 w-6 rounded-[6px] object-cover border border-[#E3E9F2]"
+                        />
+                      )}
+                      <Badge tone={theme.badgeTone}>{theme.shortLabel}</Badge>
+                    </div>
                     <span className="font-mono text-[11px] text-[#637189]">{cat.code}</span>
                   </div>
                   <h3 className="text-[14.5px] font-semibold text-[#17243A]">{cat.name}</h3>

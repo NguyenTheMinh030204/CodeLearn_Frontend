@@ -218,7 +218,11 @@ export function CourseDetailPage() {
         {/* Right: Sticky Enrollment / Progress Card */}
         <aside className="lg:col-span-4 lg:sticky lg:top-24">
           <div className="rounded-[12px] border border-[#E5E5E5] bg-white overflow-hidden">
-            <CourseIllustration categoryCode={course.categoryCode} />
+            <CourseIllustration
+              categoryCode={course.categoryCode}
+              thumbnailUrl={course.thumbnailUrl}
+              title={course.title}
+            />
             <div className="p-5 space-y-4">
               {course.isEnrolled ? (
                 <>

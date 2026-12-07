@@ -228,7 +228,16 @@ export function LandingPage() {
                   className="p-4 rounded-[10px] border border-[#E3E9F2] bg-white hover:border-[#1769D2] transition-colors space-y-2 shadow-xs"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <Badge tone={theme.badgeTone}>{theme.shortLabel}</Badge>
+                    <div className="flex items-center gap-2">
+                      {cat.thumbnailUrl && (
+                        <img
+                          src={cat.thumbnailUrl}
+                          alt={cat.name}
+                          className="h-6 w-6 rounded-[6px] object-cover border border-[#E3E9F2]"
+                        />
+                      )}
+                      <Badge tone={theme.badgeTone}>{theme.shortLabel}</Badge>
+                    </div>
                     <span className="text-[11px] font-mono text-[#637189]">{cat.code}</span>
                   </div>
                   <h3 className="text-[15px] font-semibold text-[#17243A]">{cat.name}</h3>
@@ -265,7 +274,12 @@ export function LandingPage() {
                     to={user ? ROUTES.CLIENT.COURSE_DETAIL(course.id) : ROUTES.LOGIN}
                     className="rounded-[12px] border border-[#E3E9F2] bg-white overflow-hidden hover:border-[#1769D2] hover:shadow-sm transition-all flex flex-col"
                   >
-                    <CourseIllustration categoryCode={course.categoryCode} compact />
+                    <CourseIllustration
+                      categoryCode={course.categoryCode}
+                      thumbnailUrl={course.thumbnailUrl}
+                      title={course.title}
+                      compact
+                    />
                     <div className="p-4 flex-1 flex flex-col justify-between gap-3">
                       <div className="space-y-2">
                         <div className="flex items-center justify-between gap-2">

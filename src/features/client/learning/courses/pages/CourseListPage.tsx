@@ -150,7 +150,11 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
             </div>
           </div>
           <div className="lg:col-span-5 rounded-[10px] border border-[#E5E5E5] overflow-hidden bg-white">
-            <CourseIllustration categoryCode={spotlightCourse.categoryCode} />
+            <CourseIllustration
+              categoryCode={spotlightCourse.categoryCode}
+              thumbnailUrl={spotlightCourse.thumbnailUrl}
+              title={spotlightCourse.title}
+            />
             <div className="p-4 text-[13px] text-[#5A5A5C]">
               Lộ trình học có cấu trúc rõ ràng, kèm tài liệu đính kèm và bài tập củng cố kiến thức.
             </div>
@@ -265,7 +269,12 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
               className="group rounded-[10px] border border-[#E5E5E5] bg-white overflow-hidden hover:border-[#0A0A0A] transition-colors flex flex-col justify-between"
             >
               <div>
-                <CourseIllustration categoryCode={course.categoryCode} compact />
+                <CourseIllustration
+                  categoryCode={course.categoryCode}
+                  thumbnailUrl={course.thumbnailUrl}
+                  title={course.title}
+                  compact
+                />
                 <div className="p-5 space-y-2.5">
                   <div className="flex items-center justify-between gap-2 text-[12px]">
                     <span className="text-[#5A5A5C] truncate">{course.categoryName}</span>

@@ -133,7 +133,12 @@ export function ClientDashboardPage() {
                 className="group rounded-[10px] border border-[#E5E5E5] bg-white overflow-hidden hover:border-[#0A0A0A] transition-colors flex flex-col justify-between"
               >
                 <div>
-                  <CourseIllustration categoryCode={course.categoryCode} compact />
+                  <CourseIllustration
+                    categoryCode={course.categoryCode}
+                    thumbnailUrl={course.thumbnailUrl}
+                    title={course.title}
+                    compact
+                  />
                   <div className="p-5 space-y-1.5">
                     <span className="text-[12px] text-[#5A5A5C]">{course.categoryName}</span>
                     <h3 className="text-[15px] font-semibold text-[#0A0A0A] group-hover:underline">

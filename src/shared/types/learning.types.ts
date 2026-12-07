@@ -16,6 +16,7 @@ export interface Category {
   code: CategoryCode;
   name: string;
   description: string | null;
+  thumbnailUrl: string | null;
   displayOrder: number;
 }
 

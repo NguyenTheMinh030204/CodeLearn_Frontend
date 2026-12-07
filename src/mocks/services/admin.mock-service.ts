@@ -108,6 +108,7 @@ export const adminMockService = {
     code: Category['code'];
     name: string;
     description: string;
+    thumbnailUrl?: string | null;
     displayOrder: number;
   }): Promise<Category> {
     await simulateDelay();
@@ -116,6 +117,7 @@ export const adminMockService = {
       if (!cat) throw new Error('Không tìm thấy danh mục.');
       cat.name = payload.name.trim();
       cat.description = payload.description.trim() || null;
+      cat.thumbnailUrl = payload.thumbnailUrl?.trim() || null;
       cat.displayOrder = payload.displayOrder;
       return structuredClone(cat);
     }
@@ -124,6 +126,7 @@ export const adminMockService = {
       code: payload.code,
       name: payload.name.trim(),
       description: payload.description.trim() || null,
+      thumbnailUrl: payload.thumbnailUrl?.trim() || null,
       displayOrder: payload.displayOrder,
     };
     mockStore.categories.push(newCat);
@@ -162,6 +165,7 @@ export const adminMockService = {
     categoryId: string;
     title: string;
     description: string;
+    thumbnailUrl?: string | null;
     level: CourseLevel;
     isPublished: boolean;
   }): Promise<Course> {
@@ -173,6 +177,7 @@ export const adminMockService = {
       course.categoryId = payload.categoryId;
       course.title = payload.title.trim();
       course.description = payload.description.trim() || null;
+      course.thumbnailUrl = payload.thumbnailUrl?.trim() || null;
       course.level = payload.level;
       course.isPublished = payload.isPublished;
       course.updatedAt = now;
@@ -184,7 +189,7 @@ export const adminMockService = {
       title: payload.title.trim(),
       slug: payload.title.trim().toLowerCase().replace(/\s+/g, '-'),
       description: payload.description.trim() || null,
-      thumbnailUrl: null,
+      thumbnailUrl: payload.thumbnailUrl?.trim() || null,
       level: payload.level,
       isPublished: payload.isPublished,
       createdBy: 'usr-admin-01',

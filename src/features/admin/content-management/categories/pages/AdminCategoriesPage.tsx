@@ -37,6 +37,7 @@ export function AdminCategoriesPage() {
   const [code, setCode] = useState<CategoryCode>('PROGRAMMING');
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
+  const [thumbnailUrl, setThumbnailUrl] = useState('');
   const [displayOrder, setDisplayOrder] = useState(1);
   const [saving, setSaving] = useState(false);
 
@@ -64,6 +65,7 @@ export function AdminCategoriesPage() {
     setCode('PROGRAMMING');
     setName('');
     setDescription('');
+    setThumbnailUrl('');
     setDisplayOrder(items.length + 1);
     setModalOpen(true);
   };
@@ -73,6 +75,7 @@ export function AdminCategoriesPage() {
     setCode(row.code);
     setName(row.name);
     setDescription(row.description ?? '');
+    setThumbnailUrl(row.thumbnailUrl ?? '');
     setDisplayOrder(row.displayOrder);
     setModalOpen(true);
   };
@@ -90,6 +93,7 @@ export function AdminCategoriesPage() {
         code,
         name,
         description,
+        thumbnailUrl: thumbnailUrl || null,
         displayOrder,
       });
       showToast(editing ? 'Đã cập nhật danh mục.' : 'Đã tạo danh mục mới.', 'success');
@@ -132,7 +136,22 @@ export function AdminCategoriesPage() {
     {
       key: 'name',
       header: 'Tên danh mục',
-      render: (row) => <span className="font-medium text-[#0A0A0A]">{row.name}</span>,
+      render: (row) => (
+        <div className="flex items-center gap-3">
+          {row.thumbnailUrl ? (
+            <img
+              src={row.thumbnailUrl}
+              alt={row.name}
+              className="h-8 w-8 rounded-[6px] object-cover border border-[#EDEDED] shrink-0"
+            />
+          ) : (
+            <div className="h-8 w-8 rounded-[6px] border border-[#EDEDED] bg-[#F7F9FC] flex items-center justify-center text-[11px] font-mono text-[#637189] shrink-0">
+              {row.code.slice(0, 2)}
+            </div>
+          )}
+          <span className="font-medium text-[#0A0A0A]">{row.name}</span>
+        </div>
+      ),
     },
     {
       key: 'courseCount',
@@ -195,6 +214,14 @@ export function AdminCategoriesPage() {
           </FormField>
           <FormField label="Mô tả" htmlFor="cat-desc">
             <Textarea id="cat-desc" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
+          </FormField>
+          <FormField label="Ảnh đại diện (URL)" htmlFor="cat-thumb">
+            <Input
+              id="cat-thumb"
+              placeholder="https://..."
+              value={thumbnailUrl}
+              onChange={(e) => setThumbnailUrl(e.target.value)}
+            />
           </FormField>
           <FormField label="Thứ tự hiển thị" htmlFor="cat-order">
             <Input

@@ -46,6 +46,7 @@ export function AdminCoursesPage() {
   const [formCategoryId, setFormCategoryId] = useState('');
   const [level, setLevel] = useState<CourseLevel>('Beginner');
   const [description, setDescription] = useState('');
+  const [thumbnailUrl, setThumbnailUrl] = useState('');
   const [isPublished, setIsPublished] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -91,6 +92,7 @@ export function AdminCoursesPage() {
     setFormCategoryId(categories[0]?.id ?? '');
     setLevel('Beginner');
     setDescription('');
+    setThumbnailUrl('');
     setIsPublished(true);
     setModalOpen(true);
   };
@@ -101,6 +103,7 @@ export function AdminCoursesPage() {
     setFormCategoryId(row.categoryId);
     setLevel(row.level);
     setDescription(row.description ?? '');
+    setThumbnailUrl(row.thumbnailUrl ?? '');
     setIsPublished(row.isPublished);
     setModalOpen(true);
   };
@@ -118,6 +121,7 @@ export function AdminCoursesPage() {
         categoryId: formCategoryId,
         title,
         description,
+        thumbnailUrl: thumbnailUrl || null,
         level,
         isPublished,
       });
@@ -151,9 +155,22 @@ export function AdminCoursesPage() {
       key: 'title',
       header: 'Tên khóa học',
       render: (row) => (
-        <div>
-          <p className="font-medium text-[#0A0A0A]">{row.title}</p>
-          <p className="text-[12px] text-[#888888]">{row.categoryName}</p>
+        <div className="flex items-center gap-3">
+          {row.thumbnailUrl ? (
+            <img
+              src={row.thumbnailUrl}
+              alt={row.title}
+              className="h-9 w-14 rounded-[6px] object-cover border border-[#EDEDED] shrink-0"
+            />
+          ) : (
+            <div className="h-9 w-14 rounded-[6px] border border-[#EDEDED] bg-[#F7F9FC] flex items-center justify-center text-[10px] font-mono text-[#637189] shrink-0">
+              IMG
+            </div>
+          )}
+          <div>
+            <p className="font-medium text-[#0A0A0A]">{row.title}</p>
+            <p className="text-[12px] text-[#888888]">{row.categoryName}</p>
+          </div>
         </div>
       ),
     },
@@ -306,6 +323,14 @@ export function AdminCoursesPage() {
           </div>
           <FormField label="Mô tả khóa học" htmlFor="crs-desc">
             <Textarea id="crs-desc" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
+          </FormField>
+          <FormField label="Ảnh đại diện (URL)" htmlFor="crs-thumb">
+            <Input
+              id="crs-thumb"
+              placeholder="https://..."
+              value={thumbnailUrl}
+              onChange={(e) => setThumbnailUrl(e.target.value)}
+            />
           </FormField>
           <Switch
             id="crs-pub"

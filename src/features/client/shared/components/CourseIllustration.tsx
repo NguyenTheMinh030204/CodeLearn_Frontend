@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   Braces,
   Cpu,
@@ -73,13 +74,38 @@ const ILLUSTRATION_MAP: Record<CategoryCode, IllustrationConfig> = {
 
 export function CourseIllustration({
   categoryCode,
+  thumbnailUrl,
+  title,
   compact = false,
   className,
 }: {
   categoryCode: string;
+  thumbnailUrl?: string | null;
+  title?: string;
   compact?: boolean;
   className?: string;
 }) {
+  const [imgError, setImgError] = useState(false);
+
+  if (thumbnailUrl && !imgError) {
+    return (
+      <div
+        className={cn(
+          'relative overflow-hidden border-b border-[#EDEDED] bg-[#F5F7FA] select-none',
+          compact ? 'h-24' : 'h-32',
+          className
+        )}
+      >
+        <img
+          src={thumbnailUrl}
+          alt={title ?? categoryCode}
+          onError={() => setImgError(true)}
+          className="h-full w-full object-cover"
+        />
+      </div>
+    );
+  }
+
   const cfg =
     ILLUSTRATION_MAP[categoryCode as CategoryCode] ?? {
       label: 'Lập trình',
