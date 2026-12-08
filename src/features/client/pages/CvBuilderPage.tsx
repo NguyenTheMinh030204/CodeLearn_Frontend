@@ -2,269 +2,95 @@ import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { toPng } from 'html-to-image';
 import { jsPDF } from 'jspdf';
 import {
-  Check,
   Download,
-  FileText,
-  FileUser,
   ImagePlus,
   Plus,
   Printer,
   RotateCcw,
+  Save,
   Trash2,
 } from 'lucide-react';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { ROUTES } from '@/app/routes/route-paths';
-import { analyticsService } from '@/services';
+import { CvColorCustomizer } from '@/features/client/cv/CvColorCustomizer';
+import { CvTemplatePreviewCard } from '@/features/client/cv/CvTemplatePreviewCard';
+import {
+  getActiveCvTemplates,
+  getCvTemplateById,
+  SAMPLE_PREVIEW_CV_DATA,
+  type CvTemplateDefinition,
+} from '@/features/client/cv/registry';
+import { CV_GOOGLE_FONTS_HREF } from '@/features/client/cv/theme';
+import type {
+  CvCertificateItem,
+  CvDocumentData,
+  CvEducationItem,
+  CvExperienceItem,
+  CvLanguageItem,
+  CvProjectItem,
+  CvSkillGroup,
+  CvTemplateId,
+  CvThemeColors,
+} from '@/features/client/cv/types';
 import { PageHeader } from '@/shared/components/data-display/PageHeader';
 import { useToast } from '@/shared/components/feedback/Toast';
-import { Avatar } from '@/shared/components/ui/Avatar';
+import { Breadcrumb } from '@/shared/components/navigation/Breadcrumb';
 import { Badge } from '@/shared/components/ui/Badge';
 import { Button } from '@/shared/components/ui/Button';
 import { Card } from '@/shared/components/ui/Card';
 import { FormField } from '@/shared/components/ui/FormField';
 import { Input } from '@/shared/components/ui/Input';
+import { Modal } from '@/shared/components/ui/Modal';
+import { Tabs } from '@/shared/components/ui/Tabs';
 import { Textarea } from '@/shared/components/ui/Textarea';
-import { cn } from '@/shared/utils/cn';
 
-type CvTemplateId =
-  | 'harvard'
-  | 'modern-2col'
-  | 'silicon'
-  | 'fresher'
-  | 'enterprise-exec'
-  | 'enterprise-clean';
-type CvColorId = 'blue' | 'navy' | 'teal' | 'slate' | 'violet' | 'crimson';
-
-const CV_COLORS: Array<{
-  id: CvColorId;
-  label: string;
-  primary: string;
-  darkBg: string;
-  softBg: string;
-  softBorder: string;
-  lightText: string;
-}> = [
-  {
-    id: 'blue',
-    label: 'Xanh dương',
-    primary: '#6D28D9',
-    darkBg: '#0F172A',
-    softBg: '#F5F3FF',
-    softBorder: '#DDD6FE',
-    lightText: '#93C5FD',
-  },
-  {
-    id: 'navy',
-    label: 'Xanh Navy',
-    primary: '#1E3A8A',
-    darkBg: '#172554',
-    softBg: '#F5F3FF',
-    softBorder: '#DDD6FE',
-    lightText: '#DDD6FE',
-  },
-  {
-    id: 'teal',
-    label: 'Xanh ngọc',
-    primary: '#0D9488',
-    darkBg: '#134E4A',
-    softBg: '#F0FDFA',
-    softBorder: '#99F6E4',
-    lightText: '#99F6E4',
-  },
-  {
-    id: 'slate',
-    label: 'Than tối giản',
-    primary: '#334155',
-    darkBg: '#0F172A',
-    softBg: '#F1F5F9',
-    softBorder: '#CBD5E1',
-    lightText: '#CBD5E1',
-  },
-  {
-    id: 'violet',
-    label: 'Tím đậm',
-    primary: '#6D28D9',
-    darkBg: '#2E1065',
-    softBg: '#F5F3FF',
-    softBorder: '#DDD6FE',
-    lightText: '#DDD6FE',
-  },
-  {
-    id: 'crimson',
-    label: 'Đỏ rượu',
-    primary: '#9F1239',
-    darkBg: '#4C0519',
-    softBg: '#FFF1F2',
-    softBorder: '#FECDD3',
-    lightText: '#FECDD3',
-  },
-];
-
-interface CvProjectItem {
-  id: string;
-  name: string;
-  role: string;
-  period: string;
-  githubUrl: string;
-  description: string;
+interface SavedCvPayload {
+  templateId: CvTemplateId;
+  themeByTemplate?: Partial<Record<CvTemplateId, CvThemeColors>>;
+  data: CvDocumentData;
+  savedAt: string;
 }
 
-const CV_TEMPLATES: Array<{
-  id: CvTemplateId;
-  name: string;
-  tag: string;
-  hasPhoto: boolean;
-  desc: string;
-}> = [
-  {
-    id: 'enterprise-exec',
-    name: 'Corporate Executive',
-    tag: 'Doanh nghiệp',
-    hasPhoto: true,
-    desc: 'Chuẩn tập đoàn/ngân hàng: ảnh góc phải, tiêu đề trang trọng, phân mục rõ ràng.',
-  },
-  {
-    id: 'enterprise-clean',
-    name: 'Enterprise 2-Column',
-    tag: 'Chuyên nghiệp',
-    hasPhoto: true,
-    desc: '2 cột nền sáng thanh lịch cho vị trí Kỹ sư Phần mềm tại doanh nghiệp.',
-  },
-  {
-    id: 'modern-2col',
-    name: 'Modern Tech 2-Column',
-    tag: 'Phổ biến nhất',
-    hasPhoto: true,
-    desc: 'Thanh trái nền tối nổi bật ảnh & kỹ năng; cột phải trình bày dự án.',
-  },
-  {
-    id: 'harvard',
-    name: 'Harvard ATS Classic',
-    tag: 'Chuẩn quốc tế',
-    hasPhoto: false,
-    desc: '1 cột thanh lịch, tối ưu vượt qua hệ thống lọc CV tự động (ATS).',
-  },
-  {
-    id: 'silicon',
-    name: 'Minimalist Silicon',
-    tag: 'Tinh gọn',
-    hasPhoto: false,
-    desc: 'Phong cách kỹ sư phần mềm hiện đại, đường nhấn xanh tinh tế.',
-  },
-  {
-    id: 'fresher',
-    name: 'Fresher / Thực tập',
-    tag: 'Sinh viên IT',
-    hasPhoto: true,
-    desc: 'Đưa Học vấn, Dự án cá nhân và Thành tích CodeLearn lên trọng tâm.',
-  },
-];
+type EditorTab = 'personal' | 'experience' | 'projects' | 'skills' | 'theme';
 
-function TemplateThumbnail({ id }: { id: CvTemplateId }) {
-  if (id === 'enterprise-exec') {
-    return (
-      <div className="w-full h-24 rounded-[6px] border border-[#E2E8F0] bg-white p-2.5 space-y-1.5">
-        <div className="flex items-start justify-between gap-2 border-b-2 border-[#1E3A8A] pb-1.5">
-          <div className="space-y-1 flex-1">
-            <div className="h-2 w-2/3 rounded bg-[#0F172A]" />
-            <div className="h-1.5 w-1/2 rounded bg-[#6D28D9]" />
-          </div>
-          <div className="h-6 w-6 rounded-[4px] bg-[#CBD5E1] shrink-0" />
-        </div>
-        <div className="space-y-1 pt-0.5">
-          <div className="h-1 w-full rounded bg-[#E2E8F0]" />
-          <div className="h-1 w-5/6 rounded bg-[#E2E8F0]" />
-        </div>
-      </div>
-    );
+function getStorageKey(userId: string | undefined): string {
+  return `codelearn_cv_v2_${userId ?? 'guest'}`;
+}
+
+function buildInitialCvData(user: {
+  fullName?: string;
+  email?: string;
+  phoneNumber?: string | null;
+  bio?: string | null;
+  avatarUrl?: string | null;
+} | null): CvDocumentData {
+  if (!user) {
+    return structuredClone(SAMPLE_PREVIEW_CV_DATA);
   }
-  if (id === 'enterprise-clean') {
-    return (
-      <div className="w-full h-24 rounded-[6px] border border-[#E2E8F0] bg-white overflow-hidden grid grid-cols-12">
-        <div className="col-span-4 bg-[#F1F5F9] border-r border-[#E2E8F0] p-2 space-y-1.5">
-          <div className="h-5 w-5 rounded-[4px] bg-[#94A3B8]" />
-          <div className="h-1.5 w-full rounded bg-[#CBD5E1]" />
-          <div className="h-1 w-4/5 rounded bg-[#CBD5E1]" />
-        </div>
-        <div className="col-span-8 p-2 space-y-1.5">
-          <div className="h-2 w-2/3 rounded bg-[#0F172A]" />
-          <div className="h-1.5 w-1/2 rounded bg-[#6D28D9]" />
-          <div className="h-1 w-full rounded bg-[#E2E8F0]" />
-          <div className="h-1 w-5/6 rounded bg-[#E2E8F0]" />
-        </div>
-      </div>
-    );
+
+  return {
+    ...structuredClone(SAMPLE_PREVIEW_CV_DATA),
+    personal: {
+      ...SAMPLE_PREVIEW_CV_DATA.personal,
+      fullName: user.fullName || SAMPLE_PREVIEW_CV_DATA.personal.fullName,
+      email: user.email || SAMPLE_PREVIEW_CV_DATA.personal.email,
+      phone: user.phoneNumber ?? '',
+      photoUrl: user.avatarUrl ?? null,
+    },
+    summary: user.bio?.trim() ? user.bio : SAMPLE_PREVIEW_CV_DATA.summary,
+  };
+}
+
+function loadSavedCv(userId: string | undefined): SavedCvPayload | null {
+  try {
+    const raw = localStorage.getItem(getStorageKey(userId));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as SavedCvPayload;
+    if (!parsed || !parsed.data || !parsed.data.personal) return null;
+    return parsed;
+  } catch {
+    return null;
   }
-  if (id === 'modern-2col') {
-    return (
-      <div className="w-full h-24 rounded-[6px] border border-[#E2E8F0] bg-white overflow-hidden grid grid-cols-12">
-        <div className="col-span-4 bg-[#0F172A] p-2 space-y-1.5">
-          <div className="h-4 w-4 rounded-full bg-[#7C3AED]" />
-          <div className="h-1.5 w-full rounded bg-[#334155]" />
-          <div className="h-1.5 w-3/4 rounded bg-[#334155]" />
-          <div className="pt-1 space-y-1">
-            <div className="h-1 w-full rounded bg-[#1E293B]" />
-            <div className="h-1 w-4/5 rounded bg-[#1E293B]" />
-          </div>
-        </div>
-        <div className="col-span-8 p-2 space-y-1.5">
-          <div className="h-2 w-2/3 rounded bg-[#0F172A]" />
-          <div className="h-1.5 w-1/2 rounded bg-[#6D28D9]" />
-          <div className="pt-1 space-y-1">
-            <div className="h-1 w-full rounded bg-[#E2E8F0]" />
-            <div className="h-1 w-5/6 rounded bg-[#E2E8F0]" />
-            <div className="h-1 w-full rounded bg-[#E2E8F0]" />
-          </div>
-        </div>
-      </div>
-    );
-  }
-  if (id === 'harvard') {
-    return (
-      <div className="w-full h-24 rounded-[6px] border border-[#E2E8F0] bg-white p-2.5 space-y-1.5">
-        <div className="mx-auto h-2 w-1/2 rounded bg-[#0F172A]" />
-        <div className="mx-auto h-1 w-2/3 rounded bg-[#94A3B8]" />
-        <div className="border-b border-[#0F172A] pt-1" />
-        <div className="space-y-1 pt-0.5">
-          <div className="h-1.5 w-1/4 rounded bg-[#334155]" />
-          <div className="h-1 w-full rounded bg-[#E2E8F0]" />
-          <div className="h-1 w-5/6 rounded bg-[#E2E8F0]" />
-        </div>
-      </div>
-    );
-  }
-  if (id === 'silicon') {
-    return (
-      <div className="w-full h-24 rounded-[6px] border border-[#E2E8F0] bg-white p-2.5 space-y-1.5">
-        <div className="border-l-2 border-[#6D28D9] pl-2 space-y-1">
-          <div className="h-2 w-1/2 rounded bg-[#0F172A]" />
-          <div className="h-1.5 w-1/3 rounded bg-[#6D28D9]" />
-        </div>
-        <div className="flex gap-1 pt-1">
-          <div className="h-2 w-8 rounded bg-[#F5F3FF]" />
-          <div className="h-2 w-8 rounded bg-[#F5F3FF]" />
-          <div className="h-2 w-8 rounded bg-[#F5F3FF]" />
-        </div>
-        <div className="space-y-1 pt-0.5">
-          <div className="h-1 w-full rounded bg-[#E2E8F0]" />
-          <div className="h-1 w-4/5 rounded bg-[#E2E8F0]" />
-        </div>
-      </div>
-    );
-  }
-  return (
-    <div className="w-full h-24 rounded-[6px] border border-[#E2E8F0] bg-white overflow-hidden">
-      <div className="h-6 bg-[#1E3A8A] px-2.5 flex items-center justify-between">
-        <div className="h-2 w-1/3 rounded bg-white" />
-        <div className="h-1.5 w-1/5 rounded bg-[#93C5FD]" />
-      </div>
-      <div className="p-2.5 space-y-1.5">
-        <div className="h-1.5 w-1/3 rounded bg-[#6D28D9]" />
-        <div className="h-1 w-full rounded bg-[#E2E8F0]" />
-        <div className="h-1 w-5/6 rounded bg-[#E2E8F0]" />
-      </div>
-    </div>
-  );
 }
 
 export function CvBuilderPage() {
@@ -272,63 +98,98 @@ export function CvBuilderPage() {
   const { showToast } = useToast();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const templates = getActiveCvTemplates();
 
-  const [template, setTemplate] = useState<CvTemplateId>('enterprise-exec');
-  const [colorId, setColorId] = useState<CvColorId>('navy');
-  const activeColor = CV_COLORS.find((c) => c.id === colorId) ?? CV_COLORS[0];
-  const activeTemplateMeta = CV_TEMPLATES.find((t) => t.id === template) ?? CV_TEMPLATES[0];
+  const [templateId, setTemplateId] = useState<CvTemplateId>(() => {
+    const saved = loadSavedCv(user?.id);
+    return getCvTemplateById(saved?.templateId).id;
+  });
 
-  const [cvPhotoUrl, setCvPhotoUrl] = useState<string | null>(user?.avatarUrl ?? null);
-  const [fullName, setFullName] = useState(user?.fullName ?? '');
-  const [jobTitle, setJobTitle] = useState('Fresher Software Developer (.NET / React)');
-  const [email, setEmail] = useState(user?.email ?? '');
-  const [phone, setPhone] = useState(user?.phoneNumber ?? '0912 345 678');
-  const [location, setLocation] = useState('TP. Hồ Chí Minh');
-  const [github, setGithub] = useState('github.com/codelearn-learner');
-  const [summary, setSummary] = useState(
-    user?.bio ||
-      'Lập trình viên có nền tảng vững về cấu trúc dữ liệu, giải thuật và phát triển ứng dụng web với React, TypeScript, ASP.NET Core và PostgreSQL.'
-  );
-  const [skills, setSkills] = useState(
-    'C#, ASP.NET Core, TypeScript, React, PostgreSQL, SQL, Git, Docker, Thuật toán & CTDL'
-  );
-  const [educationSchool, setEducationSchool] = useState(
-    'Đại học Công nghệ Thông tin — Ngành Kỹ thuật Phần mềm'
-  );
-  const [educationPeriod, setEducationPeriod] = useState('2022 – 2026 • GPA: 3.4 / 4.0');
-  const [projects, setProjects] = useState<CvProjectItem[]>([
-    {
-      id: 'prj-1',
-      name: 'Nền tảng học tập & thực hành lập trình CodeLearn',
-      role: 'Full-stack Developer',
-      period: '08/2026 – Hiện tại',
-      githubUrl: 'https://github.com/codelearn-learner/codelearn-platform',
-      description:
-        'Xây dựng giao diện học bài Markdown + Video, trình soạn thảo Monaco, chấm bài nhiều ngôn ngữ và thiết kế CSDL PostgreSQL chuẩn 3NF.',
-    },
-    {
-      id: 'prj-2',
-      name: 'Hệ thống quản lý thư viện & tra cứu sách',
-      role: 'Backend Developer',
-      period: '02/2026 – 06/2026',
-      githubUrl: 'https://github.com/codelearn-learner/library-api-dotnet',
-      description:
-        'Phát triển RESTful API bằng ASP.NET Core, xác thực JWT và tối ưu truy vấn tìm kiếm trên PostgreSQL.',
-    },
-  ]);
+  const [themeByTemplate, setThemeByTemplate] = useState<
+    Partial<Record<CvTemplateId, CvThemeColors>>
+  >(() => {
+    const saved = loadSavedCv(user?.id);
+    return saved?.themeByTemplate ?? {};
+  });
 
-  const [stats, setStats] = useState<{ solvedCount: number; totalPoints: number } | null>(null);
+  const [cvData, setCvData] = useState<CvDocumentData>(() => {
+    const saved = loadSavedCv(user?.id);
+    return saved?.data ?? buildInitialCvData(user);
+  });
+
+  const [lastSavedAt, setLastSavedAt] = useState<string | null>(() => {
+    const saved = loadSavedCv(user?.id);
+    return saved?.savedAt ?? null;
+  });
+
+  const [editorTab, setEditorTab] = useState<EditorTab>('personal');
+  const [previewModalTemplate, setPreviewModalTemplate] = useState<CvTemplateDefinition | null>(
+    null
+  );
   const [downloadingPdf, setDownloadingPdf] = useState(false);
 
   useEffect(() => {
-    if (!user) return;
-    analyticsService
-      .getAchievements(user.id)
-      .then((res) => setStats({ solvedCount: res.solvedCount, totalPoints: res.totalPoints }))
-      .catch(() => {});
+    const saved = loadSavedCv(user?.id);
+    if (saved) {
+      setTemplateId(getCvTemplateById(saved.templateId).id);
+      setThemeByTemplate(saved.themeByTemplate ?? {});
+      setCvData(saved.data);
+      setLastSavedAt(saved.savedAt);
+    } else if (user) {
+      setThemeByTemplate({});
+      setCvData(buildInitialCvData(user));
+      setLastSavedAt(null);
+    }
   }, [user?.id]);
 
-  const handleResetFromProfile = () => {
+  const activeTemplate = getCvTemplateById(templateId);
+  const ActiveTemplateComponent = activeTemplate.component;
+  const activeTheme: CvThemeColors =
+    themeByTemplate[activeTemplate.id] ?? activeTemplate.defaultTheme;
+
+  const getTemplateTheme = (tpl: CvTemplateDefinition): CvThemeColors =>
+    themeByTemplate[tpl.id] ?? tpl.defaultTheme;
+
+  const handleThemeChange = (nextTheme: CvThemeColors) => {
+    setThemeByTemplate((prev) => ({ ...prev, [activeTemplate.id]: nextTheme }));
+  };
+
+  const handleResetTheme = () => {
+    setThemeByTemplate((prev) => {
+      const next = { ...prev };
+      delete next[activeTemplate.id];
+      return next;
+    });
+    showToast('Đã khôi phục bảng màu mặc định của mẫu.', 'info');
+  };
+
+  const updatePersonal = <K extends keyof CvDocumentData['personal']>(
+    field: K,
+    value: CvDocumentData['personal'][K]
+  ) => {
+    setCvData((prev) => ({
+      ...prev,
+      personal: { ...prev.personal, [field]: value },
+    }));
+  };
+
+  const handleSaveCv = () => {
+    const payload: SavedCvPayload = {
+      templateId,
+      themeByTemplate,
+      data: cvData,
+      savedAt: new Date().toISOString(),
+    };
+    try {
+      localStorage.setItem(getStorageKey(user?.id), JSON.stringify(payload));
+      setLastSavedAt(payload.savedAt);
+      showToast('Đã lưu nội dung CV, mẫu và cấu hình màu sắc.', 'success');
+    } catch {
+      showToast('Không thể lưu CV vào bộ nhớ trình duyệt.', 'error');
+    }
+  };
+
+  const handleSyncFromProfile = () => {
     if (!user) {
       openAuthModal({
         mode: 'login',
@@ -337,11 +198,17 @@ export function CvBuilderPage() {
       });
       return;
     }
-    setFullName(user.fullName);
-    setEmail(user.email);
-    setPhone(user.phoneNumber ?? '');
-    setSummary(user.bio ?? '');
-    setCvPhotoUrl(user.avatarUrl ?? null);
+    setCvData((prev) => ({
+      ...prev,
+      personal: {
+        ...prev.personal,
+        fullName: user.fullName,
+        email: user.email,
+        phone: user.phoneNumber ?? '',
+        photoUrl: user.avatarUrl ?? prev.personal.photoUrl,
+      },
+      summary: user.bio?.trim() ? user.bio : prev.summary,
+    }));
     showToast('Đã đồng bộ thông tin từ hồ sơ CodeLearn.', 'success');
   };
 
@@ -359,7 +226,7 @@ export function CvBuilderPage() {
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === 'string') {
-        setCvPhotoUrl(reader.result);
+        updatePersonal('photoUrl', reader.result);
         showToast('Đã cập nhật ảnh chân dung cho CV.', 'success');
       }
     };
@@ -368,13 +235,13 @@ export function CvBuilderPage() {
   };
 
   const getSafeFileName = () => {
-    const raw = (fullName || 'CodeLearn_CV')
+    const raw = (cvData.personal.fullName || 'CodeLearn_CV')
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .replace(/[^a-zA-Z0-9\s_-]/g, '')
       .trim()
       .replace(/\s+/g, '_');
-    return `CV_${raw || 'CodeLearn'}`;
+    return `CV_${raw || 'CodeLearn'}_${activeTemplate.id}`;
   };
 
   const handleDownloadPdf = async () => {
@@ -382,9 +249,21 @@ export function CvBuilderPage() {
     if (!sheet) return;
     setDownloadingPdf(true);
     try {
+      // Ensure web fonts (Be Vietnam Pro, Inter, Noto Serif) finish loading before rasterizing to PDF.
+      if ('fonts' in document) {
+        await document.fonts.ready;
+      }
       const dataUrl = await toPng(sheet, {
         pixelRatio: 2,
-        backgroundColor: '#FFFFFF',
+        width: sheet.offsetWidth,
+        height: sheet.offsetHeight,
+        backgroundColor: activeTheme.pageBackground,
+        cacheBust: true,
+        style: {
+          margin: '0',
+          boxShadow: 'none',
+          border: 'none',
+        },
       });
       const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
       const pageWidth = pdf.internal.pageSize.getWidth();
@@ -408,9 +287,9 @@ export function CvBuilderPage() {
 
       const fileName = `${getSafeFileName()}.pdf`;
       pdf.save(fileName);
-      showToast(`Đã tải xuống ${fileName} về máy.`, 'success');
+      showToast(`Đã tải xuống ${fileName}.`, 'success');
     } catch {
-      showToast('Không thể tạo file PDF trực tiếp. Bạn có thể dùng nút In hoặc Tải file HTML.', 'error');
+      showToast('Không thể xuất PDF trực tiếp. Bạn có thể dùng nút In hoặc Tải HTML.', 'error');
     } finally {
       setDownloadingPdf(false);
     }
@@ -424,10 +303,18 @@ export function CvBuilderPage() {
 <head>
   <meta charset="UTF-8" />
   <title>${getSafeFileName()}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="${CV_GOOGLE_FONTS_HREF}" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
-  <style>body{font-family:Inter,system-ui,sans-serif;background:#f8fafc;padding:24px;}#cv-wrap{max-width:820px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;}</style>
+  <style>
+    @page { size: A4; margin: 0; }
+    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    body { margin: 0; background: ${activeTheme.pageBackground}; }
+    #cv-a4-root { width: 210mm; min-height: 297mm; margin: 0 auto; background: ${activeTheme.pageBackground}; }
+  </style>
 </head>
-<body><div id="cv-wrap">${sheet.innerHTML}</div></body>
+<body><div id="cv-a4-root">${sheet.innerHTML}</div></body>
 </html>`;
     const blob = new Blob([htmlDoc], { type: 'text/html;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -436,51 +323,186 @@ export function CvBuilderPage() {
     a.download = `${getSafeFileName()}.html`;
     a.click();
     URL.revokeObjectURL(url);
-    showToast(`Đã tải xuống ${getSafeFileName()}.html về máy.`, 'success');
+    showToast(`Đã tải xuống ${getSafeFileName()}.html.`, 'success');
   };
 
-  const handleAddProject = () => {
-    setProjects((prev) => [
+  // List item helpers
+  const addEducation = () => {
+    const item: CvEducationItem = {
+      id: `edu-${Date.now()}`,
+      school: '',
+      degree: '',
+      period: '',
+      gpa: '',
+    };
+    setCvData((prev) => ({ ...prev, education: [...prev.education, item] }));
+  };
+
+  const updateEducation = (id: string, field: keyof CvEducationItem, value: string) => {
+    setCvData((prev) => ({
       ...prev,
-      {
-        id: `prj-${Date.now()}`,
-        name: 'Tên dự án / Kinh nghiệm mới',
-        role: 'Vai trò tham gia',
-        period: 'Thời gian',
-        githubUrl: 'https://github.com/username/project-repo',
-        description: 'Mô tả ngắn công nghệ sử dụng và kết quả đạt được...',
-      },
-    ]);
+      education: prev.education.map((item) => (item.id === id ? { ...item, [field]: value } : item)),
+    }));
   };
 
-  const handleUpdateProject = (id: string, field: keyof CvProjectItem, value: string) => {
-    setProjects((prev) => prev.map((p) => (p.id === id ? { ...p, [field]: value } : p)));
+  const removeEducation = (id: string) => {
+    setCvData((prev) => ({
+      ...prev,
+      education: prev.education.filter((item) => item.id !== id),
+    }));
   };
 
-  const handleRemoveProject = (id: string) => {
-    setProjects((prev) => prev.filter((p) => p.id !== id));
+  const addExperience = () => {
+    const item: CvExperienceItem = {
+      id: `exp-${Date.now()}`,
+      company: '',
+      position: '',
+      period: '',
+      location: '',
+      description: '',
+    };
+    setCvData((prev) => ({ ...prev, experience: [...prev.experience, item] }));
   };
 
-  const skillList = skills
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
+  const updateExperience = (id: string, field: keyof CvExperienceItem, value: string) => {
+    setCvData((prev) => ({
+      ...prev,
+      experience: prev.experience.map((item) =>
+        item.id === id ? { ...item, [field]: value } : item
+      ),
+    }));
+  };
+
+  const removeExperience = (id: string) => {
+    setCvData((prev) => ({
+      ...prev,
+      experience: prev.experience.filter((item) => item.id !== id),
+    }));
+  };
+
+  const addProject = () => {
+    const item: CvProjectItem = {
+      id: `prj-${Date.now()}`,
+      name: '',
+      role: '',
+      period: '',
+      techStack: '',
+      githubUrl: '',
+      description: '',
+    };
+    setCvData((prev) => ({ ...prev, projects: [...prev.projects, item] }));
+  };
+
+  const updateProject = (id: string, field: keyof CvProjectItem, value: string) => {
+    setCvData((prev) => ({
+      ...prev,
+      projects: prev.projects.map((item) => (item.id === id ? { ...item, [field]: value } : item)),
+    }));
+  };
+
+  const removeProject = (id: string) => {
+    setCvData((prev) => ({
+      ...prev,
+      projects: prev.projects.filter((item) => item.id !== id),
+    }));
+  };
+
+  const addSkillGroup = () => {
+    const item: CvSkillGroup = { id: `sk-${Date.now()}`, category: '', items: '' };
+    setCvData((prev) => ({ ...prev, skills: [...prev.skills, item] }));
+  };
+
+  const updateSkillGroup = (id: string, field: keyof CvSkillGroup, value: string) => {
+    setCvData((prev) => ({
+      ...prev,
+      skills: prev.skills.map((item) => (item.id === id ? { ...item, [field]: value } : item)),
+    }));
+  };
+
+  const removeSkillGroup = (id: string) => {
+    setCvData((prev) => ({
+      ...prev,
+      skills: prev.skills.filter((item) => item.id !== id),
+    }));
+  };
+
+  const addCertificate = () => {
+    const item: CvCertificateItem = {
+      id: `cert-${Date.now()}`,
+      name: '',
+      issuer: '',
+      date: '',
+    };
+    setCvData((prev) => ({ ...prev, certificates: [...prev.certificates, item] }));
+  };
+
+  const updateCertificate = (id: string, field: keyof CvCertificateItem, value: string) => {
+    setCvData((prev) => ({
+      ...prev,
+      certificates: prev.certificates.map((item) =>
+        item.id === id ? { ...item, [field]: value } : item
+      ),
+    }));
+  };
+
+  const removeCertificate = (id: string) => {
+    setCvData((prev) => ({
+      ...prev,
+      certificates: prev.certificates.filter((item) => item.id !== id),
+    }));
+  };
+
+  const addLanguage = () => {
+    const item: CvLanguageItem = { id: `lang-${Date.now()}`, language: '', proficiency: '' };
+    setCvData((prev) => ({ ...prev, languages: [...prev.languages, item] }));
+  };
+
+  const updateLanguage = (id: string, field: keyof CvLanguageItem, value: string) => {
+    setCvData((prev) => ({
+      ...prev,
+      languages: prev.languages.map((item) => (item.id === id ? { ...item, [field]: value } : item)),
+    }));
+  };
+
+  const removeLanguage = (id: string) => {
+    setCvData((prev) => ({
+      ...prev,
+      languages: prev.languages.filter((item) => item.id !== id),
+    }));
+  };
+
+  const PreviewModalTemplateComponent = previewModalTemplate?.component;
 
   return (
     <div className="space-y-6">
       <div className="print:hidden space-y-6">
+        <Breadcrumb
+          items={[
+            { label: 'Trang chủ', to: ROUTES.CLIENT.HOME },
+            { label: 'Tạo CV' },
+          ]}
+        />
+
         <PageHeader
-          title="Tạo CV theo mẫu chuẩn hiện hành"
-          description="Chọn 1 trong 6 mẫu CV chuẩn doanh nghiệp và kỹ sư phần mềm, điền thông tin và tải PDF trực tiếp."
+          title="Thư viện & Tạo CV chuẩn chuyên nghiệp"
+          description="Chọn mẫu CV chuẩn mã nguồn mở (MIT), chỉnh sửa nội dung và xuất file A4 PDF."
           actions={
             <div className="flex flex-wrap items-center gap-2">
               <Button
                 variant="outline"
                 size="sm"
                 leftIcon={<RotateCcw className="h-3.5 w-3.5" />}
-                onClick={handleResetFromProfile}
+                onClick={handleSyncFromProfile}
               >
                 Đồng bộ hồ sơ
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                leftIcon={<Save className="h-3.5 w-3.5" />}
+                onClick={handleSaveCv}
+              >
+                Lưu CV
               </Button>
               <Button
                 variant="outline"
@@ -488,7 +510,7 @@ export function CvBuilderPage() {
                 leftIcon={<Download className="h-4 w-4" />}
                 onClick={handleDownloadHtml}
               >
-                Tải file HTML
+                Tải HTML
               </Button>
               <Button
                 variant="outline"
@@ -504,840 +526,620 @@ export function CvBuilderPage() {
                 leftIcon={<Download className="h-4 w-4" />}
                 onClick={() => void handleDownloadPdf()}
               >
-                Tải xuống PDF
+                Xuất PDF
               </Button>
             </div>
           }
         />
 
-        {/* Visual Template Gallery */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-3.5 rounded-[10px] border border-[#E2E8F0] dark:border-[#1F2937] bg-white dark:bg-[#111827]">
-          <div className="flex items-center gap-2 text-[13px] font-medium text-[#0F172A] dark:text-[#F1F5F9]">
-            <span>Màu chủ đạo CV:</span>
-            <span className="text-[#64748B] font-normal">{activeColor.label}</span>
+        {/* Template Library Selection */}
+        <section className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-[15px] font-semibold text-[#202033] dark:text-[#F1F5F9]">
+                Chọn mẫu CV chuẩn A4
+              </h2>
+              <p className="text-[12.5px] text-[#777789] dark:text-[#94A3B8]">
+                Mỗi mẫu giữ bố cục và font tiếng Việt chuẩn; bạn có thể tùy chỉnh bảng màu ở tab Màu sắc.
+              </p>
+            </div>
+            {lastSavedAt && (
+              <span className="text-[12px] text-[#777789] dark:text-[#94A3B8]">
+                Lưu gần nhất: {new Date(lastSavedAt).toLocaleTimeString('vi-VN')}
+              </span>
+            )}
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {CV_COLORS.map((c) => {
-              const selected = c.id === colorId;
-              return (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => setColorId(c.id)}
-                  title={c.label}
-                  aria-label={`Chọn màu ${c.label}`}
-                  className={cn(
-                    'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border text-[12px] font-medium transition-all',
-                    selected
-                      ? 'border-[#0F172A] dark:border-white bg-[#F1F5F9] dark:bg-[#1E293B] text-[#0F172A] dark:text-white'
-                      : 'border-[#E2E8F0] dark:border-[#334155] text-[#475569] dark:text-[#CBD5E1] hover:border-[#94A3B8]'
-                  )}
-                >
-                  <span
-                    className="h-3.5 w-3.5 rounded-full shrink-0 border border-black/10"
-                    style={{ backgroundColor: c.primary }}
-                  />
-                  <span>{c.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
 
-        <div className="p-3 rounded-[8px] border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F8FAFC] dark:bg-[#161E2E] flex items-center gap-2 text-[12.5px] text-[#475569] dark:text-[#CBD5E1]">
-          <FileText className="h-4 w-4 text-[#6D28D9] shrink-0" />
-          <span>
-            Nhấn <strong>Tải xuống PDF</strong> để tải trực tiếp file <code>.pdf</code> chuẩn A4 về máy, hoặc dùng <strong>Tải file HTML</strong> / <strong>In</strong> theo nhu cầu.
-          </span>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-          {CV_TEMPLATES.map((tpl) => {
-            const active = template === tpl.id;
-            return (
-              <button
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {templates.map((tpl) => (
+              <CvTemplatePreviewCard
                 key={tpl.id}
-                type="button"
-                onClick={() => setTemplate(tpl.id)}
-                className={cn(
-                  'p-3.5 rounded-[10px] border text-left transition-all space-y-3 bg-white relative',
-                  active
-                    ? 'border-[#6D28D9] ring-2 ring-[#6D28D9]/20'
-                    : 'border-[#E2E8F0] hover:border-[#94A3B8]'
-                )}
-              >
-                <TemplateThumbnail id={tpl.id} />
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-[13.5px] font-semibold text-[#0F172A] truncate">{tpl.name}</p>
-                    <Badge tone={active ? 'info' : 'neutral'}>{tpl.tag}</Badge>
-                  </div>
-                  <p className="text-[12px] text-[#64748B] line-clamp-2">{tpl.desc}</p>
-                </div>
-                {active && (
-                  <span className="absolute top-2 right-2 h-5 w-5 rounded-full bg-[#6D28D9] text-white flex items-center justify-center shadow-xs">
-                    <Check className="h-3 w-3" />
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
+                template={tpl}
+                previewData={cvData}
+                previewTheme={getTemplateTheme(tpl)}
+                selected={tpl.id === templateId}
+                onSelect={() => setTemplateId(tpl.id)}
+                onQuickPreview={() => setPreviewModalTemplate(tpl)}
+              />
+            ))}
+          </div>
+        </section>
       </div>
 
-      {/* Main Split: Structured Form Left + Live A4 CV Preview Right */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <Card padding="lg" className="lg:col-span-5 space-y-4 print:hidden">
-          <div className="flex items-center justify-between">
-            <h2 className="text-[16px] font-semibold text-[#0F172A] flex items-center gap-2">
-              <FileUser className="h-4 w-4 text-[#6D28D9]" />
-              <span>Điền thông tin vào mẫu</span>
+      {/* Main Editor + Live A4 Preview */}
+      <div className="grid grid-cols-1 xl:grid-cols-[440px_minmax(0,1fr)] gap-6 items-start">
+        {/* Content Editor (Fixed Design — Content Only) */}
+        <Card padding="md" className="print:hidden space-y-4">
+          <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#E8E7EF] dark:border-[#1E293B]">
+            <h2 className="text-[15px] font-semibold text-[#202033] dark:text-[#F1F5F9]">
+              Nội dung CV
             </h2>
-            <Badge tone="info">Cập nhật trực tiếp</Badge>
+            <Badge tone="brand">{activeTemplate.name}</Badge>
           </div>
 
-          {activeTemplateMeta.hasPhoto && (
-            <div className="p-3.5 rounded-[8px] border border-[#E2E8F0] bg-[#F8FAFC] flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <Avatar name={fullName || 'U'} src={cvPhotoUrl} size="md" />
-                <div>
-                  <p className="text-[13px] font-semibold text-[#0F172A]">Ảnh chân dung CV</p>
-                  <p className="text-[11.5px] text-[#64748B]">PNG/JPG/WebP, tối đa 2MB</p>
+          <Tabs
+            activeKey={editorTab}
+            onChange={(k) => setEditorTab(k as EditorTab)}
+            items={[
+              { key: 'personal', label: 'Cá nhân & Học vấn' },
+              { key: 'experience', label: 'Kinh nghiệm' },
+              { key: 'projects', label: 'Dự án' },
+              { key: 'skills', label: 'Kỹ năng & Khác' },
+              { key: 'theme', label: 'Màu sắc' },
+            ]}
+          />
+
+          {/* Tab 1: Personal Info, Summary & Education */}
+          {editorTab === 'personal' && (
+            <div className="space-y-5">
+              {activeTemplate.supportsPhoto && (
+                <div className="flex items-center justify-between gap-3 p-3 rounded-[8px] border border-[#E8E7EF] dark:border-[#1E293B] bg-[#FAFAFD] dark:bg-[#0F172A]">
+                  <div className="flex items-center gap-3 min-w-0">
+                    {cvData.personal.photoUrl ? (
+                      <img
+                        src={cvData.personal.photoUrl}
+                        alt="Ảnh CV"
+                        className="h-11 w-11 rounded-full object-cover border border-[#E8E7EF]"
+                      />
+                    ) : (
+                      <div className="h-11 w-11 rounded-full bg-[#E8E7EF] dark:bg-[#1E293B] flex items-center justify-center text-[12px] font-semibold text-[#777789]">
+                        Ảnh
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <p className="text-[13px] font-medium text-[#202033] dark:text-[#F1F5F9]">
+                        Ảnh chân dung CV
+                      </p>
+                      <p className="text-[11.5px] text-[#777789] dark:text-[#94A3B8]">
+                        Hỗ trợ PNG, JPG, WebP tối đa 2MB.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      className="hidden"
+                      onChange={handleCvPhotoUpload}
+                    />
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      leftIcon={<ImagePlus className="h-3.5 w-3.5" />}
+                      onClick={() => fileInputRef.current?.click()}
+                    >
+                      Chọn ảnh
+                    </Button>
+                    {cvData.personal.photoUrl && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => updatePersonal('photoUrl', null)}
+                      >
+                        Xóa
+                      </Button>
+                    )}
+                  </div>
                 </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <FormField label="Họ và tên" htmlFor="cv-fullname" required>
+                  <Input
+                    id="cv-fullname"
+                    value={cvData.personal.fullName}
+                    onChange={(e) => updatePersonal('fullName', e.target.value)}
+                    placeholder="Nguyễn Minh Quân"
+                  />
+                </FormField>
+                <FormField label="Vị trí ứng tuyển" htmlFor="cv-jobtitle">
+                  <Input
+                    id="cv-jobtitle"
+                    value={cvData.personal.jobTitle}
+                    onChange={(e) => updatePersonal('jobTitle', e.target.value)}
+                    placeholder="Software Developer"
+                  />
+                </FormField>
+                <FormField label="Email" htmlFor="cv-email">
+                  <Input
+                    id="cv-email"
+                    type="email"
+                    value={cvData.personal.email}
+                    onChange={(e) => updatePersonal('email', e.target.value)}
+                    placeholder="email@example.com"
+                  />
+                </FormField>
+                <FormField label="Số điện thoại" htmlFor="cv-phone">
+                  <Input
+                    id="cv-phone"
+                    value={cvData.personal.phone}
+                    onChange={(e) => updatePersonal('phone', e.target.value)}
+                    placeholder="0987654321"
+                  />
+                </FormField>
+                <FormField label="Địa chỉ" htmlFor="cv-location">
+                  <Input
+                    id="cv-location"
+                    value={cvData.personal.location}
+                    onChange={(e) => updatePersonal('location', e.target.value)}
+                    placeholder="TP. Hồ Chí Minh"
+                  />
+                </FormField>
+                <FormField label="GitHub" htmlFor="cv-github">
+                  <Input
+                    id="cv-github"
+                    value={cvData.personal.github}
+                    onChange={(e) => updatePersonal('github', e.target.value)}
+                    placeholder="github.com/username"
+                  />
+                </FormField>
               </div>
-              <div className="flex items-center gap-1.5">
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  className="hidden"
-                  onChange={handleCvPhotoUpload}
+
+              <FormField label="Website / Portfolio" htmlFor="cv-website">
+                <Input
+                  id="cv-website"
+                  value={cvData.personal.website}
+                  onChange={(e) => updatePersonal('website', e.target.value)}
+                  placeholder="https://portfolio.example.com"
                 />
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  leftIcon={<ImagePlus className="h-3.5 w-3.5" />}
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  Đẩy ảnh lên
-                </Button>
-                {cvPhotoUrl && (
+              </FormField>
+
+              <FormField label="Tóm tắt chuyên môn" htmlFor="cv-summary">
+                <Textarea
+                  id="cv-summary"
+                  rows={3}
+                  value={cvData.summary}
+                  onChange={(e) => setCvData((prev) => ({ ...prev, summary: e.target.value }))}
+                  placeholder="Giới thiệu ngắn gọn về kinh nghiệm, thế mạnh và mục tiêu nghề nghiệp..."
+                />
+              </FormField>
+
+              {/* Education */}
+              <div className="pt-3 border-t border-[#E8E7EF] dark:border-[#1E293B] space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-[13.5px] font-semibold text-[#202033] dark:text-[#F1F5F9]">
+                    Học vấn ({cvData.education.length})
+                  </h3>
                   <Button
-                    type="button"
                     size="sm"
-                    variant="ghost"
-                    onClick={() => setCvPhotoUrl(null)}
+                    variant="outline"
+                    leftIcon={<Plus className="h-3.5 w-3.5" />}
+                    onClick={addEducation}
                   >
-                    Xóa
+                    Thêm học vấn
                   </Button>
-                )}
+                </div>
+
+                {cvData.education.map((edu, idx) => (
+                  <div
+                    key={edu.id}
+                    className="p-3 rounded-[8px] border border-[#E8E7EF] dark:border-[#1E293B] space-y-2.5 bg-[#FAFAFD] dark:bg-[#0F172A]/50"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-[12px] font-medium text-[#777789]">
+                        Học vấn #{idx + 1}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => removeEducation(edu.id)}
+                        className="text-[#777789] hover:text-[#DC4545] cursor-pointer"
+                        aria-label="Xóa học vấn"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                    <Input
+                      value={edu.school}
+                      onChange={(e) => updateEducation(edu.id, 'school', e.target.value)}
+                      placeholder="Tên trường đại học / học viện"
+                    />
+                    <Input
+                      value={edu.degree}
+                      onChange={(e) => updateEducation(edu.id, 'degree', e.target.value)}
+                      placeholder="Chuyên ngành / Bằng cấp"
+                    />
+                    <div className="grid grid-cols-2 gap-2">
+                      <Input
+                        value={edu.period}
+                        onChange={(e) => updateEducation(edu.id, 'period', e.target.value)}
+                        placeholder="2022 – 2026"
+                      />
+                      <Input
+                        value={edu.gpa}
+                        onChange={(e) => updateEducation(edu.id, 'gpa', e.target.value)}
+                        placeholder="GPA: 3.5 / 4.0"
+                      />
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           )}
 
-          <FormField label="Họ và tên" htmlFor="cv-name">
-            <Input id="cv-name" value={fullName} onChange={(e) => setFullName(e.target.value)} />
-          </FormField>
-          <FormField label="Vị trí ứng tuyển" htmlFor="cv-role">
-            <Input id="cv-role" value={jobTitle} onChange={(e) => setJobTitle(e.target.value)} />
-          </FormField>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <FormField label="Email" htmlFor="cv-email">
-              <Input id="cv-email" value={email} onChange={(e) => setEmail(e.target.value)} />
-            </FormField>
-            <FormField label="Số điện thoại" htmlFor="cv-phone">
-              <Input id="cv-phone" value={phone} onChange={(e) => setPhone(e.target.value)} />
-            </FormField>
-            <FormField label="Khu vực" htmlFor="cv-loc">
-              <Input id="cv-loc" value={location} onChange={(e) => setLocation(e.target.value)} />
-            </FormField>
-            <FormField label="GitHub / Portfolio" htmlFor="cv-git">
-              <Input id="cv-git" value={github} onChange={(e) => setGithub(e.target.value)} />
-            </FormField>
-          </div>
-
-          <FormField label="Mục tiêu nghề nghiệp" htmlFor="cv-sum">
-            <Textarea id="cv-sum" rows={3} value={summary} onChange={(e) => setSummary(e.target.value)} />
-          </FormField>
-
-          <FormField label="Kỹ năng (ngăn cách bằng dấu phẩy)" htmlFor="cv-skills">
-            <Textarea id="cv-skills" rows={2} value={skills} onChange={(e) => setSkills(e.target.value)} />
-          </FormField>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <FormField label="Trường / Ngành học" htmlFor="cv-edu-school">
-              <Input
-                id="cv-edu-school"
-                value={educationSchool}
-                onChange={(e) => setEducationSchool(e.target.value)}
-              />
-            </FormField>
-            <FormField label="Niên khóa & GPA" htmlFor="cv-edu-period">
-              <Input
-                id="cv-edu-period"
-                value={educationPeriod}
-                onChange={(e) => setEducationPeriod(e.target.value)}
-              />
-            </FormField>
-          </div>
-
-          <div className="space-y-3 pt-2 border-t border-[#E2E8F0]">
-            <div className="flex items-center justify-between">
-              <span className="text-[13.5px] font-semibold text-[#0F172A]">
-                Dự án & Kinh nghiệm ({projects.length})
-              </span>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                leftIcon={<Plus className="h-3.5 w-3.5" />}
-                onClick={handleAddProject}
-              >
-                Thêm mục
-              </Button>
-            </div>
+          {/* Tab 2: Work Experience */}
+          {editorTab === 'experience' && (
             <div className="space-y-3">
-              {projects.map((p) => (
-                <div
-                  key={p.id}
-                  className="p-3 rounded-[8px] border border-[#E2E8F0] bg-[#F8FAFC] space-y-2"
+              <div className="flex items-center justify-between">
+                <p className="text-[12.5px] text-[#777789] dark:text-[#94A3B8]">
+                  Mỗi dòng trong ô mô tả sẽ hiển thị thành 1 gạch đầu dòng.
+                </p>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  leftIcon={<Plus className="h-3.5 w-3.5" />}
+                  onClick={addExperience}
                 >
-                  <div className="flex items-center justify-between gap-2">
+                  Thêm kinh nghiệm
+                </Button>
+              </div>
+
+              {cvData.experience.length === 0 ? (
+                <p className="text-[13px] text-[#777789] py-6 text-center border border-dashed border-[#E8E7EF] rounded-[8px]">
+                  Chưa có mục kinh nghiệm làm việc. Bấm &quot;Thêm kinh nghiệm&quot; để bổ sung.
+                </p>
+              ) : (
+                cvData.experience.map((exp, idx) => (
+                  <div
+                    key={exp.id}
+                    className="p-3 rounded-[8px] border border-[#E8E7EF] dark:border-[#1E293B] space-y-2.5 bg-[#FAFAFD] dark:bg-[#0F172A]/50"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-[12px] font-medium text-[#777789]">
+                        Kinh nghiệm #{idx + 1}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => removeExperience(exp.id)}
+                        className="text-[#777789] hover:text-[#DC4545] cursor-pointer"
+                        aria-label="Xóa kinh nghiệm"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                     <Input
-                      value={p.name}
-                      onChange={(e) => handleUpdateProject(p.id, 'name', e.target.value)}
-                      placeholder="Tên dự án / công ty"
+                      value={exp.position}
+                      onChange={(e) => updateExperience(exp.id, 'position', e.target.value)}
+                      placeholder="Chức danh (VD: Backend Developer Intern)"
                     />
-                    <Button
+                    <Input
+                      value={exp.company}
+                      onChange={(e) => updateExperience(exp.id, 'company', e.target.value)}
+                      placeholder="Tên công ty / tổ chức"
+                    />
+                    <div className="grid grid-cols-2 gap-2">
+                      <Input
+                        value={exp.period}
+                        onChange={(e) => updateExperience(exp.id, 'period', e.target.value)}
+                        placeholder="05/2025 – 09/2025"
+                      />
+                      <Input
+                        value={exp.location}
+                        onChange={(e) => updateExperience(exp.id, 'location', e.target.value)}
+                        placeholder="TP. Hồ Chí Minh"
+                      />
+                    </div>
+                    <Textarea
+                      rows={3}
+                      value={exp.description}
+                      onChange={(e) => updateExperience(exp.id, 'description', e.target.value)}
+                      placeholder="Mỗi dòng là một trách nhiệm hoặc kết quả đạt được..."
+                    />
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+
+          {/* Tab 3: Projects */}
+          {editorTab === 'projects' && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <p className="text-[12.5px] text-[#777789] dark:text-[#94A3B8]">
+                  Mỗi dòng trong ô mô tả sẽ hiển thị thành 1 gạch đầu dòng.
+                </p>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  leftIcon={<Plus className="h-3.5 w-3.5" />}
+                  onClick={addProject}
+                >
+                  Thêm dự án
+                </Button>
+              </div>
+
+              {cvData.projects.map((prj, idx) => (
+                <div
+                  key={prj.id}
+                  className="p-3 rounded-[8px] border border-[#E8E7EF] dark:border-[#1E293B] space-y-2.5 bg-[#FAFAFD] dark:bg-[#0F172A]/50"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-[12px] font-medium text-[#777789]">Dự án #{idx + 1}</span>
+                    <button
                       type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="text-[#DC2626] shrink-0"
-                      onClick={() => handleRemoveProject(p.id)}
-                      aria-label="Xóa mục"
+                      onClick={() => removeProject(prj.id)}
+                      className="text-[#777789] hover:text-[#DC4545] cursor-pointer"
+                      aria-label="Xóa dự án"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
+                    </button>
                   </div>
+                  <Input
+                    value={prj.name}
+                    onChange={(e) => updateProject(prj.id, 'name', e.target.value)}
+                    placeholder="Tên dự án"
+                  />
                   <div className="grid grid-cols-2 gap-2">
                     <Input
-                      value={p.role}
-                      onChange={(e) => handleUpdateProject(p.id, 'role', e.target.value)}
-                      placeholder="Vai trò"
+                      value={prj.role}
+                      onChange={(e) => updateProject(prj.id, 'role', e.target.value)}
+                      placeholder="Vai trò (Full-stack Developer)"
                     />
                     <Input
-                      value={p.period}
-                      onChange={(e) => handleUpdateProject(p.id, 'period', e.target.value)}
-                      placeholder="Thời gian"
+                      value={prj.period}
+                      onChange={(e) => updateProject(prj.id, 'period', e.target.value)}
+                      placeholder="01/2026 – Hiện tại"
                     />
                   </div>
                   <Input
-                    value={p.githubUrl}
-                    onChange={(e) => handleUpdateProject(p.id, 'githubUrl', e.target.value)}
-                    placeholder="Link GitHub / Demo (https://github.com/...)"
+                    value={prj.techStack}
+                    onChange={(e) => updateProject(prj.id, 'techStack', e.target.value)}
+                    placeholder="Công nghệ (ASP.NET Core, React, PostgreSQL)"
+                  />
+                  <Input
+                    value={prj.githubUrl}
+                    onChange={(e) => updateProject(prj.id, 'githubUrl', e.target.value)}
+                    placeholder="https://github.com/username/project"
                   />
                   <Textarea
-                    rows={2}
-                    value={p.description}
-                    onChange={(e) => handleUpdateProject(p.id, 'description', e.target.value)}
-                    placeholder="Mô tả chi tiết..."
+                    rows={3}
+                    value={prj.description}
+                    onChange={(e) => updateProject(prj.id, 'description', e.target.value)}
+                    placeholder="Mô tả tính năng chính và kết quả kỹ thuật..."
                   />
                 </div>
               ))}
             </div>
-          </div>
+          )}
+
+          {/* Tab 4: Skills, Certificates, Languages */}
+          {editorTab === 'skills' && (
+            <div className="space-y-5">
+              {/* Technical Skills */}
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-[13.5px] font-semibold text-[#202033] dark:text-[#F1F5F9]">
+                    Nhóm kỹ năng kỹ thuật
+                  </h3>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    leftIcon={<Plus className="h-3.5 w-3.5" />}
+                    onClick={addSkillGroup}
+                  >
+                    Thêm nhóm
+                  </Button>
+                </div>
+                {cvData.skills.map((group) => (
+                  <div
+                    key={group.id}
+                    className="p-3 rounded-[8px] border border-[#E8E7EF] dark:border-[#1E293B] space-y-2 bg-[#FAFAFD] dark:bg-[#0F172A]/50"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Input
+                        value={group.category}
+                        onChange={(e) => updateSkillGroup(group.id, 'category', e.target.value)}
+                        placeholder="Tên nhóm (VD: Ngôn ngữ lập trình)"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => removeSkillGroup(group.id)}
+                        className="text-[#777789] hover:text-[#DC4545] cursor-pointer shrink-0"
+                        aria-label="Xóa nhóm kỹ năng"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                    <Input
+                      value={group.items}
+                      onChange={(e) => updateSkillGroup(group.id, 'items', e.target.value)}
+                      placeholder="Phân tách bằng dấu phẩy (C#, TypeScript, SQL)"
+                    />
+                  </div>
+                ))}
+              </div>
+
+              {/* Certificates */}
+              <div className="pt-3 border-t border-[#E8E7EF] dark:border-[#1E293B] space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-[13.5px] font-semibold text-[#202033] dark:text-[#F1F5F9]">
+                    Chứng chỉ
+                  </h3>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    leftIcon={<Plus className="h-3.5 w-3.5" />}
+                    onClick={addCertificate}
+                  >
+                    Thêm chứng chỉ
+                  </Button>
+                </div>
+                {cvData.certificates.map((cert) => (
+                  <div
+                    key={cert.id}
+                    className="p-3 rounded-[8px] border border-[#E8E7EF] dark:border-[#1E293B] space-y-2 bg-[#FAFAFD] dark:bg-[#0F172A]/50"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Input
+                        value={cert.name}
+                        onChange={(e) => updateCertificate(cert.id, 'name', e.target.value)}
+                        placeholder="Tên chứng chỉ"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => removeCertificate(cert.id)}
+                        className="text-[#777789] hover:text-[#DC4545] cursor-pointer shrink-0"
+                        aria-label="Xóa chứng chỉ"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <Input
+                        value={cert.issuer}
+                        onChange={(e) => updateCertificate(cert.id, 'issuer', e.target.value)}
+                        placeholder="Đơn vị cấp"
+                      />
+                      <Input
+                        value={cert.date}
+                        onChange={(e) => updateCertificate(cert.id, 'date', e.target.value)}
+                        placeholder="Năm (2025)"
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Languages */}
+              <div className="pt-3 border-t border-[#E8E7EF] dark:border-[#1E293B] space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-[13.5px] font-semibold text-[#202033] dark:text-[#F1F5F9]">
+                    Ngoại ngữ
+                  </h3>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    leftIcon={<Plus className="h-3.5 w-3.5" />}
+                    onClick={addLanguage}
+                  >
+                    Thêm ngoại ngữ
+                  </Button>
+                </div>
+                {cvData.languages.map((lang) => (
+                  <div key={lang.id} className="flex items-center gap-2">
+                    <Input
+                      value={lang.language}
+                      onChange={(e) => updateLanguage(lang.id, 'language', e.target.value)}
+                      placeholder="Tiếng Anh"
+                    />
+                    <Input
+                      value={lang.proficiency}
+                      onChange={(e) => updateLanguage(lang.id, 'proficiency', e.target.value)}
+                      placeholder="TOEIC 780 / Giao tiếp tốt"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removeLanguage(lang.id)}
+                      className="text-[#777789] hover:text-[#DC4545] cursor-pointer shrink-0"
+                      aria-label="Xóa ngoại ngữ"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+          {/* Tab 5: Color Theme Customizer */}
+          {editorTab === 'theme' && (
+            <CvColorCustomizer
+              theme={activeTheme}
+              defaultTheme={activeTemplate.defaultTheme}
+              supportsSectionBackground={activeTemplate.supportsSectionBackground}
+              onChange={handleThemeChange}
+              onReset={handleResetTheme}
+            />
+          )}
         </Card>
 
-        {/* Live CV Sheet (Always crisp white paper style for printing) */}
-        <div className="lg:col-span-7 min-w-0">
-          <div
-            id="cv-print-sheet"
-            className="rounded-[10px] border border-[#E2E8F0] bg-white text-[#0F172A] shadow-sm overflow-hidden"
-            style={{ backgroundColor: '#FFFFFF', color: '#0F172A' }}
-          >
-            {/* TEMPLATE 1: MODERN 2-COLUMN */}
-            {template === 'modern-2col' && (
-              <div className="grid grid-cols-1 sm:grid-cols-12 min-h-[760px]">
-                <div
-                  className="sm:col-span-4 p-6 space-y-5 text-white"
-                  style={{ backgroundColor: activeColor.darkBg, color: '#F8FAFC' }}
-                >
-                  <div className="space-y-3">
-                    <Avatar name={fullName || 'U'} src={cvPhotoUrl} size="lg" />
-                    <div>
-                      <h2 className="text-[20px] font-bold leading-tight">{fullName || 'Họ và tên'}</h2>
-                      <p className="text-[13px] font-medium mt-1" style={{ color: activeColor.lightText }}>
-                        {jobTitle}
-                      </p>
-                    </div>
-                  </div>
+        {/* Live A4 Preview Pane */}
+        <div className="space-y-3 min-w-0">
+          <div className="print:hidden flex flex-wrap items-center justify-between gap-2 text-[12.5px] text-[#777789] dark:text-[#94A3B8]">
+            <span>
+              Xem trước trực tiếp khổ A4 — <strong className="text-[#202033] dark:text-[#F1F5F9]">{activeTemplate.name}</strong> ({activeTemplate.categoryLabel})
+            </span>
+            <span>
+              Nguồn: {activeTemplate.originalSource} ({activeTemplate.license})
+            </span>
+          </div>
 
-                  <div className="space-y-1.5 text-[12px] text-[#CBD5E1] pt-3 border-t border-[#1E293B]">
-                    <p className="font-semibold text-white uppercase tracking-wider text-[11px]">Liên hệ</p>
-                    <p className="break-all">{email}</p>
-                    <p>{phone}</p>
-                    <p>{location}</p>
-                    <p className="break-all">{github}</p>
-                  </div>
-
-                  <div className="space-y-2 pt-3 border-t border-[#1E293B]">
-                    <p className="font-semibold text-white uppercase tracking-wider text-[11px]">Kỹ năng</p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {skillList.map((sk) => (
-                        <span
-                          key={sk}
-                          className="px-2 py-0.5 rounded bg-[#1E293B] border border-[#334155] text-[11px] text-[#E2E8F0]"
-                        >
-                          {sk}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-
-                  {stats && (
-                    <div className="pt-3 border-t border-[#1E293B] text-[12px] text-[#CBD5E1]">
-                      <p className="font-semibold text-white uppercase tracking-wider text-[11px] mb-1">
-                        CodeLearn
-                      </p>
-                      <p>Đã giải {stats.solvedCount} bài tập</p>
-                      <p className="text-[#38BDF8] font-semibold">{stats.totalPoints} điểm tích lũy</p>
-                    </div>
-                  )}
-                </div>
-
-                <div className="sm:col-span-8 p-6 sm:p-8 space-y-6">
-                  <section className="space-y-1.5">
-                    <h3
-                      className="text-[12.5px] font-bold uppercase tracking-wider border-b border-[#E2E8F0] pb-1"
-                      style={{ color: activeColor.primary }}
-                    >
-                      Mục tiêu nghề nghiệp
-                    </h3>
-                    <p className="text-[13.5px] text-[#334155] leading-relaxed">{summary}</p>
-                  </section>
-
-                  <section className="space-y-3">
-                    <h3
-                      className="text-[12.5px] font-bold uppercase tracking-wider border-b border-[#E2E8F0] pb-1"
-                      style={{ color: activeColor.primary }}
-                    >
-                      Dự án & Kinh nghiệm
-                    </h3>
-                    {projects.map((p) => (
-                      <div key={p.id} className="space-y-1">
-                        <div className="flex flex-wrap items-baseline justify-between gap-2">
-                          <h4 className="text-[14px] font-semibold text-[#0F172A]">{p.name}</h4>
-                          <span className="text-[11.5px] text-[#64748B]">{p.period}</span>
-                        </div>
-                        <p className="text-[12px] font-medium" style={{ color: activeColor.primary }}>
-                          {p.role}
-                        </p>
-                        {p.githubUrl.trim() && (
-                          <a
-                            href={p.githubUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-[11.5px] text-[#475569] underline underline-offset-2 break-all block"
-                          >
-                            GitHub: {p.githubUrl}
-                          </a>
-                        )}
-                        <p className="text-[13px] text-[#475569] leading-relaxed">{p.description}</p>
-                      </div>
-                    ))}
-                  </section>
-
-                  <section className="space-y-1">
-                    <h3
-                      className="text-[12.5px] font-bold uppercase tracking-wider border-b border-[#E2E8F0] pb-1"
-                      style={{ color: activeColor.primary }}
-                    >
-                      Học vấn
-                    </h3>
-                    <p className="text-[14px] font-semibold text-[#0F172A] pt-1">{educationSchool}</p>
-                    <p className="text-[12.5px] text-[#475569]">{educationPeriod}</p>
-                  </section>
-                </div>
+          <div className="overflow-x-auto pb-2 print:overflow-visible print:pb-0">
+            <div className="mx-auto w-[794px] border border-[#E8E7EF] shadow-sm print:border-0 print:shadow-none print:w-full">
+              <div
+                id="cv-print-sheet"
+                className="w-full"
+                style={{ backgroundColor: activeTheme.pageBackground }}
+              >
+                <ActiveTemplateComponent data={cvData} theme={activeTheme} />
               </div>
-            )}
-
-            {/* TEMPLATE 2: HARVARD ATS CLASSIC */}
-            {template === 'harvard' && (
-              <div className="p-7 sm:p-10 space-y-5">
-                <header className="text-center border-b-2 border-[#0F172A] pb-4 space-y-1">
-                  <h2 className="text-[24px] font-bold tracking-tight text-[#0F172A] uppercase">
-                    {fullName || 'Họ và tên'}
-                  </h2>
-                  <p className="text-[14px] font-medium text-[#334155]">{jobTitle}</p>
-                  <p className="text-[12px] text-[#475569]">
-                    {[email, phone, location, github].filter(Boolean).join('  |  ')}
-                  </p>
-                </header>
-
-                <section className="space-y-1.5">
-                  <h3 className="text-[12px] font-bold uppercase tracking-wider text-[#0F172A] border-b border-[#CBD5E1] pb-0.5">
-                    Tóm tắt chuyên môn
-                  </h3>
-                  <p className="text-[13.5px] text-[#334155] leading-relaxed">{summary}</p>
-                </section>
-
-                <section className="space-y-1.5">
-                  <h3 className="text-[12px] font-bold uppercase tracking-wider text-[#0F172A] border-b border-[#CBD5E1] pb-0.5">
-                    Học vấn
-                  </h3>
-                  <div className="flex flex-wrap justify-between gap-2 text-[13.5px]">
-                    <span className="font-semibold text-[#0F172A]">{educationSchool}</span>
-                    <span className="text-[#475569]">{educationPeriod}</span>
-                  </div>
-                </section>
-
-                <section className="space-y-2.5">
-                  <h3 className="text-[12px] font-bold uppercase tracking-wider text-[#0F172A] border-b border-[#CBD5E1] pb-0.5">
-                    Dự án & Kinh nghiệm thực hiện
-                  </h3>
-                  {projects.map((p) => (
-                    <div key={p.id} className="space-y-0.5">
-                      <div className="flex flex-wrap justify-between gap-2">
-                        <span className="text-[14px] font-semibold text-[#0F172A]">
-                          {p.name} — <span className="font-normal italic">{p.role}</span>
-                        </span>
-                        <span className="text-[12px] text-[#475569]">{p.period}</span>
-                      </div>
-                      {p.githubUrl.trim() && (
-                        <a
-                          href={p.githubUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-[11.5px] text-[#334155] underline underline-offset-2 break-all block"
-                        >
-                          {p.githubUrl}
-                        </a>
-                      )}
-                      <p className="text-[13px] text-[#334155] leading-relaxed">{p.description}</p>
-                    </div>
-                  ))}
-                </section>
-
-                <section className="space-y-1.5">
-                  <h3 className="text-[12px] font-bold uppercase tracking-wider text-[#0F172A] border-b border-[#CBD5E1] pb-0.5">
-                    Kỹ năng kỹ thuật & Thành tích
-                  </h3>
-                  <p className="text-[13px] text-[#334155]">
-                    <strong>Công nghệ:</strong> {skillList.join(', ')}
-                  </p>
-                  {stats && (
-                    <p className="text-[13px] text-[#334155]">
-                      <strong>Thực hành lập trình (CodeLearn):</strong> Hoàn thành {stats.solvedCount} bài
-                      tập thuật toán & SQL ({stats.totalPoints} điểm).
-                    </p>
-                  )}
-                </section>
-              </div>
-            )}
-
-            {/* TEMPLATE 3: MINIMALIST SILICON */}
-            {template === 'silicon' && (
-              <div className="p-7 sm:p-10 space-y-6">
-                <header className="border-l-4 pl-4 space-y-1" style={{ borderColor: activeColor.primary }}>
-                  <h2 className="text-[24px] font-bold text-[#0F172A]">{fullName || 'Họ và tên'}</h2>
-                  <p className="text-[15px] font-medium" style={{ color: activeColor.primary }}>
-                    {jobTitle}
-                  </p>
-                  <p className="text-[12.5px] text-[#64748B]">
-                    {[email, phone, location, github].filter(Boolean).join('  •  ')}
-                  </p>
-                </header>
-
-                <section className="space-y-1.5">
-                  <h3 className="text-[12px] font-bold uppercase tracking-wider text-[#64748B]">
-                    Giới thiệu
-                  </h3>
-                  <p className="text-[13.5px] text-[#334155] leading-relaxed">{summary}</p>
-                </section>
-
-                <section className="space-y-2">
-                  <h3 className="text-[12px] font-bold uppercase tracking-wider text-[#64748B]">
-                    Tech Stack
-                  </h3>
-                  <div className="flex flex-wrap gap-1.5">
-                    {skillList.map((sk) => (
-                      <span
-                        key={sk}
-                        className="px-2.5 py-0.5 rounded border text-[12px] font-medium"
-                        style={{
-                          backgroundColor: activeColor.softBg,
-                          borderColor: activeColor.softBorder,
-                          color: activeColor.primary,
-                        }}
-                      >
-                        {sk}
-                      </span>
-                    ))}
-                  </div>
-                </section>
-
-                <section className="space-y-3">
-                  <h3 className="text-[12px] font-bold uppercase tracking-wider text-[#64748B]">
-                    Dự án nổi bật
-                  </h3>
-                  {projects.map((p) => (
-                    <div key={p.id} className="p-3.5 rounded-[8px] border border-[#E2E8F0] space-y-1">
-                      <div className="flex flex-wrap justify-between gap-2">
-                        <h4 className="text-[14px] font-semibold text-[#0F172A]">{p.name}</h4>
-                        <span className="text-[12px] text-[#64748B]">{p.period}</span>
-                      </div>
-                      <p className="text-[12px] font-medium text-[#6D28D9]">{p.role}</p>
-                      {p.githubUrl.trim() && (
-                        <a
-                          href={p.githubUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-[11.5px] text-[#475569] underline underline-offset-2 break-all block"
-                        >
-                          GitHub: {p.githubUrl}
-                        </a>
-                      )}
-                      <p className="text-[13px] text-[#475569] leading-relaxed">{p.description}</p>
-                    </div>
-                  ))}
-                </section>
-
-                <section className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#E2E8F0] text-[13px]">
-                  <div>
-                    <span className="font-semibold text-[#0F172A]">{educationSchool}</span>
-                    <span className="text-[#64748B] ml-2">({educationPeriod})</span>
-                  </div>
-                  {stats && (
-                    <span className="font-medium text-[#6D28D9]">
-                      CodeLearn: {stats.solvedCount} bài • {stats.totalPoints} điểm
-                    </span>
-                  )}
-                </section>
-              </div>
-            )}
-
-            {/* TEMPLATE 4: FRESHER / INTERNSHIP */}
-            {template === 'fresher' && (
-              <div>
-                <header
-                  className="p-6 sm:p-8 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                  style={{ backgroundColor: activeColor.primary, color: '#FFFFFF' }}
-                >
-                  <div className="flex items-center gap-4">
-                    <Avatar name={fullName || 'U'} src={cvPhotoUrl} size="lg" />
-                    <div>
-                      <h2 className="text-[22px] font-bold">{fullName || 'Họ và tên'}</h2>
-                      <p className="text-[14px]" style={{ color: activeColor.lightText }}>
-                        {jobTitle}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="text-[12px] text-[#E2E8F0] space-y-0.5 sm:text-right">
-                    <p>{email}</p>
-                    <p>{phone}</p>
-                    <p>{location}</p>
-                    <p>{github}</p>
-                  </div>
-                </header>
-
-                <div className="p-6 sm:p-8 space-y-5">
-                  <section className="space-y-1.5">
-                    <h3 className="text-[13px] font-bold uppercase tracking-wider text-[#1E3A8A]">
-                      Học vấn & Thành tích
-                    </h3>
-                    <p className="text-[14px] font-semibold text-[#0F172A]">{educationSchool}</p>
-                    <p className="text-[13px] text-[#475569]">{educationPeriod}</p>
-                    {stats && (
-                      <p className="text-[13px] text-[#6D28D9] font-medium">
-                        • Thành tích CodeLearn: Đã giải {stats.solvedCount} bài tập, tích lũy {stats.totalPoints} điểm.
-                      </p>
-                    )}
-                  </section>
-
-                  <section className="space-y-1.5">
-                    <h3 className="text-[13px] font-bold uppercase tracking-wider text-[#1E3A8A]">
-                      Mục tiêu nghề nghiệp
-                    </h3>
-                    <p className="text-[13.5px] text-[#334155] leading-relaxed">{summary}</p>
-                  </section>
-
-                  <section className="space-y-2">
-                    <h3 className="text-[13px] font-bold uppercase tracking-wider text-[#1E3A8A]">
-                      Kỹ năng chuyên môn
-                    </h3>
-                    <div className="flex flex-wrap gap-1.5">
-                      {skillList.map((sk) => (
-                        <span
-                          key={sk}
-                          className="px-2.5 py-0.5 rounded bg-[#F1F5F9] border border-[#E2E8F0] text-[12px] text-[#0F172A]"
-                        >
-                          {sk}
-                        </span>
-                      ))}
-                    </div>
-                  </section>
-
-                  <section className="space-y-3">
-                    <h3 className="text-[13px] font-bold uppercase tracking-wider text-[#1E3A8A]">
-                      Dự án cá nhân / Học tập
-                    </h3>
-                    {projects.map((p) => (
-                      <div key={p.id} className="space-y-0.5">
-                        <div className="flex flex-wrap justify-between gap-2">
-                          <h4 className="text-[14px] font-semibold text-[#0F172A]">{p.name}</h4>
-                          <span className="text-[12px] text-[#64748B]">{p.period}</span>
-                        </div>
-                        <p className="text-[12px] font-medium text-[#6D28D9]">{p.role}</p>
-                        {p.githubUrl.trim() && (
-                          <a
-                            href={p.githubUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-[11.5px] text-[#475569] underline underline-offset-2 break-all block"
-                          >
-                            GitHub: {p.githubUrl}
-                          </a>
-                        )}
-                        <p className="text-[13px] text-[#334155] leading-relaxed">{p.description}</p>
-                      </div>
-                    ))}
-                  </section>
-                </div>
-              </div>
-            )}
-
-            {/* TEMPLATE 5: CORPORATE EXECUTIVE (ENTERPRISE) */}
-            {template === 'enterprise-exec' && (
-              <div className="p-7 sm:p-10 space-y-5">
-                <header
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b-2"
-                  style={{ borderColor: activeColor.primary }}
-                >
-                  <div className="space-y-1">
-                    <h2 className="text-[25px] font-bold tracking-tight text-[#0F172A]">
-                      {fullName || 'Họ và tên'}
-                    </h2>
-                    <p className="text-[15px] font-semibold" style={{ color: activeColor.primary }}>
-                      {jobTitle}
-                    </p>
-                    <p className="text-[12.5px] text-[#475569] pt-1">
-                      {[email, phone, location].filter(Boolean).join('  |  ')}
-                    </p>
-                    {github && <p className="text-[12px] text-[#64748B]">{github}</p>}
-                  </div>
-                  <div className="shrink-0">
-                    {cvPhotoUrl ? (
-                      <img
-                        src={cvPhotoUrl}
-                        alt={fullName || 'Ảnh chân dung'}
-                        className="h-24 w-20 rounded-[6px] object-cover border border-[#CBD5E1]"
-                      />
-                    ) : (
-                      <div
-                        className="h-24 w-20 rounded-[6px] border border-[#CBD5E1] flex items-center justify-center text-[22px] font-bold"
-                        style={{ backgroundColor: activeColor.softBg, color: activeColor.primary }}
-                      >
-                        {(fullName || 'U').charAt(0).toUpperCase()}
-                      </div>
-                    )}
-                  </div>
-                </header>
-
-                <section className="space-y-1.5">
-                  <h3
-                    className="text-[12.5px] font-bold uppercase tracking-wider"
-                    style={{ color: activeColor.primary }}
-                  >
-                    Tóm tắt năng lực
-                  </h3>
-                  <p className="text-[13.5px] text-[#334155] leading-relaxed">{summary}</p>
-                </section>
-
-                <section className="space-y-3">
-                  <h3
-                    className="text-[12.5px] font-bold uppercase tracking-wider border-b border-[#E2E8F0] pb-1"
-                    style={{ color: activeColor.primary }}
-                  >
-                    Kinh nghiệm & Dự án triển khai
-                  </h3>
-                  {projects.map((p) => (
-                    <div key={p.id} className="space-y-0.5">
-                      <div className="flex flex-wrap justify-between gap-2">
-                        <h4 className="text-[14px] font-semibold text-[#0F172A]">{p.name}</h4>
-                        <span className="text-[12px] font-medium text-[#64748B]">{p.period}</span>
-                      </div>
-                      <p className="text-[12.5px] font-medium" style={{ color: activeColor.primary }}>
-                        {p.role}
-                      </p>
-                      {p.githubUrl.trim() && (
-                        <a
-                          href={p.githubUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-[11.5px] text-[#475569] underline underline-offset-2 break-all block"
-                        >
-                          {p.githubUrl}
-                        </a>
-                      )}
-                      <p className="text-[13px] text-[#334155] leading-relaxed">{p.description}</p>
-                    </div>
-                  ))}
-                </section>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-2 border-t border-[#E2E8F0]">
-                  <section className="space-y-1.5">
-                    <h3
-                      className="text-[12.5px] font-bold uppercase tracking-wider"
-                      style={{ color: activeColor.primary }}
-                    >
-                      Kỹ năng chuyên môn
-                    </h3>
-                    <p className="text-[13px] text-[#334155] leading-relaxed">{skillList.join(' • ')}</p>
-                  </section>
-                  <section className="space-y-1">
-                    <h3
-                      className="text-[12.5px] font-bold uppercase tracking-wider"
-                      style={{ color: activeColor.primary }}
-                    >
-                      Học vấn & Thành tích
-                    </h3>
-                    <p className="text-[13.5px] font-semibold text-[#0F172A]">{educationSchool}</p>
-                    <p className="text-[12.5px] text-[#475569]">{educationPeriod}</p>
-                    {stats && (
-                      <p className="text-[12px] text-[#334155]">
-                        CodeLearn: {stats.solvedCount} bài giải • {stats.totalPoints} điểm
-                      </p>
-                    )}
-                  </section>
-                </div>
-              </div>
-            )}
-
-            {/* TEMPLATE 6: ENTERPRISE 2-COLUMN LIGHT */}
-            {template === 'enterprise-clean' && (
-              <div className="grid grid-cols-1 sm:grid-cols-12 min-h-[760px]">
-                <div
-                  className="sm:col-span-4 p-6 space-y-5 border-r border-[#E2E8F0]"
-                  style={{ backgroundColor: '#F8FAFC' }}
-                >
-                  <div className="space-y-3">
-                    {cvPhotoUrl ? (
-                      <img
-                        src={cvPhotoUrl}
-                        alt={fullName || 'Ảnh chân dung'}
-                        className="h-24 w-24 rounded-[8px] object-cover border border-[#CBD5E1]"
-                      />
-                    ) : (
-                      <Avatar name={fullName || 'U'} src={null} size="lg" />
-                    )}
-                    <div>
-                      <h2 className="text-[19px] font-bold text-[#0F172A] leading-tight">
-                        {fullName || 'Họ và tên'}
-                      </h2>
-                      <p className="text-[13px] font-semibold mt-1" style={{ color: activeColor.primary }}>
-                        {jobTitle}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="space-y-1.5 text-[12px] text-[#334155] pt-3 border-t border-[#E2E8F0]">
-                    <p className="font-bold uppercase tracking-wider text-[11px] text-[#0F172A]">
-                      Thông tin liên hệ
-                    </p>
-                    <p className="break-all">{email}</p>
-                    <p>{phone}</p>
-                    <p>{location}</p>
-                    <p className="break-all">{github}</p>
-                  </div>
-
-                  <div className="space-y-2 pt-3 border-t border-[#E2E8F0]">
-                    <p className="font-bold uppercase tracking-wider text-[11px] text-[#0F172A]">
-                      Năng lực kỹ thuật
-                    </p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {skillList.map((sk) => (
-                        <span
-                          key={sk}
-                          className="px-2 py-0.5 rounded bg-white border border-[#CBD5E1] text-[11px] text-[#1E293B]"
-                        >
-                          {sk}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-
-                  {stats && (
-                    <div className="pt-3 border-t border-[#E2E8F0] text-[12px] text-[#334155]">
-                      <p className="font-bold uppercase tracking-wider text-[11px] text-[#0F172A] mb-1">
-                        Thành tích CodeLearn
-                      </p>
-                      <p>Đã giải {stats.solvedCount} bài tập</p>
-                      <p className="font-semibold" style={{ color: activeColor.primary }}>
-                        {stats.totalPoints} điểm tích lũy
-                      </p>
-                    </div>
-                  )}
-                </div>
-
-                <div className="sm:col-span-8 p-6 sm:p-8 space-y-6">
-                  <section className="space-y-1.5">
-                    <h3
-                      className="text-[12.5px] font-bold uppercase tracking-wider border-b border-[#E2E8F0] pb-1"
-                      style={{ color: activeColor.primary }}
-                    >
-                      Định hướng nghề nghiệp
-                    </h3>
-                    <p className="text-[13.5px] text-[#334155] leading-relaxed">{summary}</p>
-                  </section>
-
-                  <section className="space-y-3">
-                    <h3
-                      className="text-[12.5px] font-bold uppercase tracking-wider border-b border-[#E2E8F0] pb-1"
-                      style={{ color: activeColor.primary }}
-                    >
-                      Kinh nghiệm & Dự án
-                    </h3>
-                    {projects.map((p) => (
-                      <div key={p.id} className="space-y-0.5">
-                        <div className="flex flex-wrap justify-between gap-2">
-                          <h4 className="text-[14px] font-semibold text-[#0F172A]">{p.name}</h4>
-                          <span className="text-[11.5px] text-[#64748B]">{p.period}</span>
-                        </div>
-                        <p className="text-[12px] font-medium" style={{ color: activeColor.primary }}>
-                          {p.role}
-                        </p>
-                        {p.githubUrl.trim() && (
-                          <a
-                            href={p.githubUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-[11.5px] text-[#475569] underline underline-offset-2 break-all block"
-                          >
-                            {p.githubUrl}
-                          </a>
-                        )}
-                        <p className="text-[13px] text-[#475569] leading-relaxed">{p.description}</p>
-                      </div>
-                    ))}
-                  </section>
-
-                  <section className="space-y-1">
-                    <h3
-                      className="text-[12.5px] font-bold uppercase tracking-wider border-b border-[#E2E8F0] pb-1"
-                      style={{ color: activeColor.primary }}
-                    >
-                      Học vấn
-                    </h3>
-                    <p className="text-[14px] font-semibold text-[#0F172A] pt-1">{educationSchool}</p>
-                    <p className="text-[12.5px] text-[#475569]">{educationPeriod}</p>
-                  </section>
-                </div>
-              </div>
-            )}
+            </div>
           </div>
         </div>
       </div>
+
+      {/* Quick Template Preview Modal */}
+      <Modal
+        open={Boolean(previewModalTemplate)}
+        onClose={() => setPreviewModalTemplate(null)}
+        title={
+          previewModalTemplate
+            ? `Xem trước mẫu: ${previewModalTemplate.name}`
+            : 'Xem trước mẫu CV'
+        }
+        size="lg"
+      >
+        {previewModalTemplate && PreviewModalTemplateComponent && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[12.5px] text-[#777789]">
+              <span>
+                {previewModalTemplate.categoryLabel} • {previewModalTemplate.originalSource} (
+                {previewModalTemplate.license})
+              </span>
+              <Button
+                size="sm"
+                onClick={() => {
+                  setTemplateId(previewModalTemplate.id);
+                  setPreviewModalTemplate(null);
+                  showToast(`Đã chọn mẫu ${previewModalTemplate.name}.`, 'success');
+                }}
+              >
+                Sử dụng mẫu này
+              </Button>
+            </div>
+            <div className="max-h-[68vh] overflow-auto rounded-[8px] border border-[#E8E7EF] bg-[#F8F8FC] p-4">
+              <div
+                className="mx-auto w-[794px] shadow-sm"
+                style={{ backgroundColor: getTemplateTheme(previewModalTemplate).pageBackground }}
+              >
+                <PreviewModalTemplateComponent
+                  data={cvData}
+                  theme={getTemplateTheme(previewModalTemplate)}
+                />
+              </div>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

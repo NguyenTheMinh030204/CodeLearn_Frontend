@@ -19,7 +19,9 @@ export function ClientLayout() {
           isWorkspace ? 'max-w-[1440px] px-4 sm:px-6 pb-5 pt-20' : 'max-w-7xl px-4 sm:px-6 pb-8 pt-24'
         )}
       >
-        <Outlet />
+        <div key={location.pathname} className="animate-page-in">
+          <Outlet />
+        </div>
       </main>
 
       <ClientFooter />

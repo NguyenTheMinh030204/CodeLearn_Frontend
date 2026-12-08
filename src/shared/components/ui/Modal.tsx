@@ -42,7 +42,7 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-sm animate-backdrop-in"
       role="dialog"
       aria-modal="true"
       aria-labelledby="modal-title"
@@ -54,7 +54,7 @@ export function Modal({
       />
       <div
         className={cn(
-          'relative z-10 w-full bg-white border border-[#E5E5E5] rounded-[12px] shadow-lg flex flex-col max-h-[90vh]',
+          'relative z-10 w-full bg-white border border-[#E5E5E5] rounded-[12px] shadow-lg flex flex-col max-h-[90vh] animate-modal-in',
           sizeClasses[size]
         )}
       >

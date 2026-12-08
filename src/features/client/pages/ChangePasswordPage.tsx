@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { ROUTES } from '@/app/routes/route-paths';
+import { env } from '@/config/env';
 import { authService } from '@/services';
 import { PageHeader } from '@/shared/components/data-display/PageHeader';
 import { useToast } from '@/shared/components/feedback/Toast';
@@ -10,9 +11,11 @@ import { Button } from '@/shared/components/ui/Button';
 import { Card } from '@/shared/components/ui/Card';
 import { FormField } from '@/shared/components/ui/FormField';
 import { PasswordInput } from '@/shared/components/ui/PasswordInput';
+import { PasswordRulesChecklist } from '@/shared/components/ui/PasswordRulesChecklist';
+import { validateConfirmPassword, validatePassword } from '@/shared/utils/validation';
 
 export function ChangePasswordPage() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
   const { showToast } = useToast();
 
@@ -21,26 +24,39 @@ export function ChangePasswordPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!user) return;
     setErrorMsg('');
 
-    if (newPassword.length < 6) {
-      setErrorMsg('Mật khẩu mới phải có ít nhất 6 ký tự.');
-      return;
+    const errors: Record<string, string> = {};
+    if (!currentPassword) errors.currentPassword = 'Vui lòng nhập mật khẩu hiện tại.';
+    const newPassErr = validatePassword(newPassword, 'Mật khẩu mới');
+    if (newPassErr) errors.newPassword = newPassErr;
+    else if (newPassword === currentPassword) {
+      errors.newPassword = 'Mật khẩu mới phải khác mật khẩu hiện tại.';
     }
-    if (newPassword !== confirmPassword) {
-      setErrorMsg('Mật khẩu xác nhận không khớp.');
-      return;
-    }
+    const confirmErr = validateConfirmPassword(newPassword, confirmPassword);
+    if (confirmErr) errors.confirmPassword = confirmErr;
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) return;
 
     setSaving(true);
     try {
       await authService.changePassword(user.id, currentPassword, newPassword);
-      showToast('Đổi mật khẩu thành công.', 'success');
-      navigate(ROUTES.CLIENT.PROFILE);
+      if (!env.useMock) {
+        await logout();
+        showToast('Đổi mật khẩu thành công. Vui lòng đăng nhập lại.', 'success');
+        navigate(ROUTES.LOGIN, {
+          replace: true,
+          state: { message: 'Mật khẩu đã được cập nhật. Vui lòng đăng nhập lại.' },
+        });
+      } else {
+        showToast('Đổi mật khẩu thành công.', 'success');
+        navigate(ROUTES.CLIENT.PROFILE);
+      }
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Đổi mật khẩu thất bại.');
     } finally {
@@ -49,41 +65,60 @@ export function ChangePasswordPage() {
   };
 
   return (
-    <div className="space-y-5 max-w-xl">
+    <div className="space-y-6">
       <Breadcrumb
         items={[
+          { label: 'Trang chủ', to: ROUTES.CLIENT.HOME },
           { label: 'Hồ sơ cá nhân', to: ROUTES.CLIENT.PROFILE },
           { label: 'Đổi mật khẩu' },
         ]}
       />
       <PageHeader title="Đổi mật khẩu" description="Cập nhật mật khẩu đăng nhập tài khoản của bạn." />
 
-      <Card padding="lg">
-        <form onSubmit={handleSubmit} className="space-y-4">
+      <Card padding="lg" className="max-w-xl mx-auto">
+        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           {errorMsg && (
             <div role="alert" className="p-3 rounded-[6px] border border-[#FECACA] bg-[#FEF2F2] text-[13px] text-[#D45656]">
               {errorMsg}
             </div>
           )}
-          <FormField label="Mật khẩu hiện tại" htmlFor="cp-current" required>
+          <FormField label="Mật khẩu hiện tại" htmlFor="cp-current" required error={fieldErrors.currentPassword}>
             <PasswordInput
               id="cp-current"
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
+              error={Boolean(fieldErrors.currentPassword)}
             />
           </FormField>
-          <FormField label="Mật khẩu mới" htmlFor="cp-new" required>
+          <FormField label="Mật khẩu mới" htmlFor="cp-new" required error={fieldErrors.newPassword}>
             <PasswordInput
               id="cp-new"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
+              error={Boolean(fieldErrors.newPassword)}
             />
+            <PasswordRulesChecklist password={newPassword} />
           </FormField>
-          <FormField label="Xác nhận mật khẩu mới" htmlFor="cp-confirm" required>
+          <FormField
+            label="Xác nhận mật khẩu mới"
+            htmlFor="cp-confirm"
+            required
+            error={
+              confirmPassword.length > 0 || fieldErrors.confirmPassword
+                ? validateConfirmPassword(newPassword, confirmPassword)
+                : undefined
+            }
+            success={
+              confirmPassword.length > 0 && !validateConfirmPassword(newPassword, confirmPassword)
+                ? 'Mật khẩu xác nhận khớp'
+                : undefined
+            }
+          >
             <PasswordInput
               id="cp-confirm"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
+              error={Boolean(fieldErrors.confirmPassword)}
             />
           </FormField>
           <div className="flex items-center justify-end gap-2 pt-2">

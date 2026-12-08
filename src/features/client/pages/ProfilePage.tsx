@@ -1,57 +1,84 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
-import { Check, ImagePlus, KeyRound, RotateCcw, Sparkles } from 'lucide-react';
+import { Calendar, CheckCircle2, KeyRound } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { ROUTES } from '@/app/routes/route-paths';
+import { env } from '@/config/env';
+import { ProfileAvatarModal } from '@/features/client/components/ProfileAvatarModal';
+import {
+  ProfileOverviewCard,
+  type ProfileLearningStats,
+} from '@/features/client/components/ProfileOverviewCard';
 import { analyticsService, authService } from '@/services';
 import { PageHeader } from '@/shared/components/data-display/PageHeader';
 import { useToast } from '@/shared/components/feedback/Toast';
-import { Avatar } from '@/shared/components/ui/Avatar';
-import { Badge } from '@/shared/components/ui/Badge';
+import { Breadcrumb } from '@/shared/components/navigation/Breadcrumb';
 import { Button } from '@/shared/components/ui/Button';
-import { Card } from '@/shared/components/ui/Card';
 import { FormField } from '@/shared/components/ui/FormField';
 import { Input } from '@/shared/components/ui/Input';
 import { Select } from '@/shared/components/ui/Select';
 import { Textarea } from '@/shared/components/ui/Textarea';
 import type { UserGender } from '@/shared/types/user.types';
-import { cn } from '@/shared/utils/cn';
-import { formatDate } from '@/shared/utils/format';
+import {
+  validateAvatarFile,
+  validateDateOfBirth,
+  validateFullName,
+  validatePhoneNumber,
+} from '@/shared/utils/validation';
 
-function createSvgAvatar(bg: string, ring: string, fg: string, label: string): string {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="20" fill="${bg}"/><rect x="6" y="6" width="108" height="108" rx="16" fill="none" stroke="${ring}" stroke-width="2"/><text x="60" y="69" text-anchor="middle" font-family="Inter,ui-sans-serif,system-ui,sans-serif" font-size="34" font-weight="700" letter-spacing="-1" fill="${fg}">${label}</text></svg>`;
-  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+function isoToVnDate(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
+  if (!match) return '';
+  return `${match[3]}/${match[2]}/${match[1]}`;
 }
 
-const PRESET_AVATARS = [
-  { id: 'av-1', label: 'Slate', url: createSvgAvatar('#0F172A', '#334155', '#F8FAFC', 'DEV') },
-  { id: 'av-2', label: 'Cobalt', url: createSvgAvatar('#1E3A8A', '#3B82F6', '#EFF6FF', 'C#') },
-  { id: 'av-3', label: 'Teal', url: createSvgAvatar('#134E4A', '#14B8A6', '#F0FDFA', 'JS') },
-  { id: 'av-4', label: 'Emerald', url: createSvgAvatar('#14532D', '#22C55E', '#F0FDF4', 'SQL') },
-  { id: 'av-5', label: 'Violet', url: createSvgAvatar('#3B0764', '#8B5CF6', '#F5F3FF', 'DSA') },
-  { id: 'av-6', label: 'Graphite', url: createSvgAvatar('#1F2937', '#4B5563', '#E5E7EB', 'API') },
-  { id: 'av-7', label: 'Amber', url: createSvgAvatar('#451A03', '#D97706', '#FEF3C7', 'GIT') },
-  { id: 'av-8', label: 'Indigo', url: createSvgAvatar('#1E1B4B', '#6366F1', '#E0E7FF', 'PY') },
-];
+function vnDateToIso(vn: string): string | null {
+  const trimmed = vn.trim();
+  if (!trimmed) return '';
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(trimmed);
+  if (!match) return null;
+
+  const day = Number(match[1]);
+  const month = Number(match[2]);
+  const year = Number(match[3]);
+  const date = new Date(year, month - 1, day);
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() !== month - 1 ||
+    date.getDate() !== day
+  ) {
+    return null;
+  }
+
+  return `${match[3]}-${match[2]}-${match[1]}`;
+}
 
 export function ProfilePage() {
   const { user, refreshUser } = useAuth();
   const { showToast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const datePickerRef = useRef<HTMLInputElement>(null);
 
   const [fullName, setFullName] = useState(user?.fullName ?? '');
   const [phoneNumber, setPhoneNumber] = useState(user?.phoneNumber ?? '');
   const [gender, setGender] = useState<UserGender | ''>(user?.gender ?? '');
   const [dateOfBirth, setDateOfBirth] = useState(user?.dateOfBirth ?? '');
+  const [dobInput, setDobInput] = useState(isoToVnDate(user?.dateOfBirth));
   const [bio, setBio] = useState(user?.bio ?? '');
   const [avatarUrl, setAvatarUrl] = useState<string | null>(user?.avatarUrl ?? null);
   const [saving, setSaving] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
 
-  const [stats, setStats] = useState<{
-    totalPoints: number;
-    solvedCount: number;
-    lessonsCompleted: number;
-  } | null>(null);
+  // Avatar modal state
+  const [avatarModalOpen, setAvatarModalOpen] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [avatarError, setAvatarError] = useState('');
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+
+  const [stats, setStats] = useState<ProfileLearningStats | null>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -65,47 +92,238 @@ export function ProfilePage() {
     });
   }, [user?.id]);
 
+  useEffect(() => {
+    return () => {
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+      }
+    };
+  }, [previewUrl]);
+
   if (!user) return null;
+
+  const initialDobDisplay = isoToVnDate(user.dateOfBirth);
+  const hasChanges =
+    fullName.trim() !== (user.fullName ?? '').trim() ||
+    (phoneNumber.trim() || null) !== (user.phoneNumber ?? null) ||
+    (gender || null) !== (user.gender ?? null) ||
+    dobInput.trim() !== initialDobDisplay ||
+    (bio.trim() || null) !== (user.bio ?? null);
+
+  const markTouched = (field: string) => {
+    setTouched((prev) => (prev[field] ? prev : { ...prev, [field]: true }));
+  };
+
+  const getDobValidationError = (rawDob: string): string | undefined => {
+    const trimmed = rawDob.trim();
+    if (!trimmed) return undefined;
+    const parsedIso = vnDateToIso(trimmed);
+    if (parsedIso === null) {
+      return 'Ngày sinh không đúng định dạng dd/MM/yyyy.';
+    }
+    return validateDateOfBirth(parsedIso);
+  };
+
+  const isNameDirty = fullName.trim() !== (user.fullName ?? '').trim();
+  const isPhoneDirty = (phoneNumber.trim() || null) !== (user.phoneNumber ?? null);
+  const isDobDirty = dobInput.trim() !== initialDobDisplay;
+
+  const liveFullNameError =
+    isNameDirty || touched.fullName || fieldErrors.fullName
+      ? validateFullName(fullName)
+      : undefined;
+  const liveFullNameValid = isNameDirty && fullName.trim().length > 0 && !validateFullName(fullName);
+
+  const phoneTrimmed = phoneNumber.trim();
+  const livePhoneError =
+    isPhoneDirty || touched.phoneNumber || fieldErrors.phoneNumber
+      ? validatePhoneNumber(phoneNumber)
+      : undefined;
+  const livePhoneValid = isPhoneDirty && phoneTrimmed.length > 0 && !validatePhoneNumber(phoneNumber);
+
+  const dobTrimmed = dobInput.trim();
+  const shouldCheckDob =
+    (isDobDirty && dobTrimmed.length === 10) ||
+    Boolean(touched.dateOfBirth) ||
+    Boolean(fieldErrors.dateOfBirth);
+  const liveDobError = shouldCheckDob ? getDobValidationError(dobInput) : undefined;
+  const liveDobValid = isDobDirty && dobTrimmed.length === 10 && !getDobValidationError(dobInput);
+
+  const clearFieldError = (key: string) => {
+    setFieldErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  };
+
+  const handleResetForm = () => {
+    setFullName(user.fullName ?? '');
+    setPhoneNumber(user.phoneNumber ?? '');
+    setGender(user.gender ?? '');
+    setDateOfBirth(user.dateOfBirth ?? '');
+    setDobInput(isoToVnDate(user.dateOfBirth));
+    setBio(user.bio ?? '');
+    setFieldErrors({});
+    setTouched({});
+  };
+
+  const handleDobTextChange = (raw: string) => {
+    setDobInput(raw);
+    clearFieldError('dateOfBirth');
+    const converted = vnDateToIso(raw);
+    if (converted !== null) {
+      setDateOfBirth(converted);
+    }
+  };
+
+  const handleNativeDateChange = (iso: string) => {
+    setDateOfBirth(iso);
+    setDobInput(isoToVnDate(iso));
+    clearFieldError('dateOfBirth');
+  };
+
+  const openNativeDatePicker = () => {
+    const picker = datePickerRef.current;
+    if (!picker) return;
+    if (typeof picker.showPicker === 'function') {
+      picker.showPicker();
+    } else {
+      picker.focus();
+      picker.click();
+    }
+  };
+
+  const openAvatarModal = () => {
+    setAvatarError('');
+    setSelectedFile(null);
+    if (previewUrl) {
+      URL.revokeObjectURL(previewUrl);
+      setPreviewUrl(null);
+    }
+    setAvatarModalOpen(true);
+  };
+
+  const closeAvatarModal = () => {
+    if (uploadingAvatar) return;
+    if (previewUrl) {
+      URL.revokeObjectURL(previewUrl);
+      setPreviewUrl(null);
+    }
+    setSelectedFile(null);
+    setAvatarError('');
+    setAvatarModalOpen(false);
+  };
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      showToast('Vui lòng chọn tệp hình ảnh hợp lệ (PNG, JPG, WebP, GIF).', 'error');
-      return;
-    }
-    if (file.size > 2 * 1024 * 1024) {
-      showToast('Dung lượng ảnh tối đa là 2MB.', 'error');
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setAvatarUrl(reader.result);
-        showToast('Đã tải ảnh xem trước. Nhấn "Lưu thay đổi" để áp dụng.', 'info');
-      }
-    };
-    reader.readAsDataURL(file);
     e.target.value = '';
+    if (!file) return;
+
+    const fileErr = validateAvatarFile(file);
+    if (fileErr) {
+      setAvatarError(fileErr);
+      return;
+    }
+
+    if (previewUrl) {
+      URL.revokeObjectURL(previewUrl);
+    }
+    setAvatarError('');
+    setSelectedFile(file);
+    setPreviewUrl(URL.createObjectURL(file));
+  };
+
+  const handleUploadAvatar = async () => {
+    if (!selectedFile) return;
+    setUploadingAvatar(true);
+    setAvatarError('');
+    try {
+      const uploadedUrl = await authService.uploadAvatar(selectedFile);
+      setAvatarUrl(uploadedUrl);
+      if (!env.useMock) {
+        refreshUser({ ...user, avatarUrl: uploadedUrl });
+      }
+      showToast('Cập nhật ảnh đại diện thành công.', 'success');
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+        setPreviewUrl(null);
+      }
+      setSelectedFile(null);
+      setAvatarModalOpen(false);
+    } catch (err) {
+      setAvatarError(err instanceof Error ? err.message : 'Tải ảnh đại diện thất bại.');
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
+
+  const handleRemoveAvatar = async () => {
+    setUploadingAvatar(true);
+    setAvatarError('');
+    try {
+      const updated = await authService.updateProfile(user.id, {
+        fullName: user.fullName,
+        phoneNumber: user.phoneNumber,
+        gender: user.gender,
+        dateOfBirth: user.dateOfBirth,
+        bio: user.bio,
+        avatarUrl: '',
+      });
+      setAvatarUrl(updated.avatarUrl);
+      refreshUser(updated);
+      showToast('Đã xóa ảnh đại diện.', 'success');
+      closeAvatarModal();
+    } catch (err) {
+      setAvatarError(err instanceof Error ? err.message : 'Không thể xóa ảnh đại diện.');
+    } finally {
+      setUploadingAvatar(false);
+    }
   };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!fullName.trim()) {
-      showToast('Họ và tên không được để trống.', 'error');
-      return;
+    if (!hasChanges) return;
+
+    setTouched({ fullName: true, phoneNumber: true, dateOfBirth: true });
+    const errors: Record<string, string> = {};
+    const nameErr = validateFullName(fullName);
+    const phoneErr = validatePhoneNumber(phoneNumber);
+    if (nameErr) errors.fullName = nameErr;
+    if (phoneErr) errors.phoneNumber = phoneErr;
+
+    const parsedIsoDob = vnDateToIso(dobInput);
+    if (parsedIsoDob === null) {
+      errors.dateOfBirth = 'Ngày sinh không đúng định dạng dd/MM/yyyy.';
+    } else {
+      const dobErr = validateDateOfBirth(parsedIsoDob);
+      if (dobErr) errors.dateOfBirth = dobErr;
     }
+
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) return;
+
+    const finalDob = parsedIsoDob || null;
+
     setSaving(true);
     try {
       const updated = await authService.updateProfile(user.id, {
         fullName,
         phoneNumber: phoneNumber || null,
         gender: gender || null,
-        dateOfBirth: dateOfBirth || null,
+        dateOfBirth: finalDob,
         bio: bio || null,
         avatarUrl,
       });
       refreshUser(updated);
+      setFullName(updated.fullName);
+      setPhoneNumber(updated.phoneNumber ?? '');
+      setGender(updated.gender ?? '');
+      setDateOfBirth(updated.dateOfBirth ?? '');
+      setDobInput(isoToVnDate(updated.dateOfBirth));
+      setBio(updated.bio ?? '');
+      setTouched({});
       showToast('Cập nhật hồ sơ thành công.', 'success');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Cập nhật thất bại.', 'error');
@@ -116,9 +334,17 @@ export function ProfilePage() {
 
   return (
     <div className="space-y-6">
+      <Breadcrumb
+        items={[
+          { label: 'Trang chủ', to: ROUTES.CLIENT.HOME },
+          { label: 'Hồ sơ cá nhân' },
+        ]}
+      />
+
       <PageHeader
         title="Hồ sơ cá nhân"
-        description="Quản lý thông tin tài khoản, ảnh đại diện và theo dõi thống kê học tập của bạn."
+        description="Quản lý thông tin tài khoản và theo dõi quá trình học tập của bạn."
+        className="border-[#E8E7EF] dark:border-[#1E293B]"
         actions={
           <Link to={ROUTES.CLIENT.CHANGE_PASSWORD}>
             <Button variant="outline" size="sm" leftIcon={<KeyRound className="h-4 w-4" />}>
@@ -128,177 +354,203 @@ export function ProfilePage() {
         }
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-        <Card padding="lg" className="space-y-5">
-          <div className="flex items-center gap-3.5">
-            <Avatar name={user.fullName} src={avatarUrl} size="lg" />
-            <div className="min-w-0">
-              <h2 className="text-[16px] font-semibold text-[#17243A] truncate">{user.fullName}</h2>
-              <p className="text-[13px] text-[#637189] truncate">{user.email}</p>
-              <Badge tone="brand" className="mt-1.5">
-                {user.role}
-              </Badge>
-            </div>
-          </div>
+      <div className="grid grid-cols-1 lg:grid-cols-[316px_minmax(0,1fr)] gap-6 items-start">
+        <ProfileOverviewCard
+          user={user}
+          avatarUrl={avatarUrl}
+          stats={stats}
+          onEditAvatar={openAvatarModal}
+        />
 
-          <div className="pt-4 border-t border-[#E3E9F2] space-y-2.5 text-[13px]">
-            <div className="flex justify-between">
-              <span className="text-[#637189]">Ngày tham gia</span>
-              <span className="font-medium text-[#17243A]">{formatDate(user.createdAt)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-[#637189]">Điểm tích lũy</span>
-              <span className="font-semibold text-[#16834A]">{stats?.totalPoints ?? 0}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-[#637189]">Bài tập đã giải</span>
-              <span className="font-medium text-[#17243A]">{stats?.solvedCount ?? 0}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-[#637189]">Bài học hoàn thành</span>
-              <span className="font-medium text-[#17243A]">{stats?.lessonsCompleted ?? 0}</span>
-            </div>
-          </div>
-        </Card>
-
-        <Card padding="lg" className="lg:col-span-2 space-y-6">
-          {/* Avatar Picker Section */}
-          <div className="p-4 rounded-[10px] border border-[#E3E9F2] bg-[#F7F9FC] space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+        <section className="rounded-[10px] border border-[#E8E7EF] dark:border-[#1E293B] bg-white dark:bg-[#111827] shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+          <form onSubmit={handleSubmit} noValidate>
+            {/* Section A: Personal Information */}
+            <div className="p-6 space-y-5">
               <div>
-                <h3 className="text-[15px] font-semibold text-[#171329]">Ảnh đại diện</h3>
-                <p className="text-[12.5px] text-[#637189]">
-                  Tải ảnh từ máy tính (PNG/JPG/WebP, tối đa 2MB) hoặc chọn mẫu có sẵn bên dưới.
+                <h2 className="text-[16px] font-semibold text-[#202033] dark:text-[#F1F5F9]">
+                  Thông tin cá nhân
+                </h2>
+                <p className="mt-1 text-[13px] text-[#777789] dark:text-[#94A3B8]">
+                  Cập nhật thông tin cơ bản của tài khoản.
                 </p>
               </div>
-              <div className="flex items-center gap-2">
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp,image/gif"
-                  className="hidden"
-                  onChange={handleFileChange}
-                />
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  leftIcon={<ImagePlus className="h-4 w-4" />}
-                  onClick={() => fileInputRef.current?.click()}
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-4">
+                <FormField
+                  label="Họ và tên"
+                  htmlFor="prof-name"
+                  required
+                  error={liveFullNameError}
+                  success={liveFullNameValid ? 'Họ và tên hợp lệ' : undefined}
                 >
-                  Tải ảnh từ máy tính
-                </Button>
-                {avatarUrl && (
+                  <Input
+                    id="prof-name"
+                    placeholder="Nguyễn Văn A"
+                    value={fullName}
+                    onChange={(e) => {
+                      setFullName(e.target.value);
+                      clearFieldError('fullName');
+                    }}
+                    onBlur={() => markTouched('fullName')}
+                    error={Boolean(liveFullNameError)}
+                    rightAddon={
+                      liveFullNameValid ? (
+                        <CheckCircle2 className="h-4 w-4 text-[#16A34A] dark:text-[#4ADE80]" />
+                      ) : undefined
+                    }
+                  />
+                </FormField>
+
+                <FormField
+                  label="Số điện thoại"
+                  htmlFor="prof-phone"
+                  error={livePhoneError}
+                  success={livePhoneValid ? 'Số điện thoại hợp lệ' : undefined}
+                >
+                  <Input
+                    id="prof-phone"
+                    type="tel"
+                    placeholder="0987 654 321 hoặc +84987654321"
+                    value={phoneNumber}
+                    onChange={(e) => {
+                      setPhoneNumber(e.target.value);
+                      clearFieldError('phoneNumber');
+                    }}
+                    onBlur={() => markTouched('phoneNumber')}
+                    error={Boolean(livePhoneError)}
+                    rightAddon={
+                      livePhoneValid ? (
+                        <CheckCircle2 className="h-4 w-4 text-[#16A34A] dark:text-[#4ADE80]" />
+                      ) : undefined
+                    }
+                  />
+                </FormField>
+
+                <FormField label="Giới tính" htmlFor="prof-gender">
+                  <Select
+                    id="prof-gender"
+                    value={gender}
+                    onChange={(e) => setGender(e.target.value as UserGender | '')}
+                    placeholder="Chọn giới tính"
+                    options={[
+                      { value: 'Male', label: 'Nam' },
+                      { value: 'Female', label: 'Nữ' },
+                      { value: 'Other', label: 'Khác' },
+                    ]}
+                  />
+                </FormField>
+
+                <FormField
+                  label="Ngày sinh"
+                  htmlFor="prof-dob"
+                  error={liveDobError}
+                  success={liveDobValid ? 'Ngày sinh hợp lệ' : undefined}
+                >
+                  <div className="relative">
+                    <Input
+                      id="prof-dob"
+                      placeholder="dd/MM/yyyy"
+                      value={dobInput}
+                      onChange={(e) => handleDobTextChange(e.target.value)}
+                      onBlur={() => markTouched('dateOfBirth')}
+                      error={Boolean(liveDobError)}
+                      rightAddon={
+                        <button
+                          type="button"
+                          onClick={openNativeDatePicker}
+                          aria-label="Chọn ngày sinh"
+                          title="Chọn ngày sinh"
+                          className="text-[#777789] hover:text-[#6D28D9] dark:text-[#94A3B8] dark:hover:text-[#A855F7] transition-colors cursor-pointer"
+                        >
+                          <Calendar className="h-4 w-4" />
+                        </button>
+                      }
+                    />
+                    <input
+                      ref={datePickerRef}
+                      type="date"
+                      tabIndex={-1}
+                      aria-hidden="true"
+                      min="1900-01-01"
+                      max={new Date().toISOString().slice(0, 10)}
+                      value={dateOfBirth}
+                      onChange={(e) => handleNativeDateChange(e.target.value)}
+                      className="sr-only"
+                    />
+                  </div>
+                </FormField>
+              </div>
+            </div>
+
+            {/* Section B: Bio */}
+            <div className="p-6 border-t border-[#E8E7EF] dark:border-[#1E293B] space-y-4">
+              <div>
+                <h2 className="text-[16px] font-semibold text-[#202033] dark:text-[#F1F5F9]">
+                  Giới thiệu bản thân
+                </h2>
+                <p className="mt-1 text-[13px] text-[#777789] dark:text-[#94A3B8]">
+                  Chia sẻ mục tiêu học tập và lĩnh vực lập trình bạn quan tâm.
+                </p>
+              </div>
+
+              <FormField label="Mô tả ngắn" htmlFor="prof-bio">
+                <Textarea
+                  id="prof-bio"
+                  rows={4}
+                  value={bio}
+                  onChange={(e) => setBio(e.target.value)}
+                  placeholder="Ví dụ: Mình đang tập trung học cấu trúc dữ liệu, thuật toán và phát triển web với ASP.NET Core & React..."
+                />
+              </FormField>
+            </div>
+
+            {/* Section C: Save action */}
+            <div className="px-6 py-4 border-t border-[#E8E7EF] dark:border-[#1E293B] bg-[#FAFAFD] dark:bg-[#0F172A]/50 rounded-b-[10px] flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
+              <p className="text-[12.5px] text-[#777789] dark:text-[#94A3B8]">
+                {hasChanges ? 'Bạn có thay đổi chưa được lưu.' : 'Mọi thông tin đã được cập nhật.'}
+              </p>
+
+              <div className="flex items-center justify-end gap-2.5 w-full sm:w-auto">
+                {hasChanges && (
                   <Button
                     type="button"
                     variant="ghost"
-                    size="sm"
-                    leftIcon={<RotateCcw className="h-3.5 w-3.5" />}
-                    onClick={() => setAvatarUrl(null)}
+                    size="md"
+                    disabled={saving}
+                    onClick={handleResetForm}
                   >
-                    Mặc định
+                    Đặt lại
                   </Button>
                 )}
+                <Button
+                  type="submit"
+                  size="md"
+                  loading={saving}
+                  disabled={!hasChanges || saving}
+                  className="w-full sm:w-auto"
+                >
+                  Lưu thay đổi
+                </Button>
               </div>
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex items-center gap-1.5 text-[12px] font-medium text-[#475569]">
-                <Sparkles className="h-3.5 w-3.5 text-[#6D28D9]" />
-                <span>Hoặc chọn ảnh đại diện có sẵn:</span>
-              </div>
-              <div className="grid grid-cols-4 sm:grid-cols-8 gap-2.5">
-                {PRESET_AVATARS.map((preset) => {
-                  const selected = avatarUrl === preset.url;
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      title={preset.label}
-                      aria-label={`Chọn ảnh đại diện ${preset.label}`}
-                      onClick={() => setAvatarUrl(preset.url)}
-                      className={cn(
-                        'relative rounded-[12px] p-1 border transition-all bg-white hover:border-[#6D28D9]',
-                        selected
-                          ? 'border-[#6D28D9] ring-2 ring-[#6D28D9]/30'
-                          : 'border-[#E3E9F2]'
-                      )}
-                    >
-                      <img
-                        src={preset.url}
-                        alt={preset.label}
-                        className="w-full aspect-square rounded-[8px] object-cover"
-                      />
-                      {selected && (
-                        <span className="absolute -top-1.5 -right-1.5 h-5 w-5 rounded-full bg-[#6D28D9] text-white flex items-center justify-center shadow-xs">
-                          <Check className="h-3 w-3" />
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-
-          {/* Profile Info Form */}
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <h3 className="text-[16px] font-semibold text-[#171329]">Cập nhật thông tin</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <FormField label="Họ và tên" htmlFor="prof-name" required>
-                <Input
-                  id="prof-name"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                />
-              </FormField>
-              <FormField label="Số điện thoại" htmlFor="prof-phone">
-                <Input
-                  id="prof-phone"
-                  value={phoneNumber}
-                  onChange={(e) => setPhoneNumber(e.target.value)}
-                  placeholder="0912345678"
-                />
-              </FormField>
-              <FormField label="Giới tính" htmlFor="prof-gender">
-                <Select
-                  id="prof-gender"
-                  value={gender}
-                  onChange={(e) => setGender(e.target.value as UserGender | '')}
-                  placeholder="Chọn giới tính"
-                  options={[
-                    { value: 'Male', label: 'Nam' },
-                    { value: 'Female', label: 'Nữ' },
-                    { value: 'Other', label: 'Khác' },
-                  ]}
-                />
-              </FormField>
-              <FormField label="Ngày sinh" htmlFor="prof-dob">
-                <Input
-                  id="prof-dob"
-                  type="date"
-                  value={dateOfBirth}
-                  onChange={(e) => setDateOfBirth(e.target.value)}
-                />
-              </FormField>
-            </div>
-            <FormField label="Giới thiệu ngắn" htmlFor="prof-bio">
-              <Textarea
-                id="prof-bio"
-                rows={3}
-                value={bio}
-                onChange={(e) => setBio(e.target.value)}
-                placeholder="Mục tiêu học tập hoặc lĩnh vực quan tâm..."
-              />
-            </FormField>
-            <div className="flex justify-end">
-              <Button type="submit" loading={saving}>
-                Lưu thay đổi
-              </Button>
             </div>
           </form>
-        </Card>
+        </section>
       </div>
+
+      <ProfileAvatarModal
+        open={avatarModalOpen}
+        fullName={user.fullName}
+        avatarUrl={avatarUrl}
+        previewUrl={previewUrl}
+        selectedFile={selectedFile}
+        avatarError={avatarError}
+        uploading={uploadingAvatar}
+        fileInputRef={fileInputRef}
+        onClose={closeAvatarModal}
+        onFileChange={handleFileChange}
+        onUpload={handleUploadAvatar}
+        onRemove={handleRemoveAvatar}
+      />
     </div>
   );
 }

@@ -189,8 +189,8 @@ export function AdminLayout() {
       {/* Mobile Drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-40 lg:hidden flex">
-          <div className="fixed inset-0 bg-black/50" onClick={() => setMobileOpen(false)} />
-          <div className="relative z-10 w-[268px] max-w-[85vw] h-full">{sidebarContent}</div>
+          <div className="fixed inset-0 bg-black/50 animate-backdrop-in" onClick={() => setMobileOpen(false)} />
+          <div className="relative z-10 w-[268px] max-w-[85vw] h-full animate-page-in">{sidebarContent}</div>
         </div>
       )}
 
@@ -221,7 +221,9 @@ export function AdminLayout() {
         </header>
 
         <main className="flex-1 p-4 sm:p-6 max-w-[1400px] w-full mx-auto">
-          <Outlet />
+          <div key={location.pathname} className="animate-page-in">
+            <Outlet />
+          </div>
         </main>
       </div>
     </div>

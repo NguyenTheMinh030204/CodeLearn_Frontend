@@ -9,6 +9,7 @@ import { ProgressBar } from '@/shared/components/data-display/ProgressBar';
 import { EmptyState } from '@/shared/components/feedback/EmptyState';
 import { ErrorState } from '@/shared/components/feedback/ErrorState';
 import { CardGridSkeleton } from '@/shared/components/feedback/LoadingState';
+import { Breadcrumb } from '@/shared/components/navigation/Breadcrumb';
 import { Badge } from '@/shared/components/ui/Badge';
 import { Button } from '@/shared/components/ui/Button';
 import { SearchInput } from '@/shared/components/ui/SearchInput';
@@ -93,7 +94,14 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
+      <Breadcrumb
+        items={[
+          { label: 'Trang chủ', to: ROUTES.CLIENT.HOME },
+          { label: enrolledOnly ? 'Khóa học của tôi' : 'Khóa học' },
+        ]}
+      />
+
       {/* Editorial Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[#EDEDED]">
         <div className="space-y-1.5 max-w-2xl">
@@ -203,8 +211,8 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
             className={cn(
               'px-3 py-1.5 rounded-full text-[13px] font-medium border whitespace-nowrap transition-colors',
               categoryId === ''
-                ? 'bg-[#0A0A0A] text-white border-[#0A0A0A]'
-                : 'bg-white text-[#3A3A3C] border-[#E5E5E5] hover:bg-[#FAFAFA]'
+                ? 'bg-[#6D28D9] text-white border-[#6D28D9]'
+                : 'bg-white text-[#3A3A3C] border-[#E5E5E5] hover:bg-[#F5F3FF] hover:border-[#C4B5FD] hover:text-[#6D28D9]'
             )}
           >
             Tất cả danh mục
@@ -217,8 +225,8 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
               className={cn(
                 'px-3 py-1.5 rounded-full text-[13px] font-medium border whitespace-nowrap transition-colors',
                 categoryId === cat.id
-                  ? 'bg-[#0A0A0A] text-white border-[#0A0A0A]'
-                  : 'bg-white text-[#3A3A3C] border-[#E5E5E5] hover:bg-[#FAFAFA]'
+                  ? 'bg-[#6D28D9] text-white border-[#6D28D9]'
+                  : 'bg-white text-[#3A3A3C] border-[#E5E5E5] hover:bg-[#F5F3FF] hover:border-[#C4B5FD] hover:text-[#6D28D9]'
               )}
             >
               {cat.name}
@@ -266,7 +274,7 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
             <Link
               key={course.id}
               to={ROUTES.CLIENT.COURSE_DETAIL(course.id)}
-              className="group rounded-[10px] border border-[#E5E5E5] bg-white overflow-hidden hover:border-[#0A0A0A] transition-colors flex flex-col justify-between"
+              className="group rounded-[10px] border border-[#E5E5E5] bg-white overflow-hidden hover:border-[#6D28D9] hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between"
             >
               <div>
                 <CourseIllustration

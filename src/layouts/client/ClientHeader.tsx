@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Award,
   Bell,
@@ -94,14 +95,14 @@ export function ClientHeader() {
 
   return (
     <header className="fixed top-0 left-0 right-0 z-30 h-16 bg-white/95 dark:bg-[#241747]/95 backdrop-blur-sm border-b border-[#E5E1EF] dark:border-[#362666] shadow-xs print:hidden">
-      <div className="max-w-7xl mx-auto h-full px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4">
+      <div className="w-full max-w-7xl mx-auto h-full px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-3">
         {/* Left: Logo + Main Nav */}
-        <div className="flex items-center gap-3 xl:gap-6 min-w-0">
+        <div className="flex items-center gap-2 xl:gap-6 min-w-0">
           <Link
             to={ROUTES.CLIENT.HOME}
             className="inline-flex items-center text-[#171329] dark:text-[#F8FAFC] shrink-0"
           >
-            <BrandLogo size="md" textClassName="text-[18px]" />
+            <BrandLogo size="md" textClassName="text-[17px] xl:text-[18px]" />
           </Link>
 
           <nav aria-label="Điều hướng chính" className="hidden lg:flex items-center gap-0.5 xl:gap-1">
@@ -111,7 +112,7 @@ export function ClientHeader() {
                 to={item.to}
                 className={({ isActive }) =>
                   cn(
-                    'px-2.5 xl:px-3 py-1.5 rounded-[6px] text-[13.5px] xl:text-[14px] font-medium transition-colors whitespace-nowrap',
+                    'px-2 xl:px-3 py-1.5 rounded-[6px] text-[13px] xl:text-[14px] font-medium transition-colors whitespace-nowrap',
                     isActive
                       ? 'bg-[#F3E8FF] text-[#6D28D9] dark:bg-[#6D28D9]/20 dark:text-[#E9D5FF]'
                       : 'text-[#625B75] hover:text-[#171329] hover:bg-[#F5F3FF] dark:text-[#94A3B8] dark:hover:text-[#F8FAFC] dark:hover:bg-[#211B3D]'
@@ -126,7 +127,7 @@ export function ClientHeader() {
 
         {/* Right: Search, Notifications, User Menu */}
         <div className="flex items-center gap-2 shrink-0">
-          <form onSubmit={handleSearch} className="hidden md:flex items-center relative">
+          <form onSubmit={handleSearch} className="hidden xl:flex items-center relative">
             <Search className="h-4 w-4 text-[#888888] absolute left-3 pointer-events-none" />
             <input
               type="search"
@@ -134,7 +135,7 @@ export function ClientHeader() {
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Tìm khóa học..."
               aria-label="Tìm kiếm khóa học"
-              className="h-9 w-36 lg:w-44 xl:w-56 pl-9 pr-3 rounded-[8px] border border-[#E5E1EF] bg-[#F8FAFC] text-[13px] text-[#171329] placeholder:text-[#94A3B8] focus:bg-white focus:border-[#6D28D9] focus:outline-none transition-colors dark:border-[#362666] dark:bg-[#1A1033] dark:text-[#F8FAFC] dark:focus:border-[#A855F7]"
+              className="h-9 w-48 xl:w-56 pl-9 pr-3 rounded-[8px] border border-[#E5E1EF] bg-[#F8FAFC] text-[13px] text-[#171329] placeholder:text-[#94A3B8] focus:bg-white focus:border-[#6D28D9] focus:outline-none transition-colors dark:border-[#362666] dark:bg-[#1A1033] dark:text-[#F8FAFC] dark:focus:border-[#A855F7]"
             />
           </form>
 
@@ -160,7 +161,7 @@ export function ClientHeader() {
               </IconButton>
 
               {notifOpen && (
-                <div className="absolute right-0 mt-2 w-[calc(100vw-2rem)] sm:w-80 bg-white border border-[#E5E5E5] rounded-[10px] shadow-lg py-2 z-40">
+                <div className="absolute right-0 mt-2 w-[calc(100vw-2rem)] sm:w-80 bg-white border border-[#E5E5E5] rounded-[10px] shadow-lg py-2 z-40 animate-dropdown-in">
                   <div className="px-4 py-2 border-b border-[#EDEDED] flex items-center justify-between">
                     <span className="text-[13px] font-semibold text-[#0A0A0A]">Thông báo</span>
                     <span className="text-[11px] text-[#888888]">Hoạt động gần đây</span>
@@ -171,7 +172,7 @@ export function ClientHeader() {
                         <Link
                           to={n.to}
                           onClick={() => setNotifOpen(false)}
-                          className="block px-4 py-2.5 hover:bg-[#FAFAFA] transition-colors"
+                          className="block px-4 py-2.5 hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
                         >
                           <p className="text-[13px] text-[#1C1C1E] font-medium">{n.title}</p>
                           <p className="text-[11px] text-[#888888] mt-0.5">{n.time}</p>
@@ -213,7 +214,7 @@ export function ClientHeader() {
               </button>
 
               {menuOpen && (
-                <div className="absolute right-0 mt-2 w-60 bg-white border border-[#E5E5E5] rounded-[10px] shadow-lg py-1.5 z-40">
+                <div className="absolute right-0 mt-2 w-60 bg-white border border-[#E5E5E5] rounded-[10px] shadow-lg py-1.5 z-40 animate-dropdown-in">
                   <div className="px-3.5 py-2 border-b border-[#EDEDED]">
                     <p className="text-[13px] font-semibold text-[#0A0A0A] truncate">{user.fullName}</p>
                     <p className="text-[12px] text-[#888888] truncate">{user.email}</p>
@@ -222,49 +223,49 @@ export function ClientHeader() {
                     <Link
                       to={ROUTES.CLIENT.DASHBOARD}
                       onClick={() => setMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#1C1C1E] hover:bg-[#F7F7F7]"
+                      className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#1C1C1E] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
                     >
-                      <LayoutDashboard className="h-4 w-4 text-[#5A5A5C]" />
+                      <LayoutDashboard className="h-4 w-4 text-[#5A5A5C] dark:text-[#94A3B8]" />
                       <span>Tổng quan học tập</span>
                     </Link>
                     <Link
                       to={ROUTES.CLIENT.MY_COURSES}
                       onClick={() => setMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#1C1C1E] hover:bg-[#F7F7F7]"
+                      className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#1C1C1E] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
                     >
-                      <BookOpen className="h-4 w-4 text-[#5A5A5C]" />
+                      <BookOpen className="h-4 w-4 text-[#5A5A5C] dark:text-[#94A3B8]" />
                       <span>Khóa học của tôi</span>
                     </Link>
                     <Link
                       to={ROUTES.CLIENT.SUBMISSIONS}
                       onClick={() => setMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#1C1C1E] hover:bg-[#F7F7F7]"
+                      className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#1C1C1E] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
                     >
-                      <History className="h-4 w-4 text-[#5A5A5C]" />
+                      <History className="h-4 w-4 text-[#5A5A5C] dark:text-[#94A3B8]" />
                       <span>Lịch sử nộp bài</span>
                     </Link>
                     <Link
                       to={ROUTES.CLIENT.ACHIEVEMENTS}
                       onClick={() => setMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#1C1C1E] hover:bg-[#F7F7F7]"
+                      className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#1C1C1E] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
                     >
-                      <Award className="h-4 w-4 text-[#5A5A5C]" />
+                      <Award className="h-4 w-4 text-[#5A5A5C] dark:text-[#94A3B8]" />
                       <span>Thành tích</span>
                     </Link>
                     <Link
                       to={ROUTES.CLIENT.PROFILE}
                       onClick={() => setMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#1C1C1E] hover:bg-[#F7F7F7]"
+                      className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#1C1C1E] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
                     >
-                      <UserIcon className="h-4 w-4 text-[#5A5A5C]" />
+                      <UserIcon className="h-4 w-4 text-[#5A5A5C] dark:text-[#94A3B8]" />
                       <span>Hồ sơ cá nhân</span>
                     </Link>
                     <Link
                       to={ROUTES.CLIENT.CHANGE_PASSWORD}
                       onClick={() => setMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#1C1C1E] hover:bg-[#F7F7F7]"
+                      className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#1C1C1E] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
                     >
-                      <KeyRound className="h-4 w-4 text-[#5A5A5C]" />
+                      <KeyRound className="h-4 w-4 text-[#5A5A5C] dark:text-[#94A3B8]" />
                       <span>Đổi mật khẩu</span>
                     </Link>
                   </div>
@@ -295,125 +296,129 @@ export function ClientHeader() {
       </div>
 
       {/* Mobile Navigation Drawer */}
-      {mobileOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex justify-end">
-          <div className="fixed inset-0 bg-black/40" onClick={() => setMobileOpen(false)} />
-          <div className="relative z-10 w-80 max-w-[85vw] bg-white h-full border-l border-[#E5E5E5] flex flex-col">
-            <div className="h-16 px-4 border-b border-[#EDEDED] flex items-center justify-between">
-              <span className="font-semibold text-[15px] text-[#0A0A0A]">Điều hướng</span>
-              <IconButton label="Đóng menu" onClick={() => setMobileOpen(false)} size="sm">
-                <X className="h-4 w-4" />
-              </IconButton>
+      {mobileOpen &&
+        createPortal(
+          <div className="fixed inset-0 z-50 lg:hidden flex justify-end">
+            <div className="fixed inset-0 bg-black/40 animate-backdrop-in" onClick={() => setMobileOpen(false)} />
+            <div className="relative z-10 w-80 max-w-[85vw] bg-white h-dvh border-l border-[#E5E5E5] flex flex-col shadow-xl animate-drawer-in">
+              <div className="h-16 px-4 border-b border-[#EDEDED] flex items-center justify-between shrink-0">
+                <BrandLogo size="sm" textClassName="text-[17px]" />
+                <IconButton label="Đóng menu" onClick={() => setMobileOpen(false)} size="sm">
+                  <X className="h-4 w-4" />
+                </IconButton>
+              </div>
+
+              <div className="p-4 flex-1 overflow-y-auto space-y-5">
+                <form onSubmit={handleSearch} className="relative">
+                  <Search className="h-4 w-4 text-[#888888] absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Tìm kiếm khóa học..."
+                    className="w-full h-9 pl-9 pr-3 rounded-[8px] border border-[#E5E5E5] bg-[#FAFAFA] text-[14px]"
+                  />
+                </form>
+
+                <nav className="space-y-1">
+                  {MAIN_NAV.map((item) => (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      onClick={() => setMobileOpen(false)}
+                      className={({ isActive }) =>
+                        cn(
+                          'block px-3 py-2.5 rounded-[6px] text-[14px] font-medium transition-colors',
+                          isActive
+                            ? 'bg-[#6D28D9] text-white'
+                            : 'text-[#334155] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF]'
+                        )
+                      }
+                    >
+                      {item.label}
+                    </NavLink>
+                  ))}
+                </nav>
+
+                {user && (
+                  <div className="pt-4 border-t border-[#EDEDED] dark:border-[#362666] space-y-1">
+                    <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-[#888888] dark:text-[#94A3B8] mb-1">
+                      Cá nhân
+                    </p>
+                    <Link
+                      to={ROUTES.CLIENT.DASHBOARD}
+                      onClick={() => setMobileOpen(false)}
+                      className="block px-3 py-2 rounded-[6px] text-[14px] text-[#334155] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
+                    >
+                      Tổng quan học tập
+                    </Link>
+                    <Link
+                      to={ROUTES.CLIENT.MY_COURSES}
+                      onClick={() => setMobileOpen(false)}
+                      className="block px-3 py-2 rounded-[6px] text-[14px] text-[#334155] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
+                    >
+                      Khóa học của tôi
+                    </Link>
+                    <Link
+                      to={ROUTES.CLIENT.SUBMISSIONS}
+                      onClick={() => setMobileOpen(false)}
+                      className="block px-3 py-2 rounded-[6px] text-[14px] text-[#334155] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
+                    >
+                      Lịch sử nộp bài
+                    </Link>
+                    <Link
+                      to={ROUTES.CLIENT.ACHIEVEMENTS}
+                      onClick={() => setMobileOpen(false)}
+                      className="block px-3 py-2 rounded-[6px] text-[14px] text-[#334155] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
+                    >
+                      Thành tích
+                    </Link>
+                    <Link
+                      to={ROUTES.CLIENT.PROFILE}
+                      onClick={() => setMobileOpen(false)}
+                      className="block px-3 py-2 rounded-[6px] text-[14px] text-[#334155] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
+                    >
+                      Hồ sơ cá nhân
+                    </Link>
+                  </div>
+                )}
+              </div>
+
+              <div className="p-4 border-t border-[#EDEDED] shrink-0">
+                {user ? (
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="w-full py-2.5 rounded-[6px] text-[14px] font-medium text-[#D45656] bg-[#FEF2F2]"
+                  >
+                    Đăng xuất
+                  </button>
+                ) : (
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        setMobileOpen(false);
+                        navigate(ROUTES.LOGIN);
+                      }}
+                    >
+                      Đăng nhập
+                    </Button>
+                    <Button
+                      onClick={() => {
+                        setMobileOpen(false);
+                        navigate(ROUTES.REGISTER);
+                      }}
+                    >
+                      Đăng ký
+                    </Button>
+                  </div>
+                )}
+              </div>
             </div>
-
-            <div className="p-4 flex-1 overflow-y-auto space-y-5">
-              <form onSubmit={handleSearch} className="relative">
-                <Search className="h-4 w-4 text-[#888888] absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Tìm kiếm khóa học..."
-                  className="w-full h-9 pl-9 pr-3 rounded-[8px] border border-[#E5E5E5] bg-[#FAFAFA] text-[14px]"
-                />
-              </form>
-
-              <nav className="space-y-1">
-                {MAIN_NAV.map((item) => (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    onClick={() => setMobileOpen(false)}
-                    className={({ isActive }) =>
-                      cn(
-                        'block px-3 py-2.5 rounded-[6px] text-[14px] font-medium',
-                        isActive ? 'bg-[#6D28D9] text-white' : 'text-[#334155] hover:bg-[#F5F3FF] dark:text-[#CBD5E1] dark:hover:bg-[#211B3D]'
-                      )
-                    }
-                  >
-                    {item.label}
-                  </NavLink>
-                ))}
-              </nav>
-
-              {user && (
-                <div className="pt-4 border-t border-[#EDEDED] space-y-1">
-                  <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-[#888888] mb-1">
-                    Cá nhân
-                  </p>
-                  <Link
-                    to={ROUTES.CLIENT.DASHBOARD}
-                    onClick={() => setMobileOpen(false)}
-                    className="block px-3 py-2 rounded-[6px] text-[14px] text-[#3A3A3C] hover:bg-[#F7F7F7]"
-                  >
-                    Tổng quan học tập
-                  </Link>
-                  <Link
-                    to={ROUTES.CLIENT.MY_COURSES}
-                    onClick={() => setMobileOpen(false)}
-                    className="block px-3 py-2 rounded-[6px] text-[14px] text-[#3A3A3C] hover:bg-[#F7F7F7]"
-                  >
-                    Khóa học của tôi
-                  </Link>
-                  <Link
-                    to={ROUTES.CLIENT.SUBMISSIONS}
-                    onClick={() => setMobileOpen(false)}
-                    className="block px-3 py-2 rounded-[6px] text-[14px] text-[#3A3A3C] hover:bg-[#F7F7F7]"
-                  >
-                    Lịch sử nộp bài
-                  </Link>
-                  <Link
-                    to={ROUTES.CLIENT.ACHIEVEMENTS}
-                    onClick={() => setMobileOpen(false)}
-                    className="block px-3 py-2 rounded-[6px] text-[14px] text-[#3A3A3C] hover:bg-[#F7F7F7]"
-                  >
-                    Thành tích
-                  </Link>
-                  <Link
-                    to={ROUTES.CLIENT.PROFILE}
-                    onClick={() => setMobileOpen(false)}
-                    className="block px-3 py-2 rounded-[6px] text-[14px] text-[#3A3A3C] hover:bg-[#F7F7F7]"
-                  >
-                    Hồ sơ cá nhân
-                  </Link>
-                </div>
-              )}
-            </div>
-
-            <div className="p-4 border-t border-[#EDEDED]">
-              {user ? (
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="w-full py-2.5 rounded-[6px] text-[14px] font-medium text-[#D45656] bg-[#FEF2F2]"
-                >
-                  Đăng xuất
-                </button>
-              ) : (
-                <div className="grid grid-cols-2 gap-2.5">
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      setMobileOpen(false);
-                      navigate(ROUTES.LOGIN);
-                    }}
-                  >
-                    Đăng nhập
-                  </Button>
-                  <Button
-                    onClick={() => {
-                      setMobileOpen(false);
-                      navigate(ROUTES.REGISTER);
-                    }}
-                  >
-                    Đăng ký
-                  </Button>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </header>
   );
 }

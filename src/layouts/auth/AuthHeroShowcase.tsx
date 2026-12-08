@@ -237,7 +237,7 @@ export function AuthHeroShowcase() {
           <span className="h-[2px] w-5 bg-[#6D28D9] dark:bg-[#A855F7]" />
         </div>
 
-        <h2 className="text-[38px] xl:text-[44px] font-bold tracking-[-0.03em] leading-[1.12] text-[#171329] dark:text-[#F8FAFC]">
+        <h2 className="text-[30px] sm:text-[34px] xl:text-[42px] font-bold tracking-[-0.03em] leading-[1.12] text-[#171329] dark:text-[#F8FAFC]">
           Học lập trình.
           <br />
           <span className="text-[#6D28D9] dark:text-[#A855F7]">Tạo nên tương lai.</span>
@@ -280,7 +280,7 @@ export function AuthHeroShowcase() {
         </div>
 
         {/* Code Screen */}
-        <div className="px-5 py-6 font-mono text-[13px] leading-[1.95] h-[360px] overflow-hidden">
+        <div className="px-3.5 py-5 font-mono text-[11.5px] xl:text-[13px] leading-[1.9] h-[340px] overflow-x-auto overflow-y-hidden">
           {current.lines.slice(0, visibleLines).map((tokens, idx) => (
             <div key={idx} className="flex items-start gap-4 whitespace-pre">
               <span className="w-4 text-right text-[11px] text-[#625B75] select-none shrink-0">

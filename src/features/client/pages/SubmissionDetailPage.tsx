@@ -44,6 +44,7 @@ export function SubmissionDetailPage() {
     <div className="space-y-5">
       <Breadcrumb
         items={[
+          { label: 'Trang chủ', to: ROUTES.CLIENT.HOME },
           { label: 'Lịch sử nộp bài', to: ROUTES.CLIENT.SUBMISSIONS },
           { label: `${detail.problemCode} — Chi tiết` },
         ]}

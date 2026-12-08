@@ -409,6 +409,7 @@ export function ProblemWorkspacePage() {
     <div className="space-y-4">
       <Breadcrumb
         items={[
+          { label: 'Trang chủ', to: ROUTES.CLIENT.HOME },
           { label: 'Bài tập lập trình', to: ROUTES.CLIENT.PROBLEMS },
           { label: `${problem.code} — ${problem.title}` },
         ]}

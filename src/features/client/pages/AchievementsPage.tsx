@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Award, CheckCircle2, Lock } from 'lucide-react';
 import { useAuth } from '@/app/providers/AuthProvider';
+import { ROUTES } from '@/app/routes/route-paths';
 import { analyticsService, type AchievementItem } from '@/services';
 import { PageHeader } from '@/shared/components/data-display/PageHeader';
 import { ProgressBar } from '@/shared/components/data-display/ProgressBar';
 import { StatCard } from '@/shared/components/data-display/StatCard';
 import { ErrorState } from '@/shared/components/feedback/ErrorState';
 import { PageSkeleton } from '@/shared/components/feedback/LoadingState';
+import { Breadcrumb } from '@/shared/components/navigation/Breadcrumb';
 import { Badge } from '@/shared/components/ui/Badge';
 import { Card } from '@/shared/components/ui/Card';
 import { formatDate } from '@/shared/utils/format';
@@ -48,6 +50,13 @@ export function AchievementsPage() {
 
   return (
     <div className="space-y-6">
+      <Breadcrumb
+        items={[
+          { label: 'Trang chủ', to: ROUTES.CLIENT.HOME },
+          { label: 'Thành tích' },
+        ]}
+      />
+
       <PageHeader
         title="Thành tích và huy hiệu"
         description="Tổng hợp huy hiệu đã mở khóa và các cột mốc học tập tiếp theo."

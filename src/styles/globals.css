@@ -93,8 +93,16 @@
 .dark .hover\:bg-\[\#F7F9FC\]:hover,
 .dark .hover\:bg-\[\#F7F7F7\]:hover,
 .dark .hover\:bg-\[\#F1F5F9\]:hover,
+.dark .hover\:bg-\[\#F5F3FF\]:hover,
+.dark .hover\:bg-\[\#EDE9FE\]:hover,
+.dark .dark\:hover\:bg-\[\#2E1F59\]:hover,
 .dark .focus\:bg-white:focus {
-  background-color: #2E1F59 !important;
+  background-color: #352369 !important;
+}
+
+.dark .hover\:bg-\[\#F5F3FF\]\/60:hover,
+.dark .dark\:hover\:bg-\[\#2E1F59\]\/60:hover {
+  background-color: rgba(53, 35, 105, 0.65) !important;
 }
 
 .dark .border-\[\#E5E5E5\],
@@ -112,8 +120,21 @@
 
 .dark .hover\:border-\[\#0A0A0A\]:hover,
 .dark .hover\:border-\[\#C7C7CC\]:hover,
-.dark .hover\:border-\[\#D4D4D4\]:hover {
-  border-color: #9333EA !important;
+.dark .hover\:border-\[\#D4D4D4\]:hover,
+.dark .hover\:border-\[\#6D28D9\]:hover,
+.dark .hover\:border-\[\#C4B5FD\]:hover,
+.dark .dark\:hover\:border-\[\#7C3AED\]:hover {
+  border-color: #A855F7 !important;
+}
+
+.dark .hover\:text-\[\#6D28D9\]:hover,
+.dark .dark\:hover\:text-\[\#E9D5FF\]:hover {
+  color: #E9D5FF !important;
+}
+
+.dark .hover\:shadow-sm:hover,
+.dark .hover\:shadow-md:hover {
+  box-shadow: 0 10px 26px -8px rgba(168, 85, 247, 0.32) !important;
 }
 
 .dark .text-\[\#0A0A0A\],
@@ -168,17 +189,158 @@
   color: #F8FAFC;
 }
 
+@keyframes ai-halo-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.22);
+    opacity: 0.15;
+  }
+}
+
+.ai-halo-ring {
+  animation: ai-halo-breathe 2.4s ease-in-out infinite;
+}
+
+@keyframes footer-wave-flow {
+  from {
+    background-position-x: 0;
+  }
+  to {
+    background-position-x: 32px;
+  }
+}
+
+.footer-wave-link {
+  position: relative;
+  display: inline-block;
+  padding-bottom: 4px;
+  transition: color 0.2s ease;
+}
+
+.footer-wave-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 4' preserveAspectRatio='none'%3E%3Cpath d='M0 2 Q 4 0, 8 2 T 16 2' fill='none' stroke='%236D28D9' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  background-size: 16px 4px;
+  transform: scaleX(0);
+  transform-origin: left;
+  opacity: 0;
+  transition: transform 0.28s ease-out, opacity 0.2s ease-out;
+}
+
+.dark .footer-wave-link::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 4' preserveAspectRatio='none'%3E%3Cpath d='M0 2 Q 4 0, 8 2 T 16 2' fill='none' stroke='%23A855F7' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
+.footer-wave-link:hover::after {
+  transform: scaleX(1);
+  opacity: 1;
+  animation: footer-wave-flow 1s linear infinite;
+}
+
+@keyframes page-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes modal-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes backdrop-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes drawer-slide-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.animate-page-in {
+  animation: page-fade-up 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-modal-in {
+  animation: modal-pop-in 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-backdrop-in {
+  animation: backdrop-fade-in 0.18s ease-out both;
+}
+
+.animate-dropdown-in {
+  animation: page-fade-up 0.16s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-drawer-in {
+  animation: drawer-slide-in 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-page-in,
+  .animate-modal-in,
+  .animate-backdrop-in,
+  .animate-dropdown-in,
+  .animate-drawer-in,
+  .ai-halo-ring {
+    animation: none !important;
+  }
+}
+
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+a[href] {
+  cursor: pointer;
+}
+
 @media print {
   @page {
     size: A4;
-    margin: 10mm;
+    margin: 0;
   }
 
   body {
     background: #FFFFFF !important;
     color: #0F172A !important;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  #cv-print-sheet,
+  #cv-print-sheet * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 
   #cv-print-sheet {

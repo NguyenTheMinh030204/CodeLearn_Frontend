@@ -7,6 +7,7 @@ import { FilterBar } from '@/shared/components/data-display/FilterBar';
 import { SubmissionStatusBadge } from '@/shared/components/data-display/SubmissionStatusBadge';
 import { Table, type ColumnDef } from '@/shared/components/data-display/Table';
 import { ErrorState } from '@/shared/components/feedback/ErrorState';
+import { Breadcrumb } from '@/shared/components/navigation/Breadcrumb';
 import { Pagination } from '@/shared/components/navigation/Pagination';
 import { Button } from '@/shared/components/ui/Button';
 import { Select } from '@/shared/components/ui/Select';
@@ -125,6 +126,13 @@ export function SubmissionHistoryPage() {
 
   return (
     <div className="space-y-6">
+      <Breadcrumb
+        items={[
+          { label: 'Trang chủ', to: ROUTES.CLIENT.HOME },
+          { label: 'Lịch sử nộp bài' },
+        ]}
+      />
+
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-[#EDEDED]">
         <div className="space-y-1.5">
           <span className="text-[12px] font-mono font-medium uppercase tracking-wider text-[#008C6B]">

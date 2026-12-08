@@ -1,21 +1,30 @@
-import { useState, type FormEvent } from 'react';
-import { KeyRound, RefreshCw } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { CheckCircle2, RefreshCw } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { useAuth } from '@/app/providers/AuthProvider';
 import { ROUTES } from '@/app/routes/route-paths';
 import { AuthLayout } from '@/layouts/auth/AuthLayout';
 import { authService } from '@/services';
+import { HttpError } from '@/shared/api/http-client';
 import { useToast } from '@/shared/components/feedback/Toast';
 import { Badge } from '@/shared/components/ui/Badge';
 import { Button } from '@/shared/components/ui/Button';
 import { FormField } from '@/shared/components/ui/FormField';
 import { Input } from '@/shared/components/ui/Input';
+import { OtpInput } from '@/shared/components/ui/OtpInput';
 import { PasswordInput } from '@/shared/components/ui/PasswordInput';
+import { PasswordRulesChecklist } from '@/shared/components/ui/PasswordRulesChecklist';
+import {
+  validateConfirmPassword,
+  validateEmail,
+  validateFullName,
+  validateOtp,
+  validatePassword,
+} from '@/shared/utils/validation';
 
 export function RegisterPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { refreshUser } = useAuth();
+  const navState = (location.state as { redirectTo?: string } | null) ?? null;
   const { showToast } = useToast();
 
   const [step, setStep] = useState<'form' | 'otp'>('form');
@@ -25,21 +34,59 @@ export function RegisterPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
 
   const [pendingEmail, setPendingEmail] = useState('');
-  const [demoOtp, setDemoOtp] = useState('123456');
+  const [demoOtp, setDemoOtp] = useState('');
   const [otp, setOtp] = useState('');
+  const [otpExpiresIn, setOtpExpiresIn] = useState(120);
+  const [resendCooldown, setResendCooldown] = useState(0);
 
   const [submitting, setSubmitting] = useState(false);
+  const [resending, setResending] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    if (step !== 'otp') return;
+    if (resendCooldown <= 0 && otpExpiresIn <= 0) return;
+    const timer = window.setInterval(() => {
+      setResendCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
+      setOtpExpiresIn((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [step, resendCooldown, otpExpiresIn]);
+
+  const markTouched = (field: string) => {
+    setTouched((prev) => (prev[field] ? prev : { ...prev, [field]: true }));
+  };
+
+  const liveFullNameError =
+    touched.fullName || fieldErrors.fullName ? validateFullName(fullName) : undefined;
+  const liveFullNameValid = fullName.trim().length > 0 && !validateFullName(fullName);
+
+  const liveEmailError = touched.email || fieldErrors.email ? validateEmail(email) : undefined;
+  const liveEmailValid = email.trim().length > 0 && !validateEmail(email);
+
+  const livePasswordError =
+    touched.password || fieldErrors.password ? validatePassword(password) : undefined;
+
+  const liveConfirmError =
+    touched.confirmPassword || confirmPassword.length > 0 || fieldErrors.confirmPassword
+      ? validateConfirmPassword(password, confirmPassword)
+      : undefined;
+  const liveConfirmValid =
+    confirmPassword.length > 0 && !validateConfirmPassword(password, confirmPassword);
 
   const validate = () => {
+    setTouched({ fullName: true, email: true, password: true, confirmPassword: true });
     const errors: Record<string, string> = {};
-    if (!fullName.trim()) errors.fullName = 'Vui lòng nhập họ và tên.';
-    if (!email.trim()) errors.email = 'Vui lòng nhập địa chỉ email.';
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) errors.email = 'Email không đúng định dạng.';
-    if (!password) errors.password = 'Vui lòng nhập mật khẩu.';
-    else if (password.length < 6) errors.password = 'Mật khẩu phải có ít nhất 6 ký tự.';
-    if (confirmPassword !== password) errors.confirmPassword = 'Mật khẩu xác nhận không khớp.';
+    const nameErr = validateFullName(fullName);
+    const emailErr = validateEmail(email);
+    const passErr = validatePassword(password);
+    const confirmErr = validateConfirmPassword(password, confirmPassword);
+    if (nameErr) errors.fullName = nameErr;
+    if (emailErr) errors.email = emailErr;
+    if (passErr) errors.password = passErr;
+    if (confirmErr) errors.confirmPassword = confirmErr;
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
   };
@@ -54,9 +101,19 @@ export function RegisterPage() {
       const res = await authService.register({ fullName, email, password });
       setPendingEmail(res.pendingEmail);
       setDemoOtp(res.demoOtp);
+      setOtpExpiresIn(120);
+      setResendCooldown(60);
       setStep('otp');
       showToast(`Đã gửi mã OTP xác thực đến ${res.pendingEmail}.`, 'info');
     } catch (err) {
+      if (err instanceof HttpError && err.errorCode === 'REGISTRATION_PENDING') {
+        const normalized = email.trim().toLowerCase();
+        setPendingEmail(normalized);
+        setDemoOtp('');
+        setStep('otp');
+        showToast('Email này đang chờ xác thực OTP. Bạn có thể nhập mã hoặc bấm Gửi lại mã.', 'info');
+        return;
+      }
       setErrorMsg(err instanceof Error ? err.message : 'Đăng ký thất bại.');
     } finally {
       setSubmitting(false);
@@ -66,17 +123,24 @@ export function RegisterPage() {
   const handleOtpSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
-    if (!otp.trim()) {
-      setErrorMsg('Vui lòng nhập mã OTP xác thực.');
+    const otpErr = validateOtp(otp);
+    if (otpErr) {
+      setFieldErrors({ otp: otpErr });
       return;
     }
+    setFieldErrors({});
 
     setSubmitting(true);
     try {
-      const user = await authService.verifyEmail(pendingEmail, otp);
-      refreshUser(user);
-      showToast('Xác thực email & đăng ký thành công!', 'success');
-      navigate(ROUTES.CLIENT.HOME, { replace: true });
+      await authService.verifyEmail(pendingEmail, otp);
+      showToast('Xác thực email & đăng ký thành công! Vui lòng đăng nhập.', 'success');
+      navigate(ROUTES.LOGIN, {
+        replace: true,
+        state: {
+          message: 'Đăng ký tài khoản thành công. Vui lòng đăng nhập để tiếp tục.',
+          ...(navState?.redirectTo ? { redirectTo: navState.redirectTo } : {}),
+        },
+      });
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Mã OTP không chính xác.');
     } finally {
@@ -84,8 +148,24 @@ export function RegisterPage() {
     }
   };
 
-  const handleResendOtp = () => {
-    showToast(`Đã gửi lại mã OTP (Demo: ${demoOtp}).`, 'info');
+  const handleResendOtp = async () => {
+    if (resendCooldown > 0 || resending) return;
+    setErrorMsg('');
+    setResending(true);
+    try {
+      const res = await authService.resendOtp(pendingEmail);
+      if (res.demoOtp) {
+        setDemoOtp(res.demoOtp);
+      }
+      setOtp('');
+      setOtpExpiresIn(120);
+      setResendCooldown(60);
+      showToast('Đã gửi lại mã OTP mới tới email của bạn.', 'info');
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Không thể gửi lại mã OTP.');
+    } finally {
+      setResending(false);
+    }
   };
 
   return (
@@ -98,7 +178,13 @@ export function RegisterPage() {
       }
     >
       {step === 'form' ? (
-        <form onSubmit={handleRegisterSubmit} className="space-y-4" noValidate>
+        <form
+          key="register-form"
+          onSubmit={handleRegisterSubmit}
+          className="space-y-4 animate-page-in"
+          autoComplete="off"
+          noValidate
+        >
           {errorMsg && (
             <div
               role="alert"
@@ -108,49 +194,86 @@ export function RegisterPage() {
             </div>
           )}
 
-          <FormField label="Họ và tên" htmlFor="reg-name" required error={fieldErrors.fullName}>
+          <FormField
+            label="Họ và tên"
+            htmlFor="reg-name"
+            required
+            error={liveFullNameError}
+            success={liveFullNameValid ? 'Họ và tên hợp lệ' : undefined}
+            hint="Từ 2–100 ký tự, chỉ gồm chữ cái và khoảng trắng."
+          >
             <Input
               id="reg-name"
+              name="fullName"
+              autoComplete="off"
               placeholder="Nguyễn Văn A"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              error={Boolean(fieldErrors.fullName)}
+              onBlur={() => markTouched('fullName')}
+              error={Boolean(liveFullNameError)}
+              rightAddon={
+                liveFullNameValid ? (
+                  <CheckCircle2 className="h-4 w-4 text-[#16A34A] dark:text-[#4ADE80]" />
+                ) : undefined
+              }
             />
           </FormField>
 
-          <FormField label="Email" htmlFor="reg-email" required error={fieldErrors.email}>
+          <FormField
+            label="Email"
+            htmlFor="reg-email"
+            required
+            error={liveEmailError}
+            success={liveEmailValid ? 'Email hợp lệ' : undefined}
+          >
             <Input
               id="reg-email"
+              name="registerEmail"
               type="email"
+              autoComplete="off"
               placeholder="ten.ban@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              error={Boolean(fieldErrors.email)}
+              onBlur={() => markTouched('email')}
+              error={Boolean(liveEmailError)}
+              rightAddon={
+                liveEmailValid ? (
+                  <CheckCircle2 className="h-4 w-4 text-[#16A34A] dark:text-[#4ADE80]" />
+                ) : undefined
+              }
             />
           </FormField>
 
-          <FormField label="Mật khẩu" htmlFor="reg-pass" required error={fieldErrors.password}>
+          <FormField label="Mật khẩu" htmlFor="reg-pass" required error={livePasswordError}>
             <PasswordInput
               id="reg-pass"
-              placeholder="Tối thiểu 6 ký tự"
+              name="newPassword"
+              autoComplete="new-password"
+              placeholder="Tối thiểu 8 ký tự (chữ hoa, chữ thường, số)"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              error={Boolean(fieldErrors.password)}
+              onBlur={() => markTouched('password')}
+              error={Boolean(livePasswordError)}
             />
+            <PasswordRulesChecklist password={password} />
           </FormField>
 
           <FormField
             label="Xác nhận mật khẩu"
             htmlFor="reg-confirm"
             required
-            error={fieldErrors.confirmPassword}
+            error={liveConfirmError}
+            success={liveConfirmValid ? 'Mật khẩu xác nhận khớp' : undefined}
           >
             <PasswordInput
               id="reg-confirm"
+              name="confirmPassword"
+              autoComplete="new-password"
               placeholder="Nhập lại mật khẩu"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              error={Boolean(fieldErrors.confirmPassword)}
+              onBlur={() => markTouched('confirmPassword')}
+              error={Boolean(liveConfirmError)}
             />
           </FormField>
 
@@ -171,7 +294,7 @@ export function RegisterPage() {
           </p>
         </form>
       ) : (
-        <form onSubmit={handleOtpSubmit} className="space-y-4">
+        <form key="register-otp" onSubmit={handleOtpSubmit} className="space-y-4 animate-page-in" noValidate>
           {errorMsg && (
             <div
               role="alert"
@@ -181,20 +304,31 @@ export function RegisterPage() {
             </div>
           )}
 
-          <div className="p-3.5 rounded-[8px] border border-[#DDD6FE] bg-[#F5F3FF] dark:bg-[#2E1065]/50 dark:border-[#5B21B6] flex items-center justify-between gap-2 text-[13px]">
-            <span className="text-[#4C1D95] dark:text-[#D8B4FE]">
-              Mã OTP demo cục bộ: <strong className="font-mono text-[14px]">{demoOtp}</strong>
-            </span>
-            <Badge tone="info">Demo OTP</Badge>
-          </div>
+          {demoOtp && (
+            <div className="p-3.5 rounded-[8px] border border-[#DDD6FE] bg-[#F5F3FF] dark:bg-[#2E1065]/50 dark:border-[#5B21B6] flex items-center justify-between gap-2 text-[13px]">
+              <span className="text-[#4C1D95] dark:text-[#D8B4FE]">
+                Mã OTP demo cục bộ: <strong className="font-mono text-[14px]">{demoOtp}</strong>
+              </span>
+              <Badge tone="info">Demo OTP</Badge>
+            </div>
+          )}
 
-          <FormField label="Mã xác thực OTP" htmlFor="reg-otp" required>
-            <Input
+          <FormField
+            label="Mã xác thực OTP"
+            htmlFor="reg-otp"
+            required
+            error={fieldErrors.otp}
+            hint={
+              otpExpiresIn > 0
+                ? `Mã OTP có hiệu lực trong ${String(Math.floor(otpExpiresIn / 60)).padStart(2, '0')}:${String(otpExpiresIn % 60).padStart(2, '0')}`
+                : 'Mã OTP đã hết hạn. Vui lòng bấm gửi lại mã mới.'
+            }
+          >
+            <OtpInput
               id="reg-otp"
               value={otp}
-              onChange={(e) => setOtp(e.target.value)}
-              placeholder="Nhập 6 chữ số (VD: 123456)"
-              leftAddon={<KeyRound className="h-4 w-4" />}
+              onChange={setOtp}
+              error={Boolean(fieldErrors.otp)}
             />
           </FormField>
 
@@ -213,10 +347,13 @@ export function RegisterPage() {
             <button
               type="button"
               onClick={handleResendOtp}
-              className="inline-flex items-center gap-1 text-[#6D28D9] dark:text-[#A855F7] hover:underline"
+              disabled={resendCooldown > 0 || resending}
+              className="inline-flex items-center gap-1 text-[#6D28D9] dark:text-[#A855F7] hover:underline disabled:opacity-50 disabled:no-underline"
             >
               <RefreshCw className="h-3.5 w-3.5" />
-              <span>Gửi lại mã OTP</span>
+              <span>
+                {resendCooldown > 0 ? `Gửi lại sau ${resendCooldown}s` : 'Gửi lại mã OTP'}
+              </span>
             </button>
           </div>
         </form>
@@ -226,7 +363,7 @@ export function RegisterPage() {
         Đã có tài khoản?{' '}
         <Link
           to={ROUTES.LOGIN}
-          state={location.state}
+          state={navState?.redirectTo ? { redirectTo: navState.redirectTo } : undefined}
           className="font-medium text-[#6D28D9] dark:text-[#A855F7] hover:underline"
         >
           Đăng nhập

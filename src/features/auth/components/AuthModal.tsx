@@ -1,10 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Info, KeyRound, RefreshCw } from 'lucide-react';
+import { CheckCircle2, Info, KeyRound, RefreshCw } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { ROUTES } from '@/app/routes/route-paths';
 import { env } from '@/config/env';
 import { authService } from '@/services';
+import { HttpError } from '@/shared/api/http-client';
 import { useToast } from '@/shared/components/feedback/Toast';
 import { Badge } from '@/shared/components/ui/Badge';
 import { BrandLogo } from '@/shared/components/ui/BrandLogo';
@@ -12,8 +13,18 @@ import { Button } from '@/shared/components/ui/Button';
 import { FormField } from '@/shared/components/ui/FormField';
 import { Input } from '@/shared/components/ui/Input';
 import { Modal } from '@/shared/components/ui/Modal';
+import { OtpInput } from '@/shared/components/ui/OtpInput';
 import { PasswordInput } from '@/shared/components/ui/PasswordInput';
+import { PasswordRulesChecklist } from '@/shared/components/ui/PasswordRulesChecklist';
 import { cn } from '@/shared/utils/cn';
+import {
+  validateConfirmPassword,
+  validateEmail,
+  validateFullName,
+  validateLoginPassword,
+  validateOtp,
+  validatePassword,
+} from '@/shared/utils/validation';
 
 export function AuthModal() {
   const {
@@ -24,7 +35,6 @@ export function AuthModal() {
     closeAuthModal,
     login,
     loginDemo,
-    refreshUser,
   } = useAuth();
   const navigate = useNavigate();
   const { showToast } = useToast();
@@ -45,9 +55,11 @@ export function AuthModal() {
   const [regPassword, setRegPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [regErrors, setRegErrors] = useState<Record<string, string>>({});
+  const [regTouched, setRegTouched] = useState<Record<string, boolean>>({});
   const [pendingEmail, setPendingEmail] = useState('');
   const [demoOtp, setDemoOtp] = useState('123456');
   const [otp, setOtp] = useState('');
+  const [regOtpError, setRegOtpError] = useState<string | undefined>();
 
   // Forgot / Reset password state
   const [forgotStep, setForgotStep] = useState<'email' | 'reset'>('email');
@@ -55,11 +67,16 @@ export function AuthModal() {
   const [forgotDemoOtp, setForgotDemoOtp] = useState('654321');
   const [forgotOtp, setForgotOtp] = useState('');
   const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+  const [forgotErrors, setForgotErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
     setErrorMsg('');
     setLoginErrors({});
     setRegErrors({});
+    setRegTouched({});
+    setRegOtpError(undefined);
+    setForgotErrors({});
     if (authModalMode === 'register') {
       setRegStep('form');
     }
@@ -67,6 +84,7 @@ export function AuthModal() {
       setForgotStep('email');
       setForgotOtp('');
       setNewPassword('');
+      setConfirmNewPassword('');
     }
   }, [authModalMode]);
 
@@ -76,15 +94,33 @@ export function AuthModal() {
   const isRegister = authModalMode === 'register';
   const isForgot = authModalMode === 'forgot';
 
+  const markRegTouched = (field: string) => {
+    setRegTouched((prev) => (prev[field] ? prev : { ...prev, [field]: true }));
+  };
+
+  const liveRegNameError =
+    regTouched.fullName || regErrors.fullName ? validateFullName(fullName) : undefined;
+  const liveRegNameValid = fullName.trim().length > 0 && !validateFullName(fullName);
+  const liveRegEmailError =
+    regTouched.email || regErrors.email ? validateEmail(regEmail) : undefined;
+  const liveRegEmailValid = regEmail.trim().length > 0 && !validateEmail(regEmail);
+  const liveRegPassError =
+    regTouched.password || regErrors.password ? validatePassword(regPassword) : undefined;
+  const liveRegConfirmError =
+    regTouched.confirmPassword || confirmPassword.length > 0 || regErrors.confirmPassword
+      ? validateConfirmPassword(regPassword, confirmPassword)
+      : undefined;
+  const liveRegConfirmValid =
+    confirmPassword.length > 0 && !validateConfirmPassword(regPassword, confirmPassword);
+
   const handleLoginSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
     const errors: { email?: string; password?: string } = {};
-    if (!loginEmail.trim()) errors.email = 'Vui lòng nhập địa chỉ email.';
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(loginEmail.trim()))
-      errors.email = 'Định dạng email không hợp lệ.';
-    if (!loginPassword) errors.password = 'Vui lòng nhập mật khẩu.';
-    else if (loginPassword.length < 6) errors.password = 'Mật khẩu cần tối thiểu 6 ký tự.';
+    const emailErr = validateEmail(loginEmail);
+    const passErr = validateLoginPassword(loginPassword);
+    if (emailErr) errors.email = emailErr;
+    if (passErr) errors.password = passErr;
     setLoginErrors(errors);
     if (Object.keys(errors).length > 0) return;
 
@@ -128,13 +164,14 @@ export function AuthModal() {
     e.preventDefault();
     setErrorMsg('');
     const errors: Record<string, string> = {};
-    if (!fullName.trim()) errors.fullName = 'Vui lòng nhập họ và tên.';
-    if (!regEmail.trim()) errors.email = 'Vui lòng nhập địa chỉ email.';
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(regEmail.trim()))
-      errors.email = 'Email không đúng định dạng.';
-    if (!regPassword) errors.password = 'Vui lòng nhập mật khẩu.';
-    else if (regPassword.length < 6) errors.password = 'Mật khẩu phải có ít nhất 6 ký tự.';
-    if (confirmPassword !== regPassword) errors.confirmPassword = 'Mật khẩu xác nhận không khớp.';
+    const nameErr = validateFullName(fullName);
+    const emailErr = validateEmail(regEmail);
+    const passErr = validatePassword(regPassword);
+    const confirmErr = validateConfirmPassword(regPassword, confirmPassword);
+    if (nameErr) errors.fullName = nameErr;
+    if (emailErr) errors.email = emailErr;
+    if (passErr) errors.password = passErr;
+    if (confirmErr) errors.confirmPassword = confirmErr;
     setRegErrors(errors);
     if (Object.keys(errors).length > 0) return;
 
@@ -150,6 +187,13 @@ export function AuthModal() {
       setRegStep('otp');
       showToast(`Đã gửi mã OTP xác thực đến ${res.pendingEmail}.`, 'info');
     } catch (err) {
+      if (err instanceof HttpError && err.errorCode === 'REGISTRATION_PENDING') {
+        setPendingEmail(regEmail.trim().toLowerCase());
+        setDemoOtp('');
+        setRegStep('otp');
+        showToast('Email này đang chờ xác thực OTP. Bạn có thể nhập mã hoặc bấm Gửi lại mã.', 'info');
+        return;
+      }
       setErrorMsg(err instanceof Error ? err.message : 'Đăng ký thất bại.');
     } finally {
       setSubmitting(false);
@@ -159,21 +203,21 @@ export function AuthModal() {
   const handleOtpSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
-    if (!otp.trim()) {
-      setErrorMsg('Vui lòng nhập mã OTP xác thực.');
-      return;
-    }
+    const otpErr = validateOtp(otp);
+    setRegOtpError(otpErr);
+    if (otpErr) return;
 
     setSubmitting(true);
     try {
-      const verifiedUser = await authService.verifyEmail(pendingEmail, otp);
-      const nextTarget = authModalRedirectTo;
-      refreshUser(verifiedUser);
-      showToast('Xác thực email & đăng ký thành công!', 'success');
-      closeAuthModal();
-      if (nextTarget) {
-        navigate(nextTarget, { replace: true });
-      }
+      await authService.verifyEmail(pendingEmail, otp);
+      showToast('Xác thực email & đăng ký thành công! Vui lòng đăng nhập.', 'success');
+      setLoginEmail(pendingEmail);
+      setLoginPassword('');
+      setRegPassword('');
+      setConfirmPassword('');
+      setOtp('');
+      setRegStep('form');
+      openAuthModal('login');
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Mã OTP không chính xác.');
     } finally {
@@ -184,16 +228,23 @@ export function AuthModal() {
   const handleForgotEmailSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
-    if (!forgotEmail.trim()) {
-      setErrorMsg('Vui lòng nhập email tài khoản.');
+    const emailErr = validateEmail(forgotEmail);
+    if (emailErr) {
+      setForgotErrors({ email: emailErr });
       return;
     }
+    setForgotErrors({});
     setSubmitting(true);
     try {
       const res = await authService.requestPasswordReset(forgotEmail.trim());
       setForgotDemoOtp(res.demoOtp);
       setForgotStep('reset');
-      showToast(`Mã xác nhận đã gửi: ${res.demoOtp}`, 'info');
+      showToast(
+        res.demoOtp
+          ? `Mã xác nhận đã gửi: ${res.demoOtp}`
+          : 'Nếu email tồn tại, mã OTP đặt lại mật khẩu đã được gửi.',
+        'info'
+      );
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Không thể gửi yêu cầu.');
     } finally {
@@ -204,14 +255,15 @@ export function AuthModal() {
   const handleResetPasswordSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
-    if (!forgotOtp.trim()) {
-      setErrorMsg('Vui lòng nhập mã xác nhận.');
-      return;
-    }
-    if (!newPassword || newPassword.length < 6) {
-      setErrorMsg('Mật khẩu mới phải có ít nhất 6 ký tự.');
-      return;
-    }
+    const errors: Record<string, string> = {};
+    const otpErr = validateOtp(forgotOtp);
+    const passErr = validatePassword(newPassword, 'Mật khẩu mới');
+    const confirmErr = validateConfirmPassword(newPassword, confirmNewPassword);
+    if (otpErr) errors.otp = otpErr;
+    if (passErr) errors.newPassword = passErr;
+    if (confirmErr) errors.confirmPassword = confirmErr;
+    setForgotErrors(errors);
+    if (Object.keys(errors).length > 0) return;
     setSubmitting(true);
     try {
       await authService.resetPassword(forgotEmail.trim(), forgotOtp.trim(), newPassword);
@@ -382,13 +434,14 @@ export function AuthModal() {
           </form>
         ) : isForgot ? (
           forgotStep === 'email' ? (
-            <form onSubmit={handleForgotEmailSubmit} className="space-y-4">
-              <FormField label="Email" htmlFor="modal-forgot-email" required>
+            <form onSubmit={handleForgotEmailSubmit} className="space-y-4" noValidate>
+              <FormField label="Email" htmlFor="modal-forgot-email" required error={forgotErrors.email}>
                 <Input
                   id="modal-forgot-email"
                   type="email"
                   value={forgotEmail}
                   onChange={(e) => setForgotEmail(e.target.value)}
+                  error={Boolean(forgotErrors.email)}
                   placeholder="minh.nguyen@example.com"
                 />
               </FormField>
@@ -406,7 +459,7 @@ export function AuthModal() {
               </div>
             </form>
           ) : (
-            <form onSubmit={handleResetPasswordSubmit} className="space-y-4">
+            <form onSubmit={handleResetPasswordSubmit} className="space-y-4" noValidate>
               <div className="p-3.5 rounded-[8px] border border-[#DDD6FE] bg-[#F5F3FF] dark:bg-[#2E1F59]/70 dark:border-[#5B21B6] flex items-center justify-between">
                 <div className="flex items-center gap-2 text-[12.5px] text-[#1E3A8A] dark:text-[#93C5FD]">
                   <KeyRound className="h-4 w-4 text-[#6D28D9] dark:text-[#A855F7] shrink-0" />
@@ -417,22 +470,48 @@ export function AuthModal() {
                 </Badge>
               </div>
 
-              <FormField label="Mã xác nhận" htmlFor="modal-reset-otp" required>
-                <Input
+              <FormField label="Mã xác nhận" htmlFor="modal-reset-otp" required error={forgotErrors.otp}>
+                <OtpInput
                   id="modal-reset-otp"
                   value={forgotOtp}
-                  onChange={(e) => setForgotOtp(e.target.value)}
-                  placeholder="654321"
-                  className="font-mono tracking-widest text-center text-[15px]"
+                  onChange={setForgotOtp}
+                  error={Boolean(forgotErrors.otp)}
                 />
               </FormField>
 
-              <FormField label="Mật khẩu mới" htmlFor="modal-reset-pass" required>
+              <FormField label="Mật khẩu mới" htmlFor="modal-reset-pass" required error={forgotErrors.newPassword}>
                 <PasswordInput
                   id="modal-reset-pass"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Tối thiểu 6 ký tự"
+                  error={Boolean(forgotErrors.newPassword)}
+                  placeholder="Tối thiểu 8 ký tự (chữ hoa, chữ thường, số)"
+                />
+                <PasswordRulesChecklist password={newPassword} />
+              </FormField>
+
+              <FormField
+                label="Xác nhận mật khẩu mới"
+                htmlFor="modal-reset-confirm"
+                required
+                error={
+                  confirmNewPassword.length > 0 || forgotErrors.confirmPassword
+                    ? validateConfirmPassword(newPassword, confirmNewPassword)
+                    : undefined
+                }
+                success={
+                  confirmNewPassword.length > 0 &&
+                  !validateConfirmPassword(newPassword, confirmNewPassword)
+                    ? 'Mật khẩu xác nhận khớp'
+                    : undefined
+                }
+              >
+                <PasswordInput
+                  id="modal-reset-confirm"
+                  value={confirmNewPassword}
+                  onChange={(e) => setConfirmNewPassword(e.target.value)}
+                  error={Boolean(forgotErrors.confirmPassword)}
+                  placeholder="Nhập lại mật khẩu mới"
                 />
               </FormField>
 
@@ -459,25 +538,54 @@ export function AuthModal() {
             </form>
           )
         ) : regStep === 'form' ? (
-          <form onSubmit={handleRegisterSubmit} className="space-y-3.5" noValidate>
-            <FormField label="Họ và tên" htmlFor="modal-reg-name" required error={regErrors.fullName}>
+          <form onSubmit={handleRegisterSubmit} className="space-y-3.5" autoComplete="off" noValidate>
+            <FormField
+              label="Họ và tên"
+              htmlFor="modal-reg-name"
+              required
+              error={liveRegNameError}
+              success={liveRegNameValid ? 'Họ và tên hợp lệ' : undefined}
+              hint="Từ 2–100 ký tự, chỉ gồm chữ cái và khoảng trắng."
+            >
               <Input
                 id="modal-reg-name"
+                name="fullName"
+                autoComplete="off"
                 placeholder="Nguyễn Văn A"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                error={Boolean(regErrors.fullName)}
+                onBlur={() => markRegTouched('fullName')}
+                error={Boolean(liveRegNameError)}
+                rightAddon={
+                  liveRegNameValid ? (
+                    <CheckCircle2 className="h-4 w-4 text-[#16A34A] dark:text-[#4ADE80]" />
+                  ) : undefined
+                }
               />
             </FormField>
 
-            <FormField label="Email" htmlFor="modal-reg-email" required error={regErrors.email}>
+            <FormField
+              label="Email"
+              htmlFor="modal-reg-email"
+              required
+              error={liveRegEmailError}
+              success={liveRegEmailValid ? 'Email hợp lệ' : undefined}
+            >
               <Input
                 id="modal-reg-email"
+                name="registerEmail"
                 type="email"
+                autoComplete="off"
                 placeholder="ten.ban@example.com"
                 value={regEmail}
                 onChange={(e) => setRegEmail(e.target.value)}
-                error={Boolean(regErrors.email)}
+                onBlur={() => markRegTouched('email')}
+                error={Boolean(liveRegEmailError)}
+                rightAddon={
+                  liveRegEmailValid ? (
+                    <CheckCircle2 className="h-4 w-4 text-[#16A34A] dark:text-[#4ADE80]" />
+                  ) : undefined
+                }
               />
             </FormField>
 
@@ -485,29 +593,37 @@ export function AuthModal() {
               label="Mật khẩu"
               htmlFor="modal-reg-pass"
               required
-              error={regErrors.password}
+              error={liveRegPassError}
             >
               <PasswordInput
                 id="modal-reg-pass"
-                placeholder="Tối thiểu 6 ký tự"
+                name="newPassword"
+                autoComplete="new-password"
+                placeholder="Tối thiểu 8 ký tự (chữ hoa, chữ thường, số)"
                 value={regPassword}
                 onChange={(e) => setRegPassword(e.target.value)}
-                error={Boolean(regErrors.password)}
+                onBlur={() => markRegTouched('password')}
+                error={Boolean(liveRegPassError)}
               />
+              <PasswordRulesChecklist password={regPassword} />
             </FormField>
 
             <FormField
               label="Xác nhận mật khẩu"
               htmlFor="modal-reg-confirm"
               required
-              error={regErrors.confirmPassword}
+              error={liveRegConfirmError}
+              success={liveRegConfirmValid ? 'Mật khẩu xác nhận khớp' : undefined}
             >
               <PasswordInput
                 id="modal-reg-confirm"
+                name="confirmPassword"
+                autoComplete="new-password"
                 placeholder="Nhập lại mật khẩu"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                error={Boolean(regErrors.confirmPassword)}
+                onBlur={() => markRegTouched('confirmPassword')}
+                error={Boolean(liveRegConfirmError)}
               />
             </FormField>
 
@@ -527,14 +643,12 @@ export function AuthModal() {
               </Badge>
             </div>
 
-            <FormField label="Mã OTP (6 chữ số)" htmlFor="modal-reg-otp" required>
-              <Input
+            <FormField label="Mã OTP (6 chữ số)" htmlFor="modal-reg-otp" required error={regOtpError}>
+              <OtpInput
                 id="modal-reg-otp"
                 value={otp}
-                onChange={(e) => setOtp(e.target.value)}
-                placeholder="123456"
-                maxLength={6}
-                className="font-mono tracking-widest text-center text-[16px]"
+                onChange={setOtp}
+                error={Boolean(regOtpError)}
               />
             </FormField>
 

@@ -232,7 +232,7 @@ export function ClientHomePage() {
               <Link
                 key={course.id}
                 to={ROUTES.CLIENT.COURSE_DETAIL(course.id)}
-                className="group rounded-[12px] border border-[#E5E1EF] bg-white overflow-hidden hover:border-[#6D28D9] hover:shadow-sm transition-all flex flex-col justify-between"
+                className="group rounded-[12px] border border-[#E5E1EF] bg-white overflow-hidden hover:border-[#6D28D9] hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between"
               >
                 <div>
                   <CourseIllustration
@@ -299,7 +299,7 @@ export function ClientHomePage() {
               <Link
                 key={cat.id}
                 to={`${ROUTES.CLIENT.COURSES}?category=${cat.id}`}
-                className="p-4 rounded-[10px] border border-[#E5E1EF] bg-[#F8FAFC] hover:bg-white hover:border-[#6D28D9] transition-all flex flex-col justify-between gap-2.5"
+                className="p-4 rounded-[10px] border border-[#E5E1EF] bg-[#F8FAFC] hover:bg-white hover:border-[#6D28D9] hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between gap-2.5"
               >
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Lock, Unlock } from 'lucide-react';
+import { Lock, Unlock, UserCheck, Users } from 'lucide-react';
 import { adminService } from '@/services';
 import { FilterBar } from '@/shared/components/data-display/FilterBar';
 import { PageHeader } from '@/shared/components/data-display/PageHeader';
@@ -9,10 +9,11 @@ import { useToast } from '@/shared/components/feedback/Toast';
 import { Pagination } from '@/shared/components/navigation/Pagination';
 import { Badge } from '@/shared/components/ui/Badge';
 import { Button } from '@/shared/components/ui/Button';
-import { ConfirmDialog } from '@/shared/components/ui/ConfirmDialog';
+import { Card } from '@/shared/components/ui/Card';
 import { Modal } from '@/shared/components/ui/Modal';
 import { SearchInput } from '@/shared/components/ui/SearchInput';
 import { Select } from '@/shared/components/ui/Select';
+import { Textarea } from '@/shared/components/ui/Textarea';
 import type { User, UserRole } from '@/shared/types/user.types';
 import { formatDate } from '@/shared/utils/format';
 
@@ -31,6 +32,7 @@ export function AdminUsersPage() {
 
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [lockTarget, setLockTarget] = useState<User | null>(null);
+  const [lockReason, setLockReason] = useState('');
   const [processing, setProcessing] = useState(false);
 
   const loadUsers = async () => {
@@ -50,6 +52,10 @@ export function AdminUsersPage() {
     void loadUsers();
   }, []);
 
+  const totalUsers = users.length;
+  const activeUsers = users.filter((u) => !u.isLocked).length;
+  const lockedUsers = users.filter((u) => u.isLocked).length;
+
   const filtered = users.filter((u) => {
     const q = search.trim().toLowerCase();
     const matchSearch =
@@ -63,17 +69,33 @@ export function AdminUsersPage() {
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
+  const openLockModal = (target: User) => {
+    setLockReason('');
+    setLockTarget(target);
+  };
+
+  const closeLockModal = () => {
+    if (processing) return;
+    setLockTarget(null);
+    setLockReason('');
+  };
+
   const handleConfirmToggleLock = async () => {
     if (!lockTarget) return;
     setProcessing(true);
     try {
       const nextLock = !lockTarget.isLocked;
-      await adminService.toggleUserLock(lockTarget.id, nextLock);
+      await adminService.toggleUserLock(
+        lockTarget.id,
+        nextLock,
+        nextLock ? lockReason.trim() || undefined : undefined
+      );
       showToast(
         nextLock ? `Đã khóa tài khoản ${lockTarget.email}.` : `Đã mở khóa tài khoản ${lockTarget.email}.`,
         'success'
       );
       setLockTarget(null);
+      setLockReason('');
       await loadUsers();
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Thao tác thất bại.', 'error');
@@ -129,7 +151,7 @@ export function AdminUsersPage() {
               variant={row.isLocked ? 'secondary' : 'danger'}
               size="sm"
               leftIcon={row.isLocked ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
-              onClick={() => setLockTarget(row)}
+              onClick={() => openLockModal(row)}
             >
               {row.isLocked ? 'Mở khóa' : 'Khóa'}
             </Button>
@@ -145,6 +167,68 @@ export function AdminUsersPage() {
         title="Quản lý người dùng"
         description="Xem danh sách tài khoản, lọc theo vai trò/trạng thái và khóa hoặc mở khóa tài khoản Client."
       />
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <Card
+          padding="md"
+          hoverable
+          onClick={() => {
+            setStatusFilter('');
+            setPage(1);
+          }}
+          className={`cursor-pointer flex items-center justify-between gap-3 ${
+            statusFilter === '' ? 'ring-2 ring-[#6D28D9]/30 border-[#6D28D9]' : ''
+          }`}
+        >
+          <div>
+            <p className="text-[12.5px] font-medium text-[#625B75]">Tổng số tài khoản</p>
+            <p className="text-[24px] font-bold text-[#171329] mt-0.5">{totalUsers}</p>
+          </div>
+          <span className="h-10 w-10 rounded-[10px] bg-[#F5F3FF] text-[#6D28D9] flex items-center justify-center shrink-0">
+            <Users className="h-5 w-5" />
+          </span>
+        </Card>
+
+        <Card
+          padding="md"
+          hoverable
+          onClick={() => {
+            setStatusFilter('active');
+            setPage(1);
+          }}
+          className={`cursor-pointer flex items-center justify-between gap-3 ${
+            statusFilter === 'active' ? 'ring-2 ring-[#16A34A]/30 border-[#16A34A]' : ''
+          }`}
+        >
+          <div>
+            <p className="text-[12.5px] font-medium text-[#625B75]">Tài khoản hoạt động</p>
+            <p className="text-[24px] font-bold text-[#16A34A] mt-0.5">{activeUsers}</p>
+          </div>
+          <span className="h-10 w-10 rounded-[10px] bg-[#DCFCE7] text-[#16A34A] flex items-center justify-center shrink-0">
+            <UserCheck className="h-5 w-5" />
+          </span>
+        </Card>
+
+        <Card
+          padding="md"
+          hoverable
+          onClick={() => {
+            setStatusFilter('locked');
+            setPage(1);
+          }}
+          className={`cursor-pointer flex items-center justify-between gap-3 ${
+            statusFilter === 'locked' ? 'ring-2 ring-[#DC2626]/30 border-[#DC2626]' : ''
+          }`}
+        >
+          <div>
+            <p className="text-[12.5px] font-medium text-[#625B75]">Tài khoản bị khóa</p>
+            <p className="text-[24px] font-bold text-[#DC2626] mt-0.5">{lockedUsers}</p>
+          </div>
+          <span className="h-10 w-10 rounded-[10px] bg-[#FEF2F2] text-[#DC2626] flex items-center justify-center shrink-0">
+            <Lock className="h-5 w-5" />
+          </span>
+        </Card>
+      </div>
 
       <FilterBar>
         <SearchInput
@@ -240,20 +324,61 @@ export function AdminUsersPage() {
         )}
       </Modal>
 
-      <ConfirmDialog
+      <Modal
         open={Boolean(lockTarget)}
-        onClose={() => setLockTarget(null)}
-        onConfirm={handleConfirmToggleLock}
-        loading={processing}
-        danger={!lockTarget?.isLocked}
+        onClose={closeLockModal}
         title={lockTarget?.isLocked ? 'Mở khóa tài khoản' : 'Khóa tài khoản Client'}
-        description={
-          lockTarget?.isLocked
-            ? `Bạn có chắc muốn mở khóa cho tài khoản ${lockTarget?.email}?`
-            : `Tài khoản ${lockTarget?.email} sẽ không thể đăng nhập sau khi bị khóa.`
-        }
-        confirmLabel={lockTarget?.isLocked ? 'Mở khóa' : 'Khóa tài khoản'}
-      />
+        size="sm"
+      >
+        {lockTarget && (
+          <div className="space-y-4">
+            <p className="text-[14px] text-[#3A3A3C] dark:text-[#D8D2E8]">
+              {lockTarget.isLocked
+                ? `Bạn có chắc muốn mở khóa cho tài khoản ${lockTarget.email}?`
+                : `Tài khoản ${lockTarget.email} sẽ bị đăng xuất và không thể đăng nhập sau khi bị khóa.`}
+            </p>
+
+            {lockTarget.isLocked ? (
+              lockTarget.lockedReason && (
+                <div className="p-3 rounded-[6px] bg-[#FEF2F2] border border-[#FECACA] text-[13px] text-[#DC2626]">
+                  Lý do khóa trước đó: {lockTarget.lockedReason}
+                </div>
+              )
+            ) : (
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="admin-lock-reason"
+                  className="block text-[13px] font-medium text-[#17243A] dark:text-[#F8FAFC]"
+                >
+                  Lý do khóa tài khoản
+                </label>
+                <Textarea
+                  id="admin-lock-reason"
+                  rows={3}
+                  maxLength={500}
+                  value={lockReason}
+                  onChange={(e) => setLockReason(e.target.value)}
+                  placeholder="Nhập lý do khóa (nếu để trống sẽ dùng lý do mặc định)..."
+                />
+              </div>
+            )}
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#EDEDED]">
+              <Button variant="outline" size="sm" onClick={closeLockModal} disabled={processing}>
+                Hủy
+              </Button>
+              <Button
+                variant={lockTarget.isLocked ? 'primary' : 'danger'}
+                size="sm"
+                loading={processing}
+                onClick={handleConfirmToggleLock}
+              >
+                {lockTarget.isLocked ? 'Mở khóa' : 'Khóa tài khoản'}
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/app/providers/AuthProvider';
+import { ROUTES } from '@/app/routes/route-paths';
 import { analyticsService, type LeaderboardEntry, type LeaderboardPeriod } from '@/services';
 import { Table, type ColumnDef } from '@/shared/components/data-display/Table';
 import { ErrorState } from '@/shared/components/feedback/ErrorState';
+import { Breadcrumb } from '@/shared/components/navigation/Breadcrumb';
 import { Avatar } from '@/shared/components/ui/Avatar';
 import { Badge } from '@/shared/components/ui/Badge';
 import { Tabs } from '@/shared/components/ui/Tabs';
@@ -76,6 +78,13 @@ export function LeaderboardPage() {
 
   return (
     <div className="space-y-6">
+      <Breadcrumb
+        items={[
+          { label: 'Trang chủ', to: ROUTES.CLIENT.HOME },
+          { label: 'Bảng xếp hạng' },
+        ]}
+      />
+
       <div className="pb-5 border-b border-[#EDEDED] space-y-1.5">
         <span className="text-[12px] font-mono font-medium uppercase tracking-wider text-[#008C6B]">
           Cộng đồng học tập

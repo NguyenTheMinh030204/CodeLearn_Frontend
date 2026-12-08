@@ -71,8 +71,8 @@ export function Table<T>({
                 key={key}
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
                 className={cn(
-                  'transition-colors',
-                  onRowClick && 'cursor-pointer hover:bg-[#FAFAFA]',
+                  'transition-colors hover:bg-[#F5F3FF]/60 dark:hover:bg-[#2E1F59]/60',
+                  onRowClick && 'cursor-pointer',
                   isHighlighted && 'bg-[#E6FBF5]/60'
                 )}
               >

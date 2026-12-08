@@ -87,6 +87,7 @@ export function CourseDetailPage() {
     <div className="space-y-8">
       <Breadcrumb
         items={[
+          { label: 'Trang chủ', to: ROUTES.CLIENT.HOME },
           { label: 'Khóa học', to: ROUTES.CLIENT.COURSES },
           { label: course.title },
         ]}

@@ -86,8 +86,13 @@ export function BrandLogo({
   className,
 }: BrandLogoProps) {
   return (
-    <span className={cn('inline-flex items-center gap-2.5 shrink-0', className)} aria-label="CodeLearn">
-      <OwlLogoMark className={cn('shrink-0 shadow-xs rounded-[10px]', iconSizeClasses[size])} />
+    <span className={cn('group inline-flex items-center gap-2.5 shrink-0', className)} aria-label="CodeLearn">
+      <OwlLogoMark
+        className={cn(
+          'shrink-0 shadow-xs rounded-[10px] transition-transform duration-300 ease-out group-hover:scale-105 group-hover:-rotate-3',
+          iconSizeClasses[size]
+        )}
+      />
       {showText && (
         <span
           className={cn(
@@ -96,7 +101,9 @@ export function BrandLogo({
             textClassName
           )}
         >
-          <span>Code</span>
+          <span className="transition-colors duration-200 group-hover:text-[#6D28D9] dark:group-hover:text-[#A855F7]">
+            Code
+          </span>
           <span className="text-[#6D28D9] dark:text-[#9333EA]">Learn</span>
         </span>
       )}

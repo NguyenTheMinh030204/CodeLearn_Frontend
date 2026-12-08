@@ -1,3 +1,6 @@
+import { env } from '@/config/env';
+import { authApiService } from '@/services/auth.api-service';
+import { adminUsersApiService } from '@/services/admin.api-service';
 import { authMockService } from '@/mocks/services/auth.mock-service';
 import { learningMockService } from '@/mocks/services/learning.mock-service';
 import { judgeMockService } from '@/mocks/services/judge.mock-service';
@@ -5,13 +8,18 @@ import { aiMockService } from '@/mocks/services/ai.mock-service';
 import { analyticsMockService } from '@/mocks/services/analytics.mock-service';
 import { adminMockService } from '@/mocks/services/admin.mock-service';
 
-// Khi kết nối backend .NET 10 thật, thay từng service bằng API client tương ứng dựa trên env.useMock
-export const authService = authMockService;
+export const authService = env.useMock ? authMockService : authApiService;
 export const learningService = learningMockService;
 export const judgeService = judgeMockService;
 export const aiService = aiMockService;
 export const analyticsService = analyticsMockService;
-export const adminService = adminMockService;
+export const adminService = env.useMock
+  ? adminMockService
+  : {
+      ...adminMockService,
+      getUsers: adminUsersApiService.getUsers,
+      toggleUserLock: adminUsersApiService.toggleUserLock,
+    };
 
 export type {
   LoginPayload,

@@ -9,6 +9,7 @@ import { FilterBar } from '@/shared/components/data-display/FilterBar';
 import { ProgressBar } from '@/shared/components/data-display/ProgressBar';
 import { Table, type ColumnDef } from '@/shared/components/data-display/Table';
 import { ErrorState } from '@/shared/components/feedback/ErrorState';
+import { Breadcrumb } from '@/shared/components/navigation/Breadcrumb';
 import { Pagination } from '@/shared/components/navigation/Pagination';
 import { Badge } from '@/shared/components/ui/Badge';
 import { Button } from '@/shared/components/ui/Button';
@@ -148,6 +149,13 @@ export function ProblemListPage() {
 
   return (
     <div className="space-y-6">
+      <Breadcrumb
+        items={[
+          { label: 'Trang chủ', to: ROUTES.CLIENT.HOME },
+          { label: 'Bài tập lập trình' },
+        ]}
+      />
+
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-[#EDEDED]">
         <div className="space-y-1.5">
           <span className="text-[12px] font-mono font-medium uppercase tracking-wider text-[#008C6B]">

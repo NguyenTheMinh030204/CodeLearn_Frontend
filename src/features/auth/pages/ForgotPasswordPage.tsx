@@ -7,6 +7,7 @@ import { useToast } from '@/shared/components/feedback/Toast';
 import { Button } from '@/shared/components/ui/Button';
 import { FormField } from '@/shared/components/ui/FormField';
 import { Input } from '@/shared/components/ui/Input';
+import { validateEmail } from '@/shared/utils/validation';
 
 export function ForgotPasswordPage() {
   const navigate = useNavigate();
@@ -14,18 +15,24 @@ export function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [emailError, setEmailError] = useState<string | undefined>();
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
-    if (!email.trim()) {
-      setErrorMsg('Vui lòng nhập email tài khoản.');
-      return;
-    }
+    const err = validateEmail(email);
+    setEmailError(err);
+    if (err) return;
+
     setSubmitting(true);
     try {
       const res = await authService.requestPasswordReset(email);
-      showToast(`Mã đặt lại mật khẩu demo: ${res.demoOtp}`, 'info');
+      showToast(
+        res.demoOtp
+          ? `Mã đặt lại mật khẩu demo: ${res.demoOtp}`
+          : 'Nếu email tồn tại, mã OTP đặt lại mật khẩu đã được gửi.',
+        'info'
+      );
       navigate(`${ROUTES.RESET_PASSWORD}?email=${encodeURIComponent(email.trim())}`);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Không thể gửi yêu cầu.');
@@ -39,19 +46,20 @@ export function ForgotPasswordPage() {
       title="Quên mật khẩu"
       subtitle="Nhập email đã đăng ký để nhận mã xác nhận đặt lại mật khẩu."
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         {errorMsg && (
           <div role="alert" className="p-3 rounded-[6px] border border-[#FECACA] bg-[#FEF2F2] text-[13px] text-[#DC2626]">
             {errorMsg}
           </div>
         )}
-        <FormField label="Email" htmlFor="forgot-email" required>
+        <FormField label="Email" htmlFor="forgot-email" required error={emailError}>
           <Input
             id="forgot-email"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="minh.nguyen@example.com"
+            error={Boolean(emailError)}
+            placeholder="ten.ban@example.com"
           />
         </FormField>
         <Button type="submit" className="w-full" loading={submitting}>

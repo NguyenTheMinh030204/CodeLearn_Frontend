@@ -1,5 +1,6 @@
 import { SESSION_STORAGE_KEY, generateId, mockStore, simulateDelay } from '@/mocks/store';
 import type { User, UserGender } from '@/shared/types/user.types';
+import { normalizePhoneNumber, validatePassword } from '@/shared/utils/validation';
 
 export interface LoginPayload {
   email: string;
@@ -66,7 +67,7 @@ export const authMockService = {
     return { pendingEmail: normalizedEmail, demoOtp: '123456' };
   },
 
-  async verifyEmail(email: string, otp: string): Promise<User> {
+  async verifyEmail(email: string, otp: string): Promise<User | null> {
     await simulateDelay();
     if (otp.trim() !== '123456') {
       throw new Error('Mã OTP không hợp lệ. Trong chế độ demo, mã xác thực là 123456.');
@@ -93,8 +94,12 @@ export const authMockService = {
       updatedAt: now,
     };
     mockStore.users.push(user);
-    localStorage.setItem(SESSION_STORAGE_KEY, user.id);
-    return structuredClone(user);
+    return null;
+  },
+
+  async resendOtp(_email: string): Promise<{ demoOtp: string }> {
+    await simulateDelay(120);
+    return { demoOtp: '123456' };
   },
 
   async requestPasswordReset(email: string): Promise<{ demoOtp: string }> {
@@ -106,13 +111,21 @@ export const authMockService = {
     return { demoOtp: '654321' };
   },
 
+  async verifyResetOtp(_email: string, otp: string): Promise<void> {
+    await simulateDelay();
+    if (otp.trim() !== '654321') {
+      throw new Error('Mã đặt lại mật khẩu không đúng (mã demo: 654321).');
+    }
+  },
+
   async resetPassword(email: string, otp: string, newPassword: string): Promise<void> {
     await simulateDelay();
     if (otp.trim() !== '654321') {
       throw new Error('Mã đặt lại mật khẩu không đúng (mã demo: 654321).');
     }
-    if (newPassword.trim().length < 6) {
-      throw new Error('Mật khẩu mới phải có ít nhất 6 ký tự.');
+    const passErr = validatePassword(newPassword, 'Mật khẩu mới');
+    if (passErr) {
+      throw new Error(passErr);
     }
     const user = mockStore.users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase());
     if (!user) throw new Error('Tài khoản không tồn tại.');
@@ -140,7 +153,7 @@ export const authMockService = {
     const user = mockStore.users.find((u) => u.id === userId);
     if (!user) throw new Error('Không tìm thấy người dùng.');
     user.fullName = payload.fullName.trim();
-    user.phoneNumber = payload.phoneNumber?.trim() || null;
+    user.phoneNumber = payload.phoneNumber ? normalizePhoneNumber(payload.phoneNumber) : null;
     user.gender = payload.gender;
     user.dateOfBirth = payload.dateOfBirth || null;
     user.bio = payload.bio?.trim() || null;
@@ -151,6 +164,16 @@ export const authMockService = {
     return structuredClone(user);
   },
 
+  async uploadAvatar(file: File): Promise<string> {
+    await simulateDelay(120);
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+      reader.onerror = () => reject(new Error('Không thể đọc tệp ảnh.'));
+      reader.readAsDataURL(file);
+    });
+  },
+
   async changePassword(userId: string, currentPassword: string, newPassword: string): Promise<void> {
     await simulateDelay();
     const user = mockStore.users.find((u) => u.id === userId);
@@ -158,8 +181,9 @@ export const authMockService = {
     if (currentPassword.trim().length < 6) {
       throw new Error('Mật khẩu hiện tại không chính xác.');
     }
-    if (newPassword.trim().length < 6) {
-      throw new Error('Mật khẩu mới phải có ít nhất 6 ký tự.');
+    const passErr = validatePassword(newPassword, 'Mật khẩu mới');
+    if (passErr) {
+      throw new Error(passErr);
     }
     user.updatedAt = new Date().toISOString();
   },

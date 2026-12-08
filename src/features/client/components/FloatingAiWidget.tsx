@@ -84,13 +84,15 @@ export function FloatingAiWidget() {
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
 
-  const isAuthPage = [
-    ROUTES.LOGIN,
-    ROUTES.REGISTER,
-    ROUTES.VERIFY_EMAIL,
-    ROUTES.FORGOT_PASSWORD,
-    ROUTES.RESET_PASSWORD,
-  ].some((route) => location.pathname === route);
+  const isHiddenRoute =
+    location.pathname.startsWith('/admin') ||
+    [
+      ROUTES.LOGIN,
+      ROUTES.REGISTER,
+      ROUTES.VERIFY_EMAIL,
+      ROUTES.FORGOT_PASSWORD,
+      ROUTES.RESET_PASSWORD,
+    ].some((route) => location.pathname === route);
 
   const [pos, setPos] = useState<{ x: number; y: number }>(() => {
     if (typeof window === 'undefined') return { x: 24, y: 24 };
@@ -220,7 +222,7 @@ export function FloatingAiWidget() {
   const panelW = typeof window !== 'undefined' ? Math.min(400, window.innerWidth - 16) : 400;
   const panelH = typeof window !== 'undefined' ? Math.min(540, window.innerHeight * 0.84) : 540;
 
-  if (isAuthPage) {
+  if (isHiddenRoute) {
     return null;
   }
 
@@ -362,22 +364,28 @@ export function FloatingAiWidget() {
             </div>
           )}
 
-          <div
-            role="button"
-            tabIndex={0}
-            aria-label="Mở Trợ lý AI CodeLearn"
-            title="Nhấn để mở hoặc kéo để di chuyển"
-            onPointerDown={(e) => startDrag(e, 56, 56, () => toggleOpen(true))}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                toggleOpen(true);
-              }
-            }}
-            className="relative h-14 w-14 rounded-full bg-[#1A1033] hover:bg-[#241747] border-2 border-[#7C3AED] text-white shadow-lg ring-4 ring-[#6D28D9]/15 flex items-center justify-center cursor-grab active:cursor-grabbing touch-none transition-transform hover:scale-105 p-1"
-          >
-            <AiRobotMascot className="h-11 w-11" />
-            <span className="absolute -top-0.5 -right-0.5 h-3.5 w-3.5 rounded-full bg-[#DC2626] border-2 border-white dark:border-[#1A1033]" />
+          <div className="relative h-14 w-14">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -inset-1 rounded-full border-2 border-[#A855F7]/70 bg-[#7C3AED]/15 ai-halo-ring"
+            />
+            <div
+              role="button"
+              tabIndex={0}
+              aria-label="Mở Trợ lý AI CodeLearn"
+              title="Nhấn để mở hoặc kéo để di chuyển"
+              onPointerDown={(e) => startDrag(e, 56, 56, () => toggleOpen(true))}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  toggleOpen(true);
+                }
+              }}
+              className="relative h-14 w-14 rounded-full bg-[#1A1033] hover:bg-[#241747] border-2 border-[#7C3AED] text-white shadow-lg flex items-center justify-center cursor-grab active:cursor-grabbing touch-none transition-transform hover:scale-105 p-1"
+            >
+              <AiRobotMascot className="h-11 w-11" />
+              <span className="absolute -top-0.5 -right-0.5 h-3.5 w-3.5 rounded-full bg-[#DC2626] border-2 border-white dark:border-[#1A1033]" />
+            </div>
           </div>
         </div>
       )}

@@ -18,6 +18,7 @@ import { ProgressBar } from '@/shared/components/data-display/ProgressBar';
 import { EmptyState } from '@/shared/components/feedback/EmptyState';
 import { ErrorState } from '@/shared/components/feedback/ErrorState';
 import { PageSkeleton } from '@/shared/components/feedback/LoadingState';
+import { Breadcrumb } from '@/shared/components/navigation/Breadcrumb';
 import { Avatar } from '@/shared/components/ui/Avatar';
 import { Badge } from '@/shared/components/ui/Badge';
 import { Button } from '@/shared/components/ui/Button';
@@ -52,7 +53,14 @@ export function ClientDashboardPage() {
   }
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-6">
+      <Breadcrumb
+        items={[
+          { label: 'Trang chủ', to: ROUTES.CLIENT.HOME },
+          { label: 'Bảng điều khiển' },
+        ]}
+      />
+
       {/* Personal Learning Header */}
       <section className="rounded-[12px] border border-[#E5E5E5] bg-[#FAFAFA] p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         <div className="flex items-center gap-4">

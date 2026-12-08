@@ -121,6 +121,7 @@ export function LessonLearningPage() {
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#E5E1EF]">
         <Breadcrumb
           items={[
+            { label: 'Trang chủ', to: ROUTES.CLIENT.HOME },
             { label: 'Khóa học', to: ROUTES.CLIENT.COURSES },
             { label: data.course.title, to: ROUTES.CLIENT.COURSE_DETAIL(data.course.id) },
             { label: data.lesson.title },
