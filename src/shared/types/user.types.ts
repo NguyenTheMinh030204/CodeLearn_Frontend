@@ -11,7 +11,6 @@ export interface User {
   dateOfBirth: string | null;
   avatarUrl: string | null;
   bio: string | null;
-  isEmailVerified: boolean;
   isLocked: boolean;
   lockedReason: string | null;
   createdAt: string;

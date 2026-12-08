@@ -106,10 +106,8 @@ export function AdminUsersPage() {
       render: (row) =>
         row.isLocked ? (
           <Badge tone="error">Đang khóa</Badge>
-        ) : row.isEmailVerified ? (
-          <Badge tone="success">Hoạt động</Badge>
         ) : (
-          <Badge tone="warning">Chưa xác thực</Badge>
+          <Badge tone="success">Hoạt động</Badge>
         ),
     },
     {

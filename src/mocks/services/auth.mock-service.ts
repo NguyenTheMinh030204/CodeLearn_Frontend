@@ -21,6 +21,8 @@ export interface UpdateProfilePayload {
   avatarUrl?: string | null;
 }
 
+const pendingRegistrations = new Map<string, { fullName: string; email: string }>();
+
 export const authMockService = {
   async login(payload: LoginPayload): Promise<User> {
     await simulateDelay();
@@ -28,9 +30,6 @@ export const authMockService = {
     const user = mockStore.users.find((u) => u.email.toLowerCase() === normalizedEmail);
     if (!user || payload.password.trim().length < 6) {
       throw new Error('Email hoặc mật khẩu không chính xác.');
-    }
-    if (!user.isEmailVerified) {
-      throw new Error('Tài khoản chưa xác thực email. Vui lòng hoàn tất xác thực.');
     }
     if (user.isLocked) {
       throw new Error(
@@ -60,24 +59,10 @@ export const authMockService = {
       throw new Error('Email này đã được đăng ký trên hệ thống (BR-01).');
     }
 
-    const now = new Date().toISOString();
-    const newUser: User = {
-      id: generateId('usr'),
-      role: 'Client',
-      email: normalizedEmail,
+    pendingRegistrations.set(normalizedEmail, {
       fullName: payload.fullName.trim(),
-      phoneNumber: null,
-      gender: null,
-      dateOfBirth: null,
-      avatarUrl: null,
-      bio: null,
-      isEmailVerified: false,
-      isLocked: false,
-      lockedReason: null,
-      createdAt: now,
-      updatedAt: now,
-    };
-    mockStore.users.push(newUser);
+      email: normalizedEmail,
+    });
     return { pendingEmail: normalizedEmail, demoOtp: '123456' };
   },
 
@@ -86,10 +71,28 @@ export const authMockService = {
     if (otp.trim() !== '123456') {
       throw new Error('Mã OTP không hợp lệ. Trong chế độ demo, mã xác thực là 123456.');
     }
-    const user = mockStore.users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase());
-    if (!user) throw new Error('Không tìm thấy tài khoản cần xác thực.');
-    user.isEmailVerified = true;
-    user.updatedAt = new Date().toISOString();
+    const normalizedEmail = email.trim().toLowerCase();
+    const pending = pendingRegistrations.get(normalizedEmail);
+    if (!pending) throw new Error('Không tìm thấy phiên đăng ký cần xác thực.');
+    pendingRegistrations.delete(normalizedEmail);
+
+    const now = new Date().toISOString();
+    const user: User = {
+      id: generateId('usr'),
+      role: 'Client',
+      email: pending.email,
+      fullName: pending.fullName,
+      phoneNumber: null,
+      gender: null,
+      dateOfBirth: null,
+      avatarUrl: null,
+      bio: null,
+      isLocked: false,
+      lockedReason: null,
+      createdAt: now,
+      updatedAt: now,
+    };
+    mockStore.users.push(user);
     localStorage.setItem(SESSION_STORAGE_KEY, user.id);
     return structuredClone(user);
   },
