@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import { Eye, EyeOff } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Eye, EyeOff, Info, Lock, Mail } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { ROUTES } from '@/app/routes/route-paths';
 import { AuthLayout } from '@/layouts/auth/AuthLayout';
@@ -12,7 +12,9 @@ import { Input } from '@/shared/components/ui/Input';
 export function LoginPage() {
   const { login, loginDemo } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const { showToast } = useToast();
+  const navState = (location.state as { message?: string; redirectTo?: string } | null) ?? null;
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -40,7 +42,8 @@ export function LoginPage() {
     try {
       const user = await login({ email, password });
       showToast('Đăng nhập thành công.', 'success');
-      navigate(user.role === 'Admin' ? ROUTES.ADMIN.DASHBOARD : ROUTES.CLIENT.HOME, {
+      const fallback = user.role === 'Admin' ? ROUTES.ADMIN.DASHBOARD : ROUTES.CLIENT.HOME;
+      navigate(navState?.redirectTo || fallback, {
         replace: true,
       });
     } catch (err) {
@@ -56,7 +59,8 @@ export function LoginPage() {
     try {
       const user = await loginDemo(role);
       showToast(`Đã đăng nhập với vai trò ${role}.`, 'success');
-      navigate(user.role === 'Admin' ? ROUTES.ADMIN.DASHBOARD : ROUTES.CLIENT.HOME, {
+      const fallback = user.role === 'Admin' ? ROUTES.ADMIN.DASHBOARD : ROUTES.CLIENT.HOME;
+      navigate(navState?.redirectTo || fallback, {
         replace: true,
       });
     } catch (err) {
@@ -72,10 +76,16 @@ export function LoginPage() {
       subtitle="Truy cập không gian học tập hoặc bảng điều khiển quản trị."
     >
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+        {navState?.message && !errorMsg && (
+          <div className="p-3 rounded-[8px] border border-[#DDD6FE] bg-[#F5F3FF] dark:bg-[#2E1F59] dark:border-[#4C1D95] flex items-start gap-2 text-[13px] text-[#4C1D95] dark:text-[#E9D5FF]">
+            <Info className="h-4 w-4 text-[#6D28D9] dark:text-[#A855F7] shrink-0 mt-0.5" />
+            <span>{navState.message}</span>
+          </div>
+        )}
         {errorMsg && (
           <div
             role="alert"
-            className="p-3 rounded-[6px] border border-[#FECACA] bg-[#FEF2F2] text-[13px] text-[#D45656]"
+            className="p-3 rounded-[6px] border border-[#FECACA] bg-[#FEF2F2] text-[13px] text-[#DC2626]"
           >
             {errorMsg}
           </div>
@@ -86,10 +96,11 @@ export function LoginPage() {
             id="login-email"
             type="email"
             autoComplete="email"
-            placeholder="minh.nguyen@example.com"
+            placeholder="Email của bạn"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             error={Boolean(fieldErrors.email)}
+            leftAddon={<Mail className="h-4 w-4 text-[#625B75]" />}
           />
         </FormField>
 
@@ -98,16 +109,17 @@ export function LoginPage() {
             id="login-password"
             type={showPassword ? 'text' : 'password'}
             autoComplete="current-password"
-            placeholder="Nhập mật khẩu (tối thiểu 6 ký tự)"
+            placeholder="Mật khẩu (tối thiểu 6 ký tự)"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             error={Boolean(fieldErrors.password)}
+            leftAddon={<Lock className="h-4 w-4 text-[#625B75]" />}
             rightAddon={
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                className="text-[#5A5A5C] hover:text-[#0A0A0A]"
+                className="text-[#625B75] hover:text-[#171329] dark:text-[#B4ACC9] dark:hover:text-white"
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
@@ -118,7 +130,7 @@ export function LoginPage() {
         <div className="flex items-center justify-end">
           <Link
             to={ROUTES.FORGOT_PASSWORD}
-            className="text-[13px] text-[#3772CF] hover:underline"
+            className="text-[13px] font-medium text-[#6D28D9] dark:text-[#A855F7] hover:underline"
           >
             Quên mật khẩu?
           </Link>
@@ -129,8 +141,8 @@ export function LoginPage() {
         </Button>
       </form>
 
-      <div className="mt-5 pt-5 border-t border-[#EDEDED] space-y-2.5">
-        <p className="text-[12px] text-[#5A5A5C] font-medium">
+      <div className="mt-5 pt-5 border-t border-[#E5E1EF] dark:border-[#362666] space-y-2.5">
+        <p className="text-[12px] text-[#625B75] dark:text-[#B4ACC9] font-medium">
           Truy cập nhanh:
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -153,9 +165,13 @@ export function LoginPage() {
         </div>
       </div>
 
-      <p className="text-[13px] text-[#5A5A5C] text-center mt-5">
+      <p className="text-[13px] text-[#625B75] dark:text-[#B4ACC9] text-center mt-5">
         Chưa có tài khoản?{' '}
-        <Link to={ROUTES.REGISTER} className="font-medium text-[#0A0A0A] hover:underline">
+        <Link
+          to={ROUTES.REGISTER}
+          state={location.state}
+          className="font-semibold text-[#6D28D9] dark:text-[#A855F7] hover:underline"
+        >
           Đăng ký ngay
         </Link>
       </p>

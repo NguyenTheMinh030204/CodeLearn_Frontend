@@ -33,8 +33,8 @@ export function Tabs({ items, activeKey, onChange, className }: TabsProps) {
             className={cn(
               'inline-flex items-center gap-1.5 px-3 py-2.5 text-[14px] font-medium border-b-2 -mb-px transition-colors whitespace-nowrap',
               isActive
-                ? 'border-[#2563EB] text-[#0F172A] dark:border-[#3B82F6] dark:text-[#F1F5F9]'
-                : 'border-transparent text-[#64748B] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-[#F1F5F9]'
+                ? 'border-[#6D28D9] text-[#171329] dark:border-[#A855F7] dark:text-[#F8FAFC]'
+                : 'border-transparent text-[#625B75] hover:text-[#171329] dark:text-[#B4ACC9] dark:hover:text-[#F8FAFC]'
             )}
           >
             {item.icon}
@@ -44,8 +44,8 @@ export function Tabs({ items, activeKey, onChange, className }: TabsProps) {
                 className={cn(
                   'rounded-full px-1.5 py-0.5 text-[11px] font-medium',
                   isActive
-                    ? 'bg-[#2563EB] text-white'
-                    : 'bg-[#F1F5F9] text-[#64748B] dark:bg-[#1E293B] dark:text-[#94A3B8]'
+                    ? 'bg-[#6D28D9] text-white'
+                    : 'bg-[#F1F5F9] text-[#625B75] dark:bg-[#2E1F59] dark:text-[#B4ACC9]'
                 )}
               >
                 {item.count}

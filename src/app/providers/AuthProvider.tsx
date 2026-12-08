@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { AuthModal } from '@/features/auth/components/AuthModal';
+import { useNavigate } from 'react-router-dom';
+import { ROUTES } from '@/app/routes/route-paths';
 import { authService, type LoginPayload } from '@/services';
 import type { User } from '@/shared/types/user.types';
 
@@ -28,6 +29,7 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const navigate = useNavigate();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [authModalMode, setAuthModalMode] = useState<AuthModalMode>(null);
@@ -36,15 +38,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const openAuthModal = useCallback(
     (modeOrOptions: Exclude<AuthModalMode, null> | AuthModalOptions = 'login') => {
-      if (typeof modeOrOptions === 'string') {
-        setAuthModalMode(modeOrOptions);
-        return;
-      }
-      setAuthModalMode(modeOrOptions.mode ?? 'login');
-      setAuthModalMessage(modeOrOptions.message ?? '');
-      setAuthModalRedirectTo(modeOrOptions.redirectTo ?? null);
+      const mode = typeof modeOrOptions === 'string' ? modeOrOptions : (modeOrOptions.mode ?? 'login');
+      const message = typeof modeOrOptions === 'string' ? '' : (modeOrOptions.message ?? '');
+      const redirectTo = typeof modeOrOptions === 'string' ? undefined : modeOrOptions.redirectTo;
+      const target =
+        mode === 'register'
+          ? ROUTES.REGISTER
+          : mode === 'forgot'
+            ? ROUTES.FORGOT_PASSWORD
+            : ROUTES.LOGIN;
+
+      navigate(target, {
+        state: message || redirectTo ? { message, redirectTo } : undefined,
+      });
     },
-    []
+    [navigate]
   );
 
   const closeAuthModal = useCallback(() => {
@@ -106,7 +114,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }}
     >
       {children}
-      <AuthModal />
     </AuthContext.Provider>
   );
 }

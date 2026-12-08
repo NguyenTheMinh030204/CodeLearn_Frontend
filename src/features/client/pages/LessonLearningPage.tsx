@@ -1,0 +1,429 @@
+import { useEffect, useMemo, useState } from 'react';
+import {
+  BookOpen,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  ExternalLink,
+  FileCode2,
+  FileText,
+  ListOrdered,
+  PanelLeftClose,
+  PanelLeftOpen,
+} from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useAiContext } from '@/app/providers/AiContextProvider';
+import { useAuth } from '@/app/providers/AuthProvider';
+import { ROUTES } from '@/app/routes/route-paths';
+import { LESSON_EDITOR_METADATA, LESSON_VIDEO_METADATA } from '@/mocks/data/lesson-metadata.mock';
+import { learningService, type LessonDetailView } from '@/services';
+import {
+  extractMarkdownHeadings,
+  MarkdownRenderer,
+} from '@/shared/components/data-display/MarkdownRenderer';
+import { ProgressBar } from '@/shared/components/data-display/ProgressBar';
+import { VideoPlayer } from '@/shared/components/data-display/VideoPlayer';
+import { ErrorState } from '@/shared/components/feedback/ErrorState';
+import { PageSkeleton } from '@/shared/components/feedback/LoadingState';
+import { useToast } from '@/shared/components/feedback/Toast';
+import { Breadcrumb } from '@/shared/components/navigation/Breadcrumb';
+import { Badge } from '@/shared/components/ui/Badge';
+import { Button } from '@/shared/components/ui/Button';
+import { IconButton } from '@/shared/components/ui/IconButton';
+import { Tabs } from '@/shared/components/ui/Tabs';
+import { getCategoryTheme } from '@/shared/utils/category-theme';
+import { cn } from '@/shared/utils/cn';
+import { formatFileSize } from '@/shared/utils/format';
+
+export function LessonLearningPage() {
+  const { lessonId = '' } = useParams();
+  const { user } = useAuth();
+  const { setAiContext, clearAiContext } = useAiContext();
+  const navigate = useNavigate();
+  const { showToast } = useToast();
+
+  const [data, setData] = useState<LessonDetailView | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [toggling, setToggling] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [mobileSyllabusOpen, setMobileSyllabusOpen] = useState(false);
+  const [rightTab, setRightTab] = useState<'toc' | 'resources'>('toc');
+
+  const loadLesson = async () => {
+    if (!user || !lessonId) return;
+    setLoading(true);
+    setError('');
+    try {
+      const res = await learningService.getLessonDetail(lessonId, user.id);
+      setData(res);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không thể tải bài học.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadLesson();
+  }, [lessonId, user?.id]);
+
+  const headings = useMemo(
+    () => (data?.lesson.contentMarkdown ? extractMarkdownHeadings(data.lesson.contentMarkdown) : []),
+    [data?.lesson.contentMarkdown]
+  );
+
+  const handleToggleComplete = async () => {
+    if (!user || !data) return;
+    setToggling(true);
+    const nextState = !data.isCompleted;
+    try {
+      await learningService.toggleLessonComplete(data.lesson.id, user.id, nextState);
+      showToast(
+        nextState ? 'Đã đánh dấu hoàn thành bài học.' : 'Đã bỏ đánh dấu hoàn thành.',
+        'success'
+      );
+      await loadLesson();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Cập nhật tiến độ thất bại.', 'error');
+    } finally {
+      setToggling(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!data) return;
+    setAiContext({
+      lessonId: data.lesson.id,
+      lessonTitle: data.lesson.title,
+    });
+  }, [data, setAiContext]);
+
+  useEffect(() => {
+    return () => clearAiContext();
+  }, [clearAiContext]);
+
+  if (loading) return <PageSkeleton />;
+  if (error || !data) {
+    return <ErrorState message={error || 'Không tìm thấy bài học.'} onRetry={loadLesson} />;
+  }
+
+  const allLessons = data.chapters.flatMap((ch) => ch.lessons);
+  const completedCount = allLessons.filter((l) => l.isCompleted).length;
+  const videoMeta = LESSON_VIDEO_METADATA[data.lesson.id];
+  const editorMeta = LESSON_EDITOR_METADATA[data.lesson.id];
+  const catTheme = getCategoryTheme(data.course.categoryId);
+
+  return (
+    <div className="space-y-5">
+      {/* Top context bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#E5E1EF]">
+        <Breadcrumb
+          items={[
+            { label: 'Khóa học', to: ROUTES.CLIENT.COURSES },
+            { label: data.course.title, to: ROUTES.CLIENT.COURSE_DETAIL(data.course.id) },
+            { label: data.lesson.title },
+          ]}
+        />
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            leftIcon={<ListOrdered className="h-4 w-4" />}
+            onClick={() => setMobileSyllabusOpen((p) => !p)}
+            className="lg:hidden"
+          >
+            {mobileSyllabusOpen ? 'Ẩn lộ trình' : `Lộ trình (${completedCount}/${allLessons.length})`}
+          </Button>
+          <IconButton
+            label={sidebarOpen ? 'Thu gọn lộ trình chương' : 'Mở lộ trình chương'}
+            variant="outline"
+            size="sm"
+            onClick={() => setSidebarOpen((p) => !p)}
+            className="hidden lg:inline-flex"
+          >
+            {sidebarOpen ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeftOpen className="h-4 w-4" />}
+          </IconButton>
+          <Button
+            variant={data.isCompleted ? 'secondary' : 'primary'}
+            size="sm"
+            loading={toggling}
+            leftIcon={<CheckCircle2 className="h-4 w-4" />}
+            onClick={handleToggleComplete}
+          >
+            {data.isCompleted ? 'Đã hoàn thành' : 'Đánh dấu hoàn thành'}
+          </Button>
+        </div>
+      </div>
+
+      {/* 3-Zone Learning Workspace */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Zone 1: Course Syllabus Sidebar */}
+        {(sidebarOpen || mobileSyllabusOpen) && (
+          <aside
+            className={cn(
+              'lg:col-span-3 min-w-0 rounded-[12px] border border-[#E5E1EF] bg-white p-4 lg:sticky lg:top-20 max-h-[70vh] lg:max-h-[80vh] overflow-y-auto space-y-4 shadow-xs',
+              !sidebarOpen && 'lg:hidden',
+              !mobileSyllabusOpen && 'hidden lg:block'
+            )}
+          >
+            <ProgressBar
+              value={completedCount}
+              max={allLessons.length}
+              label={`Tiến độ (${completedCount}/${allLessons.length})`}
+              showPercent
+              size="sm"
+            />
+            <div className="space-y-3 pt-2 border-t border-[#E5E1EF]">
+              {data.chapters.map((ch) => (
+                <div key={ch.id}>
+                  <p className="text-[12px] font-semibold text-[#171329] mb-1.5">{ch.title}</p>
+                  <ul className="space-y-0.5">
+                    {ch.lessons.map((l) => {
+                      const active = l.id === data.lesson.id;
+                      return (
+                        <li key={l.id}>
+                          <Link
+                            to={ROUTES.CLIENT.LESSON_LEARNING(l.id)}
+                            className={cn(
+                              'flex items-center gap-2 px-2.5 py-1.5 rounded-[6px] text-[13px] transition-colors',
+                              active
+                                ? 'bg-[#6D28D9] text-white font-medium'
+                                : 'text-[#334155] hover:bg-[#F8FAFC]'
+                            )}
+                          >
+                            <CheckCircle2
+                              className={cn(
+                                'h-3.5 w-3.5 shrink-0',
+                                l.isCompleted
+                                  ? active
+                                    ? 'text-[#7CEBCB]'
+                                    : 'text-[#16834A]'
+                                  : active
+                                    ? 'text-white/70'
+                                    : 'text-[#94A3B8]'
+                              )}
+                            />
+                            <span className="truncate">{l.title}</span>
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </aside>
+        )}
+
+        {/* Zone 2: Main Lesson Video & Reading Content */}
+        <article
+          className={cn(
+            'min-w-0 rounded-[12px] border border-[#E5E1EF] bg-white p-4 sm:p-8 space-y-6 shadow-xs',
+            sidebarOpen ? 'lg:col-span-6' : 'lg:col-span-9'
+          )}
+        >
+          <header className="pb-4 border-b border-[#E5E1EF] space-y-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge tone={catTheme.badgeTone} icon={<BookOpen className="h-3 w-3" />}>
+                {data.chapter.title}
+              </Badge>
+              <Badge tone="neutral" icon={<Clock className="h-3 w-3" />}>
+                {data.lesson.durationMinutes} phút học
+              </Badge>
+              {data.isCompleted && <Badge tone="success">Đã hoàn thành</Badge>}
+            </div>
+            <h1 className="text-[24px] sm:text-[28px] font-bold text-[#17243A] tracking-tight leading-snug">
+              {data.lesson.title}
+            </h1>
+            {editorMeta?.summary && (
+              <p className="text-[14px] text-[#637189] leading-relaxed">{editorMeta.summary}</p>
+            )}
+          </header>
+
+          {/* Video Lecture Area */}
+          <VideoPlayer
+            videoUrl={data.lesson.videoUrl}
+            title={videoMeta?.title ?? data.lesson.title}
+            channel={videoMeta?.channel}
+            durationLabel={videoMeta?.durationLabel}
+            summary={videoMeta?.summary}
+            watchUrl={videoMeta?.watchUrl}
+          />
+
+          {/* Markdown Lesson Body */}
+          {data.lesson.contentMarkdown.trim() ? (
+            <MarkdownRenderer content={data.lesson.contentMarkdown} />
+          ) : (
+            <p className="text-[14px] text-[#637189]">Bài học này chưa có nội dung.</p>
+          )}
+
+          {/* Related Problems Quick Callout */}
+          {data.relatedProblems.length > 0 && (
+            <div className="rounded-[10px] border border-[#99E2DC] bg-[#DFF7F5]/60 p-4 space-y-2.5">
+              <p className="text-[14px] font-semibold text-[#087F8C]">
+                Thực hành ngay bài tập gắn với bài học này
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {data.relatedProblems.map((prb) => (
+                  <Link key={prb.id} to={ROUTES.CLIENT.PROBLEM_WORKSPACE(prb.id)}>
+                    <Button size="sm" variant="secondary" leftIcon={<FileCode2 className="h-3.5 w-3.5" />}>
+                      {prb.code} — {prb.title} ({prb.difficulty})
+                    </Button>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <footer className="pt-6 border-t border-[#E5E1EF] flex flex-wrap items-center justify-between gap-3">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!data.prevLessonId}
+              leftIcon={<ChevronLeft className="h-4 w-4" />}
+              onClick={() =>
+                data.prevLessonId && navigate(ROUTES.CLIENT.LESSON_LEARNING(data.prevLessonId))
+              }
+            >
+              Bài trước
+            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                variant={data.isCompleted ? 'secondary' : 'primary'}
+                size="sm"
+                loading={toggling}
+                leftIcon={<CheckCircle2 className="h-4 w-4" />}
+                onClick={handleToggleComplete}
+              >
+                {data.isCompleted ? 'Đã hoàn thành' : 'Hoàn thành bài học'}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={!data.nextLessonId}
+                rightIcon={<ChevronRight className="h-4 w-4" />}
+                onClick={() =>
+                  data.nextLessonId && navigate(ROUTES.CLIENT.LESSON_LEARNING(data.nextLessonId))
+                }
+              >
+                Bài tiếp theo
+              </Button>
+            </div>
+          </footer>
+        </article>
+
+        {/* Zone 3: ToC, Resources, Practice & AI Panel */}
+        <aside className="lg:col-span-3 min-w-0 rounded-[12px] border border-[#E5E1EF] bg-white p-4 lg:sticky lg:top-20 space-y-4 shadow-xs">
+          <Tabs
+            activeKey={rightTab}
+            onChange={(k) => setRightTab(k as 'toc' | 'resources')}
+            items={[
+              { key: 'toc', label: 'Mục lục' },
+              { key: 'resources', label: 'Tài nguyên' },
+            ]}
+          />
+
+          {rightTab === 'toc' && (
+            <div className="space-y-3">
+              <div className="flex items-center gap-1.5 text-[13px] font-semibold text-[#17243A]">
+                <ListOrdered className="h-4 w-4 text-[#6D28D9]" />
+                <span>Mục lục bài học</span>
+              </div>
+              {headings.length === 0 ? (
+                <p className="text-[13px] text-[#637189]">Bài học không có đề mục con.</p>
+              ) : (
+                <ul className="space-y-1 max-h-80 overflow-y-auto pr-1">
+                  {headings.map((h, idx) => (
+                    <li key={`${h.id}-${idx}`}>
+                      <a
+                        href={`#${h.id}`}
+                        className={cn(
+                          'block py-1 px-2 rounded-[6px] text-[13px] text-[#334155] hover:bg-[#F3E8FF] hover:text-[#6D28D9] transition-colors',
+                          h.level === 3 && 'pl-5 text-[12px] text-[#637189]'
+                        )}
+                      >
+                        {h.text}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              {editorMeta && (
+                <div className="pt-3 border-t border-[#E5E1EF] space-y-2">
+                  <p className="text-[12px] font-semibold text-[#171329]">Kiến thức tiên quyết</p>
+                  <ul className="list-disc pl-4 space-y-1 text-[12px] text-[#637189]">
+                    {editorMeta.prerequisites.map((pre) => (
+                      <li key={pre}>{pre}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
+
+          {rightTab === 'resources' && (
+            <div className="space-y-5">
+              <div className="space-y-2">
+                <h3 className="text-[13px] font-semibold text-[#17243A]">Tài liệu đính kèm</h3>
+                {data.resources.length === 0 ? (
+                  <p className="text-[13px] text-[#637189]">Bài học này không có tài liệu đính kèm.</p>
+                ) : (
+                  <ul className="space-y-2">
+                    {data.resources.map((res) => (
+                      <li key={res.id}>
+                        <a
+                          href={res.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="block p-3 rounded-[8px] border border-[#E5E1EF] hover:border-[#6D28D9] hover:bg-[#F8FAFC] transition-colors space-y-1"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#17243A]">
+                              <FileText className="h-3.5 w-3.5 text-[#6D28D9] shrink-0" />
+                              {res.title}
+                            </span>
+                            <ExternalLink className="h-3.5 w-3.5 text-[#637189] shrink-0" />
+                          </div>
+                          <div className="flex items-center gap-2 text-[11px] text-[#637189]">
+                            <span>{res.resourceType}</span>
+                            {res.fileSizeBytes != null && <span>• {formatFileSize(res.fileSizeBytes)}</span>}
+                          </div>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              <div className="space-y-2 pt-3 border-t border-[#E5E1EF]">
+                <h3 className="text-[13px] font-semibold text-[#17243A]">Bài tập thực hành liên quan</h3>
+                {data.relatedProblems.length === 0 ? (
+                  <p className="text-[13px] text-[#637189]">Chưa có bài tập gắn với bài học này.</p>
+                ) : (
+                  <ul className="space-y-2">
+                    {data.relatedProblems.map((prb) => (
+                      <li key={prb.id}>
+                        <Link
+                          to={ROUTES.CLIENT.PROBLEM_WORKSPACE(prb.id)}
+                          className="flex items-center justify-between gap-2 p-2.5 rounded-[8px] border border-[#E5E1EF] hover:border-[#6D28D9] hover:bg-[#F3E8FF]/40 text-[13px]"
+                        >
+                          <span className="inline-flex items-center gap-1.5 font-medium text-[#17243A] truncate">
+                            <FileCode2 className="h-3.5 w-3.5 text-[#087F8C] shrink-0" />
+                            {prb.code} — {prb.title}
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+          )}
+        </aside>
+      </div>
+    </div>
+  );
+}

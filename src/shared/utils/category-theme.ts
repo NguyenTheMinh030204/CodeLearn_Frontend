@@ -11,11 +11,11 @@ export interface CategoryTheme {
 
 const CATEGORY_THEMES: Record<string, CategoryTheme> = {
   'cat-programming': {
-    accentHex: '#1769D2',
-    bgSoft: '#EAF3FF',
-    border: '#BFDBFE',
-    text: '#123B75',
-    badgeTone: 'info',
+    accentHex: '#6D28D9',
+    bgSoft: '#F3E8FF',
+    border: '#DDD6FE',
+    text: '#4C1D95',
+    badgeTone: 'brand',
     shortLabel: 'Nền tảng',
   },
   'cat-dsa': {
@@ -43,11 +43,11 @@ const CATEGORY_THEMES: Record<string, CategoryTheme> = {
     shortLabel: 'Frontend',
   },
   'cat-backend': {
-    accentHex: '#123B75',
-    bgSoft: '#EAF3FF',
-    border: '#BFD4F2',
-    text: '#123B75',
-    badgeTone: 'brand',
+    accentHex: '#6D28D9',
+    bgSoft: '#F5F3FF',
+    border: '#DDD6FE',
+    text: '#4C1D95',
+    badgeTone: 'purple',
     shortLabel: 'Backend',
   },
   'cat-database': {
@@ -69,11 +69,11 @@ const CATEGORY_THEMES: Record<string, CategoryTheme> = {
 };
 
 const DEFAULT_THEME: CategoryTheme = {
-  accentHex: '#1769D2',
-  bgSoft: '#EAF3FF',
-  border: '#BFDBFE',
-  text: '#123B75',
-  badgeTone: 'info',
+  accentHex: '#6D28D9',
+  bgSoft: '#F3E8FF',
+  border: '#DDD6FE',
+  text: '#4C1D95',
+  badgeTone: 'brand',
   shortLabel: 'Lập trình',
 };
 

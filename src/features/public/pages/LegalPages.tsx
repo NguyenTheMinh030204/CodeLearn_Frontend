@@ -27,7 +27,7 @@ function LegalShell({
   return (
     <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0B0F17] text-[#0F172A] dark:text-[#F1F5F9] flex flex-col">
       <header className="h-14 border-b border-[#E2E8F0] dark:border-[#1F2937] bg-white dark:bg-[#111827] px-4 sm:px-6 flex items-center justify-between sticky top-0 z-20">
-        <Link to={backPath} className="inline-flex items-center gap-2 text-[14px] font-medium text-[#2563EB] hover:underline">
+        <Link to={backPath} className="inline-flex items-center gap-2 text-[14px] font-medium text-[#6D28D9] dark:text-[#A855F7] hover:underline">
           <ArrowLeft className="h-4 w-4" />
           <span>Quay lại CodeLearn</span>
         </Link>
@@ -37,7 +37,7 @@ function LegalShell({
       <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12">
         <article className="rounded-[12px] border border-[#E2E8F0] dark:border-[#1F2937] bg-white dark:bg-[#111827] p-6 sm:p-10 space-y-6 shadow-xs">
           <header className="pb-5 border-b border-[#E2E8F0] dark:border-[#1F2937] space-y-2">
-            <div className="inline-flex items-center gap-2 text-[12px] font-medium text-[#2563EB]">
+            <div className="inline-flex items-center gap-2 text-[12px] font-medium text-[#6D28D9] dark:text-[#A855F7]">
               {icon}
               <span>Tài liệu pháp lý & vận hành CodeLearn</span>
             </div>
@@ -51,10 +51,10 @@ function LegalShell({
 
           <footer className="pt-6 border-t border-[#E2E8F0] dark:border-[#1F2937] flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-4 text-[13px]">
-              <Link to={ROUTES.TERMS} className="text-[#2563EB] hover:underline">
+              <Link to={ROUTES.TERMS} className="text-[#6D28D9] dark:text-[#A855F7] hover:underline">
                 Điều khoản sử dụng
               </Link>
-              <Link to={ROUTES.PRIVACY} className="text-[#2563EB] hover:underline">
+              <Link to={ROUTES.PRIVACY} className="text-[#6D28D9] dark:text-[#A855F7] hover:underline">
                 Chính sách bảo mật dữ liệu học tập
               </Link>
             </div>

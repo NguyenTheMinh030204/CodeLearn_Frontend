@@ -48,7 +48,7 @@ export function VerifyEmailPage() {
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {errorMsg && (
-          <div role="alert" className="p-3 rounded-[6px] border border-[#FECACA] bg-[#FEF2F2] text-[13px] text-[#D45656]">
+          <div role="alert" className="p-3 rounded-[6px] border border-[#FECACA] bg-[#FEF2F2] text-[13px] text-[#DC2626]">
             {errorMsg}
           </div>
         )}

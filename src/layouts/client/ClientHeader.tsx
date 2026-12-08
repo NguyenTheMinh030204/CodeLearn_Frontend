@@ -53,7 +53,7 @@ const DEMO_NOTIFICATIONS = [
 ];
 
 export function ClientHeader() {
-  const { user, logout, openAuthModal } = useAuth();
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -93,13 +93,13 @@ export function ClientHeader() {
   };
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-30 h-16 bg-white/95 dark:bg-[#111827]/95 backdrop-blur-sm border-b border-[#E3E9F2] dark:border-[#1F2937] shadow-xs print:hidden">
+    <header className="fixed top-0 left-0 right-0 z-30 h-16 bg-white/95 dark:bg-[#241747]/95 backdrop-blur-sm border-b border-[#E5E1EF] dark:border-[#362666] shadow-xs print:hidden">
       <div className="max-w-7xl mx-auto h-full px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4">
         {/* Left: Logo + Main Nav */}
         <div className="flex items-center gap-3 xl:gap-6 min-w-0">
           <Link
             to={ROUTES.CLIENT.HOME}
-            className="inline-flex items-center text-[#0F172A] dark:text-[#F1F5F9] shrink-0"
+            className="inline-flex items-center text-[#171329] dark:text-[#F8FAFC] shrink-0"
           >
             <BrandLogo size="md" textClassName="text-[18px]" />
           </Link>
@@ -109,22 +109,12 @@ export function ClientHeader() {
               <NavLink
                 key={item.to}
                 to={item.to}
-                onClick={(e) => {
-                  if (!user && item.to === ROUTES.CLIENT.CV_BUILDER) {
-                    e.preventDefault();
-                    openAuthModal({
-                      mode: 'login',
-                      message: 'Vui lòng đăng nhập hoặc đăng ký để sử dụng công cụ Tạo CV.',
-                      redirectTo: ROUTES.CLIENT.CV_BUILDER,
-                    });
-                  }
-                }}
                 className={({ isActive }) =>
                   cn(
                     'px-2.5 xl:px-3 py-1.5 rounded-[6px] text-[13.5px] xl:text-[14px] font-medium transition-colors whitespace-nowrap',
                     isActive
-                      ? 'bg-[#EAF3FF] text-[#1769D2]'
-                      : 'text-[#475569] hover:text-[#123B75] hover:bg-[#F7F9FC]'
+                      ? 'bg-[#F3E8FF] text-[#6D28D9] dark:bg-[#6D28D9]/20 dark:text-[#E9D5FF]'
+                      : 'text-[#625B75] hover:text-[#171329] hover:bg-[#F5F3FF] dark:text-[#94A3B8] dark:hover:text-[#F8FAFC] dark:hover:bg-[#211B3D]'
                   )
                 }
               >
@@ -144,7 +134,7 @@ export function ClientHeader() {
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Tìm khóa học..."
               aria-label="Tìm kiếm khóa học"
-              className="h-9 w-36 lg:w-44 xl:w-56 pl-9 pr-3 rounded-[8px] border border-[#E5E5E5] bg-[#FAFAFA] text-[13px] text-[#0A0A0A] placeholder:text-[#888888] focus:bg-white focus:border-[#0A0A0A] focus:outline-none transition-colors"
+              className="h-9 w-36 lg:w-44 xl:w-56 pl-9 pr-3 rounded-[8px] border border-[#E5E1EF] bg-[#F8FAFC] text-[13px] text-[#171329] placeholder:text-[#94A3B8] focus:bg-white focus:border-[#6D28D9] focus:outline-none transition-colors dark:border-[#362666] dark:bg-[#1A1033] dark:text-[#F8FAFC] dark:focus:border-[#A855F7]"
             />
           </form>
 
@@ -165,7 +155,7 @@ export function ClientHeader() {
               >
                 <Bell className="h-4 w-4" />
                 {unreadCount > 0 && (
-                  <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[#00B48A]" />
+                  <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[#6D28D9]" />
                 )}
               </IconButton>
 
@@ -197,10 +187,10 @@ export function ClientHeader() {
           {/* Guest Auth Actions */}
           {!user && (
             <div className="hidden sm:flex items-center gap-2">
-              <Button variant="outline" size="sm" onClick={() => openAuthModal('login')}>
+              <Button variant="outline" size="sm" onClick={() => navigate(ROUTES.LOGIN)}>
                 Đăng nhập
               </Button>
-              <Button size="sm" onClick={() => openAuthModal('register')}>
+              <Button size="sm" onClick={() => navigate(ROUTES.REGISTER)}>
                 Đăng ký
               </Button>
             </div>
@@ -333,21 +323,11 @@ export function ClientHeader() {
                   <NavLink
                     key={item.to}
                     to={item.to}
-                    onClick={(e) => {
-                      setMobileOpen(false);
-                      if (!user && item.to === ROUTES.CLIENT.CV_BUILDER) {
-                        e.preventDefault();
-                        openAuthModal({
-                          mode: 'login',
-                          message: 'Vui lòng đăng nhập hoặc đăng ký để sử dụng công cụ Tạo CV.',
-                          redirectTo: ROUTES.CLIENT.CV_BUILDER,
-                        });
-                      }
-                    }}
+                    onClick={() => setMobileOpen(false)}
                     className={({ isActive }) =>
                       cn(
                         'block px-3 py-2.5 rounded-[6px] text-[14px] font-medium',
-                        isActive ? 'bg-[#2563EB] text-white' : 'text-[#3A3A3C] hover:bg-[#F7F7F7]'
+                        isActive ? 'bg-[#6D28D9] text-white' : 'text-[#334155] hover:bg-[#F5F3FF] dark:text-[#CBD5E1] dark:hover:bg-[#211B3D]'
                       )
                     }
                   >
@@ -415,7 +395,7 @@ export function ClientHeader() {
                     variant="outline"
                     onClick={() => {
                       setMobileOpen(false);
-                      openAuthModal('login');
+                      navigate(ROUTES.LOGIN);
                     }}
                   >
                     Đăng nhập
@@ -423,7 +403,7 @@ export function ClientHeader() {
                   <Button
                     onClick={() => {
                       setMobileOpen(false);
-                      openAuthModal('register');
+                      navigate(ROUTES.REGISTER);
                     }}
                   >
                     Đăng ký

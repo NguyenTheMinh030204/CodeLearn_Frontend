@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { ROUTES } from '@/app/routes/route-paths';
@@ -13,13 +12,7 @@ export function RedirectToHomeWithAuth({
   message?: string;
   redirectTo?: string;
 }) {
-  const { user, loading, openAuthModal } = useAuth();
-
-  useEffect(() => {
-    if (!loading && !user) {
-      openAuthModal({ mode, message, redirectTo });
-    }
-  }, [loading, user, mode, message, redirectTo, openAuthModal]);
+  const { user, loading } = useAuth();
 
   if (loading) {
     return <BrandLoader fullScreen />;
@@ -29,7 +22,42 @@ export function RedirectToHomeWithAuth({
     return <Navigate to={ROUTES.ADMIN.DASHBOARD} replace />;
   }
 
-  return <Navigate to={ROUTES.CLIENT.HOME} replace />;
+  if (user) {
+    return <Navigate to={ROUTES.CLIENT.HOME} replace />;
+  }
+
+  const target =
+    mode === 'register'
+      ? ROUTES.REGISTER
+      : mode === 'forgot'
+        ? ROUTES.FORGOT_PASSWORD
+        : ROUTES.LOGIN;
+
+  return (
+    <Navigate
+      to={target}
+      replace
+      state={message || redirectTo ? { message, redirectTo } : undefined}
+    />
+  );
+}
+
+export function GuestOnly() {
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return <BrandLoader fullScreen />;
+  }
+
+  if (user?.role === 'Admin') {
+    return <Navigate to={ROUTES.ADMIN.DASHBOARD} replace />;
+  }
+
+  if (user) {
+    return <Navigate to={ROUTES.CLIENT.HOME} replace />;
+  }
+
+  return <Outlet />;
 }
 
 export function HomeRedirect() {
@@ -87,13 +115,20 @@ export function RequireAuth() {
 
 export function RequireAdmin() {
   const { user, loading } = useAuth();
+  const location = useLocation();
 
   if (loading) {
     return <BrandLoader fullScreen />;
   }
 
   if (!user) {
-    return <RedirectToHomeWithAuth mode="login" />;
+    return (
+      <RedirectToHomeWithAuth
+        mode="login"
+        message="Vui lòng đăng nhập bằng tài khoản quản trị để tiếp tục."
+        redirectTo={`${location.pathname}${location.search}`}
+      />
+    );
   }
 
   if (user.role !== 'Admin') {

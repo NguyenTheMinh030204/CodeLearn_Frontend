@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { KeyRound, RefreshCw } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { ROUTES } from '@/app/routes/route-paths';
 import { AuthLayout } from '@/layouts/auth/AuthLayout';
@@ -14,6 +14,7 @@ import { PasswordInput } from '@/shared/components/ui/PasswordInput';
 
 export function RegisterPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { refreshUser } = useAuth();
   const { showToast } = useToast();
 
@@ -159,11 +160,11 @@ export function RegisterPage() {
 
           <p className="text-[12px] text-[#64748B] text-center leading-relaxed">
             Bằng việc đăng ký, bạn đồng ý với{' '}
-            <Link to={ROUTES.TERMS} className="text-[#2563EB] hover:underline">
+            <Link to={ROUTES.TERMS} className="text-[#6D28D9] dark:text-[#A855F7] hover:underline">
               Điều khoản sử dụng
             </Link>{' '}
             và{' '}
-            <Link to={ROUTES.PRIVACY} className="text-[#2563EB] hover:underline">
+            <Link to={ROUTES.PRIVACY} className="text-[#6D28D9] dark:text-[#A855F7] hover:underline">
               Chính sách bảo mật dữ liệu học tập
             </Link>
             .
@@ -180,8 +181,8 @@ export function RegisterPage() {
             </div>
           )}
 
-          <div className="p-3.5 rounded-[8px] border border-[#BFDBFE] bg-[#EFF6FF] dark:bg-[#172554]/50 dark:border-[#1E40AF] flex items-center justify-between gap-2 text-[13px]">
-            <span className="text-[#1E3A8A] dark:text-[#BFDBFE]">
+          <div className="p-3.5 rounded-[8px] border border-[#DDD6FE] bg-[#F5F3FF] dark:bg-[#2E1065]/50 dark:border-[#5B21B6] flex items-center justify-between gap-2 text-[13px]">
+            <span className="text-[#4C1D95] dark:text-[#D8B4FE]">
               Mã OTP demo cục bộ: <strong className="font-mono text-[14px]">{demoOtp}</strong>
             </span>
             <Badge tone="info">Demo OTP</Badge>
@@ -212,7 +213,7 @@ export function RegisterPage() {
             <button
               type="button"
               onClick={handleResendOtp}
-              className="inline-flex items-center gap-1 text-[#2563EB] hover:underline"
+              className="inline-flex items-center gap-1 text-[#6D28D9] dark:text-[#A855F7] hover:underline"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               <span>Gửi lại mã OTP</span>
@@ -223,7 +224,11 @@ export function RegisterPage() {
 
       <p className="text-[13px] text-[#64748B] text-center mt-5">
         Đã có tài khoản?{' '}
-        <Link to={ROUTES.LOGIN} className="font-medium text-[#2563EB] hover:underline">
+        <Link
+          to={ROUTES.LOGIN}
+          state={location.state}
+          className="font-medium text-[#6D28D9] dark:text-[#A855F7] hover:underline"
+        >
           Đăng nhập
         </Link>
       </p>

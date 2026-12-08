@@ -17,7 +17,7 @@ export function Select({ options, placeholder, error, className, ...rest }: Sele
           'w-full h-9 appearance-none rounded-[6px] border bg-white dark:bg-[#0F172A] pl-3 pr-8 text-[14px] text-[#0F172A] dark:text-[#F1F5F9] transition-colors focus:outline-none disabled:bg-[#F1F5F9] dark:disabled:bg-[#1E293B] disabled:text-[#64748B] disabled:cursor-not-allowed',
           error
             ? 'border-[#DC2626] focus:ring-2 focus:ring-[#DC2626]/20'
-            : 'border-[#E2E8F0] dark:border-[#334155] focus:border-[#2563EB] dark:focus:border-[#3B82F6] focus:ring-2 focus:ring-[#2563EB]/15'
+            : 'border-[#E5E1EF] dark:border-[#362666] focus:border-[#6D28D9] dark:focus:border-[#A855F7] focus:ring-2 focus:ring-[#6D28D9]/15'
         )}
         {...rest}
       >

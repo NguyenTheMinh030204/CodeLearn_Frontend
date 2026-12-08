@@ -13,8 +13,8 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { ROUTES } from '@/app/routes/route-paths';
 import { env } from '@/config/env';
-import { CodeShowcase } from '@/features/client/shared/components/CodeShowcase';
-import { CourseIllustration } from '@/features/client/shared/components/CourseIllustration';
+import { CodeShowcase } from '@/features/client/components/CodeShowcase';
+import { CourseIllustration } from '@/features/client/components/CourseIllustration';
 import {
   judgeService,
   learningService,
@@ -44,8 +44,8 @@ const LANDING_CODE = `public class Solution {
 const LEARNING_STEPS = [
   {
     step: '01',
-    icon: <BookOpen className="h-5 w-5 text-[#1769D2]" />,
-    bg: 'bg-[#EAF3FF]',
+    icon: <BookOpen className="h-5 w-5 text-[#6D28D9]" />,
+    bg: 'bg-[#F3E8FF]',
     title: 'Học bài giảng có chiều sâu',
     description:
       'Mỗi bài học kết hợp video hướng dẫn, giáo trình Markdown chi tiết, ví dụ code có output và bảng lỗi thường gặp.',
@@ -99,22 +99,22 @@ export function LandingPage() {
     user?.role === 'Admin' ? ROUTES.ADMIN.DASHBOARD : ROUTES.CLIENT.HOME;
 
   return (
-    <div className="min-h-screen bg-[#F7F9FC] text-[#17243A] flex flex-col">
+    <div className="min-h-screen bg-[#F8FAFC] text-[#17243A] flex flex-col">
       {/* Header */}
-      <header className="h-16 border-b border-[#E3E9F2] bg-white sticky top-0 z-20 shadow-xs">
+      <header className="h-16 border-b border-[#E5E1EF] bg-white sticky top-0 z-20 shadow-xs">
         <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4">
           <Link to={ROUTES.HOME} className="inline-flex items-center text-[#0F172A] dark:text-[#F1F5F9]">
             <BrandLogo size="md" textClassName="text-[17px]" />
           </Link>
 
           <nav className="hidden md:flex items-center gap-6 text-[14px] font-medium text-[#475569]">
-            <a href="#categories" className="hover:text-[#1769D2] transition-colors">
+            <a href="#categories" className="hover:text-[#6D28D9] transition-colors">
               Danh mục
             </a>
-            <a href="#featured-courses" className="hover:text-[#1769D2] transition-colors">
+            <a href="#featured-courses" className="hover:text-[#6D28D9] transition-colors">
               Khóa học nổi bật
             </a>
-            <a href="#sample-problems" className="hover:text-[#1769D2] transition-colors">
+            <a href="#sample-problems" className="hover:text-[#6D28D9] transition-colors">
               Bài tập mẫu
             </a>
           </nav>
@@ -150,13 +150,13 @@ export function LandingPage() {
 
       <main className="flex-1">
         {/* Hero */}
-        <section className="border-b border-[#E3E9F2] bg-white">
+        <section className="border-b border-[#E5E1EF] bg-white">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-16 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             <div className="lg:col-span-6 min-w-0 space-y-5">
               <Badge tone="info" icon={<PlayCircle className="h-3.5 w-3.5" />}>
                 Học tập • Thực hành Code • Trợ lý AI
               </Badge>
-              <h1 className="text-[32px] sm:text-[42px] font-bold tracking-tight text-[#123B75] leading-[1.15]">
+              <h1 className="text-[32px] sm:text-[42px] font-bold tracking-tight text-[#171329] leading-[1.15]">
                 Học lập trình bài bản từ nền tảng đến thực hành giải thuật.
               </h1>
               <p className="text-[16px] text-[#475569] leading-relaxed">
@@ -212,7 +212,7 @@ export function LandingPage() {
         <section id="categories" className="max-w-7xl mx-auto px-4 sm:px-6 py-12">
           <div className="flex items-end justify-between gap-4 mb-6">
             <div>
-              <h2 className="text-[22px] font-bold text-[#123B75]">7 danh mục học tập cốt lõi</h2>
+              <h2 className="text-[22px] font-bold text-[#171329]">7 danh mục học tập cốt lõi</h2>
               <p className="text-[14px] text-[#637189] mt-1">
                 Phân nhóm kiến thức rõ ràng từ tư duy nền tảng đến Frontend, Backend, CSDL và DevTools.
               </p>
@@ -225,7 +225,7 @@ export function LandingPage() {
                 <Link
                   key={cat.id}
                   to={user ? `${ROUTES.CLIENT.COURSES}?category=${cat.id}` : ROUTES.LOGIN}
-                  className="p-4 rounded-[10px] border border-[#E3E9F2] bg-white hover:border-[#1769D2] transition-colors space-y-2 shadow-xs"
+                  className="p-4 rounded-[10px] border border-[#E5E1EF] bg-white hover:border-[#6D28D9] transition-colors space-y-2 shadow-xs"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
@@ -233,7 +233,7 @@ export function LandingPage() {
                         <img
                           src={cat.thumbnailUrl}
                           alt={cat.name}
-                          className="h-6 w-6 rounded-[6px] object-cover border border-[#E3E9F2]"
+                          className="h-6 w-6 rounded-[6px] object-cover border border-[#E5E1EF]"
                         />
                       )}
                       <Badge tone={theme.badgeTone}>{theme.shortLabel}</Badge>
@@ -249,11 +249,11 @@ export function LandingPage() {
         </section>
 
         {/* Featured Courses */}
-        <section id="featured-courses" className="bg-white border-y border-[#E3E9F2] py-14">
+        <section id="featured-courses" className="bg-white border-y border-[#E5E1EF] py-14">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <h2 className="text-[22px] font-bold text-[#123B75]">Khóa học nổi bật</h2>
+                <h2 className="text-[22px] font-bold text-[#171329]">Khóa học nổi bật</h2>
                 <p className="text-[14px] text-[#637189] mt-1">
                   Bắt đầu với các lộ trình trọng tâm có video bài giảng và bài tập thực hành gắn kèm.
                 </p>
@@ -272,7 +272,7 @@ export function LandingPage() {
                   <Link
                     key={course.id}
                     to={user ? ROUTES.CLIENT.COURSE_DETAIL(course.id) : ROUTES.LOGIN}
-                    className="rounded-[12px] border border-[#E3E9F2] bg-white overflow-hidden hover:border-[#1769D2] hover:shadow-sm transition-all flex flex-col"
+                    className="rounded-[12px] border border-[#E5E1EF] bg-white overflow-hidden hover:border-[#6D28D9] hover:shadow-sm transition-all flex flex-col"
                   >
                     <CourseIllustration
                       categoryCode={course.categoryCode}
@@ -295,7 +295,7 @@ export function LandingPage() {
                           <Layers className="h-3.5 w-3.5" />
                           {course.chapterCount} chương • {course.lessonCount} bài
                         </span>
-                        <span className="font-medium text-[#1769D2]">{course.level}</span>
+                        <span className="font-medium text-[#6D28D9]">{course.level}</span>
                       </div>
                     </div>
                   </Link>
@@ -308,7 +308,7 @@ export function LandingPage() {
         {/* How It Works: Học - Thực hành - Theo dõi */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 py-14">
           <div className="mb-8">
-            <h2 className="text-[22px] font-bold text-[#123B75]">
+            <h2 className="text-[22px] font-bold text-[#171329]">
               Quy trình Học – Thực hành – Theo dõi tiến độ
             </h2>
             <p className="text-[14px] text-[#637189] mt-1">
@@ -319,7 +319,7 @@ export function LandingPage() {
             {LEARNING_STEPS.map((item) => (
               <div
                 key={item.step}
-                className="p-6 rounded-[12px] border border-[#E3E9F2] bg-white space-y-3 shadow-xs"
+                className="p-6 rounded-[12px] border border-[#E5E1EF] bg-white space-y-3 shadow-xs"
               >
                 <div className="flex items-center justify-between">
                   <div className={`h-10 w-10 rounded-[8px] ${item.bg} flex items-center justify-center`}>
@@ -337,11 +337,11 @@ export function LandingPage() {
         </section>
 
         {/* Sample Problems */}
-        <section id="sample-problems" className="bg-white border-t border-[#E3E9F2] py-14">
+        <section id="sample-problems" className="bg-white border-t border-[#E5E1EF] py-14">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <h2 className="text-[22px] font-bold text-[#123B75]">Bài tập thực hành mẫu</h2>
+                <h2 className="text-[22px] font-bold text-[#171329]">Bài tập thực hành mẫu</h2>
                 <p className="text-[14px] text-[#637189] mt-1">
                   Luyện tập từ bài cơ bản đến thuật toán nâng cao và truy vấn SQL.
                 </p>
@@ -358,7 +358,7 @@ export function LandingPage() {
                 <Link
                   key={prb.id}
                   to={user ? ROUTES.CLIENT.PROBLEM_WORKSPACE(prb.id) : ROUTES.LOGIN}
-                  className="p-4 rounded-[10px] border border-[#E3E9F2] bg-[#F7F9FC] hover:bg-white hover:border-[#1769D2] transition-all flex items-center justify-between gap-3"
+                  className="p-4 rounded-[10px] border border-[#E5E1EF] bg-[#F8FAFC] hover:bg-white hover:border-[#6D28D9] transition-all flex items-center justify-between gap-3"
                 >
                   <div className="min-w-0 space-y-1">
                     <span className="text-[11px] font-mono font-semibold text-[#637189]">{prb.code}</span>
@@ -383,10 +383,10 @@ export function LandingPage() {
         </section>
       </main>
 
-      <footer className="border-t border-[#E3E9F2] bg-white py-6">
+      <footer className="border-t border-[#E5E1EF] bg-white py-6">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-[13px] text-[#637189]">
           <div className="flex items-center gap-2">
-            <MessageSquareText className="h-4 w-4 text-[#1769D2]" />
+            <MessageSquareText className="h-4 w-4 text-[#6D28D9]" />
             <span>CodeLearn — Website hỗ trợ học tập và thực hành lập trình tích hợp AI</span>
           </div>
           <span>Phiên bản giao diện Demo (Client & Admin)</span>

@@ -41,7 +41,7 @@ export function ForgotPasswordPage() {
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {errorMsg && (
-          <div role="alert" className="p-3 rounded-[6px] border border-[#FECACA] bg-[#FEF2F2] text-[13px] text-[#D45656]">
+          <div role="alert" className="p-3 rounded-[6px] border border-[#FECACA] bg-[#FEF2F2] text-[13px] text-[#DC2626]">
             {errorMsg}
           </div>
         )}
@@ -58,8 +58,8 @@ export function ForgotPasswordPage() {
           Gửi mã xác nhận
         </Button>
       </form>
-      <p className="text-[13px] text-[#5A5A5C] text-center mt-5">
-        <Link to={ROUTES.LOGIN} className="hover:underline text-[#0A0A0A]">
+      <p className="text-[13px] text-[#625B75] dark:text-[#B4ACC9] text-center mt-5">
+        <Link to={ROUTES.LOGIN} className="hover:underline text-[#6D28D9] dark:text-[#A855F7] font-medium">
           Quay lại đăng nhập
         </Link>
       </p>

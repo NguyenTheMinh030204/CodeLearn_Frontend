@@ -1,5 +1,4 @@
 import { Outlet, useLocation } from 'react-router-dom';
-import { FloatingAiWidget } from '@/features/client/tools/ai-assistant/components/FloatingAiWidget';
 import { ClientFooter } from './ClientFooter';
 import { ClientHeader } from './ClientHeader';
 import { cn } from '@/shared/utils/cn';
@@ -24,7 +23,6 @@ export function ClientLayout() {
       </main>
 
       <ClientFooter />
-      <FloatingAiWidget />
     </div>
   );
 }

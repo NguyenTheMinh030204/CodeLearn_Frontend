@@ -259,9 +259,9 @@ export function AuthModal() {
         {authModalMessage && (
           <div
             role="status"
-            className="p-3 rounded-[8px] border border-[#BFDBFE] bg-[#EFF6FF] dark:bg-[#1E293B] dark:border-[#334155] flex items-start gap-2.5 text-[13px] text-[#1E3A8A] dark:text-[#93C5FD]"
+            className="p-3 rounded-[8px] border border-[#DDD6FE] bg-[#F5F3FF] dark:bg-[#2E1F59]/70 dark:border-[#5B21B6] flex items-start gap-2.5 text-[13px] text-[#4C1D95] dark:text-[#D8B4FE]"
           >
-            <Info className="h-4 w-4 text-[#2563EB] shrink-0 mt-0.5" />
+            <Info className="h-4 w-4 text-[#6D28D9] dark:text-[#A855F7] shrink-0 mt-0.5" />
             <span>{authModalMessage}</span>
           </div>
         )}
@@ -342,7 +342,7 @@ export function AuthModal() {
                   setForgotEmail(loginEmail);
                   openAuthModal('forgot');
                 }}
-                className="text-[#2563EB] hover:underline font-medium"
+                className="text-[#6D28D9] dark:text-[#A855F7] hover:underline font-medium"
               >
                 Quên mật khẩu?
               </button>
@@ -407,9 +407,9 @@ export function AuthModal() {
             </form>
           ) : (
             <form onSubmit={handleResetPasswordSubmit} className="space-y-4">
-              <div className="p-3.5 rounded-[8px] border border-[#DBEAFE] bg-[#EFF6FF] dark:bg-[#1E293B] dark:border-[#334155] flex items-center justify-between">
+              <div className="p-3.5 rounded-[8px] border border-[#DDD6FE] bg-[#F5F3FF] dark:bg-[#2E1F59]/70 dark:border-[#5B21B6] flex items-center justify-between">
                 <div className="flex items-center gap-2 text-[12.5px] text-[#1E3A8A] dark:text-[#93C5FD]">
-                  <KeyRound className="h-4 w-4 text-[#2563EB] shrink-0" />
+                  <KeyRound className="h-4 w-4 text-[#6D28D9] dark:text-[#A855F7] shrink-0" />
                   <span>Mã xác nhận:</span>
                 </div>
                 <Badge tone="brand" className="font-mono text-[13px] tracking-widest">
@@ -451,7 +451,7 @@ export function AuthModal() {
                 <button
                   type="button"
                   onClick={() => openAuthModal('login')}
-                  className="text-[#2563EB] hover:underline font-medium"
+                  className="text-[#6D28D9] dark:text-[#A855F7] hover:underline font-medium"
                 >
                   Quay lại đăng nhập
                 </button>
@@ -517,9 +517,9 @@ export function AuthModal() {
           </form>
         ) : (
           <form onSubmit={handleOtpSubmit} className="space-y-4">
-            <div className="p-3.5 rounded-[8px] border border-[#DBEAFE] bg-[#EFF6FF] dark:bg-[#1E293B] dark:border-[#334155] flex items-center justify-between">
+            <div className="p-3.5 rounded-[8px] border border-[#DDD6FE] bg-[#F5F3FF] dark:bg-[#2E1F59]/70 dark:border-[#5B21B6] flex items-center justify-between">
               <div className="flex items-center gap-2 text-[12.5px] text-[#1E3A8A] dark:text-[#93C5FD]">
-                <KeyRound className="h-4 w-4 text-[#2563EB] shrink-0" />
+                <KeyRound className="h-4 w-4 text-[#6D28D9] dark:text-[#A855F7] shrink-0" />
                 <span>Mã OTP:</span>
               </div>
               <Badge tone="brand" className="font-mono text-[13px] tracking-widest">
@@ -553,7 +553,7 @@ export function AuthModal() {
               <button
                 type="button"
                 onClick={() => showToast(`Đã gửi lại mã OTP: ${demoOtp}`, 'info')}
-                className="inline-flex items-center gap-1 text-[#2563EB] hover:underline font-medium"
+                className="inline-flex items-center gap-1 text-[#6D28D9] dark:text-[#A855F7] hover:underline font-medium"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
                 Gửi lại OTP

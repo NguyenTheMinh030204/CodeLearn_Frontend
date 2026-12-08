@@ -20,7 +20,7 @@ export function BrandLoader({
       <div className="relative h-20 w-20 flex items-center justify-center">
         <span
           aria-hidden="true"
-          className="absolute inset-0 rounded-full border-[3px] border-[#DBEAFE] border-t-[#2563EB] dark:border-[#1E293B] dark:border-t-[#3B82F6] animate-spin"
+          className="absolute inset-0 rounded-full border-[3px] border-[#F3E8FF] border-t-[#6D28D9] dark:border-[#362666] dark:border-t-[#A855F7] animate-spin"
         />
         <OwlLogoMark className="h-12 w-12 rounded-[12px] shadow-xs" />
       </div>

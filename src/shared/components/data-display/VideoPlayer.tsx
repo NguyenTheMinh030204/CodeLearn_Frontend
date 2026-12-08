@@ -68,14 +68,14 @@ export function VideoPlayer({
 
   if (!videoUrl || !videoUrl.trim()) {
     return (
-      <div className="rounded-[10px] border border-dashed border-[#CBD5E1] bg-[#F7F9FC] p-5 flex items-center justify-between gap-4">
+      <div className="rounded-[10px] border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-5 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <span className="h-10 w-10 rounded-[8px] bg-[#EAF3FF] text-[#1769D2] flex items-center justify-center shrink-0">
+          <span className="h-10 w-10 rounded-[8px] bg-[#F3E8FF] text-[#6D28D9] flex items-center justify-center shrink-0">
             <PlayCircle className="h-5 w-5" />
           </span>
           <div>
-            <p className="text-[14px] font-semibold text-[#17243A]">Bài học này chưa có video</p>
-            <p className="text-[13px] text-[#637189]">
+            <p className="text-[14px] font-semibold text-[#111827]">Bài học này chưa có video</p>
+            <p className="text-[13px] text-[#64748B]">
               Bạn có thể học trực tiếp qua giáo trình Markdown, ví dụ mã nguồn và tài liệu đính kèm bên dưới.
             </p>
           </div>
@@ -93,7 +93,7 @@ export function VideoPlayer({
         <div className="flex items-start gap-3">
           <AlertCircle className="h-5 w-5 text-[#E87524] shrink-0 mt-0.5" />
           <div className="space-y-1">
-            <p className="text-[14px] font-semibold text-[#17243A]">
+            <p className="text-[14px] font-semibold text-[#111827]">
               Không thể nhúng trình phát video trực tiếp
             </p>
             <p className="text-[13px] text-[#475569]">
@@ -111,7 +111,7 @@ export function VideoPlayer({
   }
 
   return (
-    <div className="rounded-[12px] border border-[#E3E9F2] bg-[#F7F9FC] overflow-hidden shadow-xs">
+    <div className="rounded-[12px] border border-[#E3E9F2] bg-[#F8FAFC] overflow-hidden shadow-xs">
       <div className="relative w-full aspect-video bg-[#0F172A]">
         <iframe
           src={normalized.embedUrl}
@@ -136,8 +136,8 @@ export function VideoPlayer({
               </Badge>
             )}
           </div>
-          {title && <p className="text-[14px] font-semibold text-[#17243A] truncate">{title}</p>}
-          {summary && <p className="text-[13px] text-[#637189]">{summary}</p>}
+          {title && <p className="text-[14px] font-semibold text-[#111827] truncate">{title}</p>}
+          {summary && <p className="text-[13px] text-[#64748B]">{summary}</p>}
         </div>
 
         <a

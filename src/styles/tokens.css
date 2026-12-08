@@ -1,56 +1,69 @@
 :root {
   color-scheme: light;
 
-  /* Refined Professional Palette */
-  --color-brand-900: #0F172A;
-  --color-brand-700: #2563EB;
-  --color-brand-500: #3B82F6;
-  --color-brand-100: #EFF6FF;
+  /* Deep Violet & Electric Purple Brand Palette */
+  --color-brand-900: #4C1D95;
+  --color-brand-700: #5B21B6;
+  --color-brand-500: #6D28D9;
+  --color-brand-400: #9333EA;
+  --color-brand-300: #A855F7;
+  --color-brand-100: #F3E8FF;
+  --color-brand-50: #F5F3FF;
 
   --color-teal-700: #0D9488;
   --color-teal-100: #F0FDFA;
 
-  --color-orange-600: #D97706;
+  --color-orange-600: #F59E0B;
   --color-orange-100: #FFFBEB;
 
   --color-purple-700: #6D28D9;
   --color-purple-100: #F5F3FF;
 
-  --color-green-700: #15803D;
+  --color-green-700: #16A34A;
   --color-green-100: #F0FDF4;
 
-  --color-red-700: #B91C1C;
+  --color-red-700: #DC2626;
   --color-red-100: #FEF2F2;
 
+  --color-info-600: #0EA5E9;
+  --color-info-100: #F0F9FF;
+
   /* Backgrounds & Surfaces */
-  --color-primary: #2563EB;
+  --color-primary: #6D28D9;
+  --color-primary-hover: #7C3AED;
+  --color-primary-active: #5B21B6;
+  --color-primary-accent: #9333EA;
+  --color-primary-dark: #5B21B6;
+  --color-primary-deep: #4C1D95;
   --color-on-primary: #FFFFFF;
   --color-canvas: #F8FAFC;
-  --color-canvas-dark: #0B0F17;
+  --color-canvas-dark: #1A1033;
   --color-surface: #FFFFFF;
   --color-surface-soft: #F1F5F9;
-  --color-surface-code: #111827;
-  --color-hairline: #E2E8F0;
+  --color-surface-dark: #241747;
+  --color-surface-code: #1A1033;
+  --color-hairline: #E5E1EF;
   --color-hairline-soft: #F1F5F9;
-  --color-hairline-dark: #1E293B;
+  --color-hairline-dark: #32225C;
 
   /* Text */
-  --color-ink: #0F172A;
-  --color-charcoal: #1E293B;
-  --color-slate: #334155;
-  --color-steel: #475569;
-  --color-stone: #64748B;
+  --color-ink: #171329;
+  --color-charcoal: #241747;
+  --color-slate: #3B3254;
+  --color-steel: #4E4663;
+  --color-stone: #625B75;
   --color-muted: #94A3B8;
   --color-on-dark: #F8FAFC;
-  --color-on-dark-muted: #94A3B8;
+  --color-on-dark-muted: #C4B5FD;
 
   /* Semantic Status */
-  --color-brand-green: #0D9488;
-  --color-brand-green-deep: #2563EB;
-  --color-brand-green-soft: #CCFBF1;
-  --color-brand-tag: #2563EB;
-  --color-brand-warn: #D97706;
+  --color-brand-green: #16A34A;
+  --color-brand-green-deep: #6D28D9;
+  --color-brand-green-soft: #DCFCE7;
+  --color-brand-tag: #6D28D9;
+  --color-brand-warn: #F59E0B;
   --color-brand-error: #DC2626;
+  --color-brand-info: #0EA5E9;
   --color-brand-annotate: #16A34A;
 
   /* Typography */
@@ -91,26 +104,31 @@
 .dark {
   color-scheme: dark;
 
-  --color-brand-900: #F1F5F9;
-  --color-brand-700: #3B82F6;
-  --color-brand-500: #60A5FA;
-  --color-brand-100: #1E293B;
+  --color-brand-900: #F8FAFC;
+  --color-brand-700: #A855F7;
+  --color-brand-500: #7C3AED;
+  --color-brand-400: #C084FC;
+  --color-brand-100: #2E1F59;
+  --color-brand-50: #241747;
 
-  --color-primary: #3B82F6;
+  --color-primary: #7C3AED;
+  --color-primary-hover: #9333EA;
+  --color-primary-active: #6D28D9;
+  --color-primary-dark: #5B21B6;
   --color-on-primary: #FFFFFF;
-  --color-canvas: #0B0F17;
-  --color-surface: #111827;
-  --color-surface-soft: #1E293B;
-  --color-surface-code: #090D14;
-  --color-hairline: #1F2937;
-  --color-hairline-soft: #1E293B;
+  --color-canvas: #1A1033;
+  --color-surface: #241747;
+  --color-surface-soft: #2E1F59;
+  --color-surface-code: #120B24;
+  --color-hairline: #362666;
+  --color-hairline-soft: #2E1F59;
 
-  --color-ink: #F1F5F9;
-  --color-charcoal: #E2E8F0;
-  --color-slate: #CBD5E1;
-  --color-steel: #94A3B8;
-  --color-stone: #94A3B8;
-  --color-muted: #64748B;
+  --color-ink: #F8FAFC;
+  --color-charcoal: #E5E1EF;
+  --color-slate: #D8D2E8;
+  --color-steel: #B4ACC9;
+  --color-stone: #9E95B8;
+  --color-muted: #7C7396;
 
   --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
   --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.4);

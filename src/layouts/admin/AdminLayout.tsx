@@ -104,22 +104,22 @@ export function AdminLayout() {
   };
 
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-[#0F172A] text-white border-r border-[#1E293B]">
-      <div className="h-14 px-4 border-b border-[#1E293B] flex items-center justify-between shrink-0">
+    <div className="flex flex-col h-full bg-[#1A1033] text-white border-r border-[#362666]">
+      <div className="h-14 px-4 border-b border-[#362666] flex items-center justify-between shrink-0">
         <NavLink
           to={ROUTES.ADMIN.DASHBOARD}
           onClick={() => setMobileOpen(false)}
           className="inline-flex items-center gap-2 font-semibold text-white"
         >
           <BrandLogo size="sm" textClassName="text-[16px] text-white" />
-          <span className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-[#1E293B] text-[#94A3B8] border border-[#334155]">
+          <span className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-[#241747] text-[#E9D5FF] border border-[#4C1D95]">
             Admin
           </span>
         </NavLink>
         <IconButton
           label="Đóng menu"
           onClick={() => setMobileOpen(false)}
-          className="lg:hidden text-[#B3B3B3] hover:text-white hover:bg-[#1C1C1E]"
+          className="lg:hidden text-[#B4ACC9] hover:text-white hover:bg-[#241747]"
           size="sm"
         >
           <X className="h-4 w-4" />
@@ -129,7 +129,7 @@ export function AdminLayout() {
       <nav aria-label="Điều hướng quản trị" className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
         {ADMIN_NAV_GROUPS.map((group) => (
           <div key={group.label}>
-            <p className="px-2.5 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#888888]">
+            <p className="px-2.5 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#9E95B8]">
               {group.label}
             </p>
             <ul className="space-y-0.5">
@@ -142,8 +142,8 @@ export function AdminLayout() {
                       cn(
                         'flex items-center gap-2.5 px-2.5 py-2 rounded-[6px] text-[13px] font-medium transition-colors',
                         isActive
-                          ? 'bg-[#1C1C1E] text-[#00D4A4] border border-[#2C2C2E]'
-                          : 'text-[#B3B3B3] hover:bg-[#141416] hover:text-white border border-transparent'
+                          ? 'bg-[#6D28D9]/35 text-white border border-[#9333EA]/50'
+                          : 'text-[#D8D2E8] hover:bg-[#241747] hover:text-white border border-transparent'
                       )
                     }
                   >
