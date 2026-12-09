@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ROUTES } from '@/app/routes/route-paths';
+import { clearLoginLockout } from '@/features/auth/utils/login-lockout';
 import { AuthLayout } from '@/layouts/auth/AuthLayout';
 import { authService } from '@/services';
 import { useToast } from '@/shared/components/feedback/Toast';
@@ -116,6 +117,7 @@ export function ResetPasswordPage() {
     setSubmitting(true);
     try {
       await authService.resetPassword(email, otp, newPassword);
+      clearLoginLockout(email);
       showToast('Đặt lại mật khẩu thành công. Vui lòng đăng nhập lại.', 'success');
       navigate(ROUTES.LOGIN, { replace: true });
     } catch (err) {

@@ -1,10 +1,18 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Eye, EyeOff, Info, Lock, Mail } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { ROUTES } from '@/app/routes/route-paths';
 import { env } from '@/config/env';
+import {
+  clearLoginLockout,
+  formatLockoutCountdown,
+  getLoginLockoutRemainingSeconds,
+  parseLockoutSecondsFromMessage,
+  setLoginLockout,
+} from '@/features/auth/utils/login-lockout';
 import { AuthLayout } from '@/layouts/auth/AuthLayout';
+import { HttpError } from '@/shared/api/http-client';
 import { useToast } from '@/shared/components/feedback/Toast';
 import { Button } from '@/shared/components/ui/Button';
 import { FormField } from '@/shared/components/ui/FormField';
@@ -24,6 +32,19 @@ export function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
+  const [lockoutSeconds, setLockoutSeconds] = useState(0);
+
+  useEffect(() => {
+    setLockoutSeconds(getLoginLockoutRemainingSeconds(email));
+  }, [email]);
+
+  useEffect(() => {
+    if (lockoutSeconds <= 0) return;
+    const timer = window.setInterval(() => {
+      setLockoutSeconds((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [lockoutSeconds]);
 
   const validate = () => {
     const errors: { email?: string; password?: string } = {};
@@ -40,15 +61,34 @@ export function LoginPage() {
     setErrorMsg('');
     if (!validate()) return;
 
+    const remaining = getLoginLockoutRemainingSeconds(email);
+    if (remaining > 0) {
+      setLockoutSeconds(remaining);
+      setErrorMsg(
+        `Bạn đã nhập sai mật khẩu quá nhiều lần. Vui lòng thử lại sau ${formatLockoutCountdown(remaining)}.`
+      );
+      return;
+    }
+
     setSubmitting(true);
     try {
       const user = await login({ email, password });
+      clearLoginLockout(email);
+      setLockoutSeconds(0);
       showToast('Đăng nhập thành công.', 'success');
       const fallback = user.role === 'Admin' ? ROUTES.ADMIN.DASHBOARD : ROUTES.CLIENT.HOME;
       navigate(navState?.redirectTo || fallback, {
         replace: true,
       });
     } catch (err) {
+      if (err instanceof HttpError && err.errorCode === 'TOO_MANY_LOGIN_ATTEMPTS') {
+        const seconds = parseLockoutSecondsFromMessage(err.message);
+        setLoginLockout(email, seconds);
+        setLockoutSeconds(seconds);
+      } else if (err instanceof HttpError && err.errorCode === 'RATE_LIMIT_EXCEEDED') {
+        setLoginLockout(email, 60);
+        setLockoutSeconds(60);
+      }
       setErrorMsg(err instanceof Error ? err.message : 'Đăng nhập thất bại.');
     } finally {
       setSubmitting(false);
@@ -138,8 +178,8 @@ export function LoginPage() {
           </Link>
         </div>
 
-        <Button type="submit" className="w-full" loading={submitting}>
-          Đăng nhập
+        <Button type="submit" className="w-full" loading={submitting} disabled={lockoutSeconds > 0}>
+          {lockoutSeconds > 0 ? `Thử lại sau ${formatLockoutCountdown(lockoutSeconds)}` : 'Đăng nhập'}
         </Button>
       </form>
 

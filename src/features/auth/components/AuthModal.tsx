@@ -4,6 +4,13 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { ROUTES } from '@/app/routes/route-paths';
 import { env } from '@/config/env';
+import {
+  clearLoginLockout,
+  formatLockoutCountdown,
+  getLoginLockoutRemainingSeconds,
+  parseLockoutSecondsFromMessage,
+  setLoginLockout,
+} from '@/features/auth/utils/login-lockout';
 import { authService } from '@/services';
 import { HttpError } from '@/shared/api/http-client';
 import { useToast } from '@/shared/components/feedback/Toast';
@@ -47,6 +54,7 @@ export function AuthModal() {
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [loginErrors, setLoginErrors] = useState<{ email?: string; password?: string }>({});
+  const [loginLockoutSeconds, setLoginLockoutSeconds] = useState(0);
 
   // Register state
   const [regStep, setRegStep] = useState<'form' | 'otp'>('form');
@@ -88,6 +96,18 @@ export function AuthModal() {
     }
   }, [authModalMode]);
 
+  useEffect(() => {
+    setLoginLockoutSeconds(getLoginLockoutRemainingSeconds(loginEmail));
+  }, [loginEmail, authModalMode]);
+
+  useEffect(() => {
+    if (loginLockoutSeconds <= 0) return;
+    const timer = window.setInterval(() => {
+      setLoginLockoutSeconds((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [loginLockoutSeconds]);
+
   if (!authModalMode) return null;
 
   const isLogin = authModalMode === 'login';
@@ -124,9 +144,20 @@ export function AuthModal() {
     setLoginErrors(errors);
     if (Object.keys(errors).length > 0) return;
 
+    const remaining = getLoginLockoutRemainingSeconds(loginEmail);
+    if (remaining > 0) {
+      setLoginLockoutSeconds(remaining);
+      setErrorMsg(
+        `Bạn đã nhập sai mật khẩu quá nhiều lần. Vui lòng thử lại sau ${formatLockoutCountdown(remaining)}.`
+      );
+      return;
+    }
+
     setSubmitting(true);
     try {
       const loggedIn = await login({ email: loginEmail, password: loginPassword });
+      clearLoginLockout(loginEmail);
+      setLoginLockoutSeconds(0);
       const nextTarget =
         loggedIn.role === 'Admin' ? ROUTES.ADMIN.DASHBOARD : authModalRedirectTo;
       showToast('Đăng nhập thành công.', 'success');
@@ -135,6 +166,14 @@ export function AuthModal() {
         navigate(nextTarget, { replace: true });
       }
     } catch (err) {
+      if (err instanceof HttpError && err.errorCode === 'TOO_MANY_LOGIN_ATTEMPTS') {
+        const seconds = parseLockoutSecondsFromMessage(err.message);
+        setLoginLockout(loginEmail, seconds);
+        setLoginLockoutSeconds(seconds);
+      } else if (err instanceof HttpError && err.errorCode === 'RATE_LIMIT_EXCEEDED') {
+        setLoginLockout(loginEmail, 60);
+        setLoginLockoutSeconds(60);
+      }
       setErrorMsg(err instanceof Error ? err.message : 'Đăng nhập thất bại.');
     } finally {
       setSubmitting(false);
@@ -267,6 +306,7 @@ export function AuthModal() {
     setSubmitting(true);
     try {
       await authService.resetPassword(forgotEmail.trim(), forgotOtp.trim(), newPassword);
+      clearLoginLockout(forgotEmail);
       showToast('Đặt lại mật khẩu thành công. Vui lòng đăng nhập lại.', 'success');
       setLoginEmail(forgotEmail.trim());
       setLoginPassword('');
@@ -400,8 +440,15 @@ export function AuthModal() {
               </button>
             </div>
 
-            <Button type="submit" className="w-full" loading={submitting}>
-              Đăng nhập
+            <Button
+              type="submit"
+              className="w-full"
+              loading={submitting}
+              disabled={loginLockoutSeconds > 0}
+            >
+              {loginLockoutSeconds > 0
+                ? `Thử lại sau ${formatLockoutCountdown(loginLockoutSeconds)}`
+                : 'Đăng nhập'}
             </Button>
 
             {env.useMock && (

@@ -85,11 +85,11 @@ export function CodeShowcase({
   return (
     <div
       className={cn(
-        'rounded-[12px] border border-[#1E293B] bg-[#0B1120] text-white overflow-hidden shadow-md',
+        'rounded-[12px] border border-[#9B6DFF]/30 bg-[#0B1020]/95 text-white overflow-hidden shadow-[0_18px_42px_-12px_rgba(0,0,0,0.7)]',
         className
       )}
     >
-      <div className="flex items-center justify-between px-4 py-2.5 bg-[#111827] border-b border-[#1E293B] text-[12px]">
+      <div className="flex items-center justify-between px-4 py-2.5 bg-[#17152F] border-b border-white/12 text-[12px]">
         <div className="flex items-center gap-2 min-w-0">
           <span className="h-2.5 w-2.5 rounded-full bg-[#EF4444]/80 shrink-0" />
           <span className="h-2.5 w-2.5 rounded-full bg-[#F59E0B]/80 shrink-0" />
@@ -133,7 +133,7 @@ export function CodeShowcase({
         </table>
       </div>
 
-      <div className="px-4 py-2.5 bg-[#111827] border-t border-[#1E293B] flex flex-wrap items-center justify-between gap-2 text-[12px]">
+      <div className="px-4 py-2.5 bg-[#17152F] border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[12px]">
         <div className="flex items-center gap-2 font-mono">
           <Terminal className="h-3.5 w-3.5 text-[#94A3B8] shrink-0" />
           {judgePhase === 'typing' && (

@@ -1,244 +1,135 @@
-import { useEffect, useState } from 'react';
-import { Terminal } from 'lucide-react';
-import { BrandLogo } from '@/shared/components/ui/BrandLogo';
+import { useEffect, useState, type CSSProperties } from 'react';
+import { OwlLogoMark } from '@/shared/components/ui/BrandLogo';
 
-interface CodeToken {
-  text: string;
-  color: string;
+const HEADING_TEXT = 'Khám phá thế giới lập trình theo cách của bạn.';
+const DESCRIPTION_TEXT =
+  'CodeLearn đồng hành cùng bạn trên hành trình học tập, thực hành và chinh phục kiến thức lập trình với sự hỗ trợ của trí tuệ nhân tạo.';
+
+const HEADING_WORDS = HEADING_TEXT.split(' ');
+const DESCRIPTION_WORDS = DESCRIPTION_TEXT.split(' ');
+
+const HEADING_START_MS = 280;
+const HEADING_WORD_STEP_MS = 160;
+const DESC_START_MS = HEADING_START_MS + HEADING_WORDS.length * HEADING_WORD_STEP_MS + 220;
+const DESC_WORD_STEP_MS = 100;
+const TOTAL_REVEAL_MS = DESC_START_MS + DESCRIPTION_WORDS.length * DESC_WORD_STEP_MS + 720;
+const HOLD_VISIBLE_MS = 4200;
+const FADE_OUT_MS = 1100;
+const RESTART_GAP_MS = 350;
+
+function revealStyle(delayMs: number): CSSProperties {
+  return { '--reveal-delay': `${delayMs}ms` } as CSSProperties;
 }
 
-const CODE_LINES: CodeToken[][] = [
-  [
-    { text: 'function ', color: '#C084FC' },
-    { text: 'learnToCode', color: '#67E8F9' },
-    { text: '() {', color: '#CBD5E1' },
-  ],
-  [
-    { text: '  const ', color: '#C084FC' },
-    { text: 'skills ', color: '#F8FAFC' },
-    { text: '= [', color: '#CBD5E1' },
-    { text: '"HTML"', color: '#86EFAC' },
-    { text: ', ', color: '#CBD5E1' },
-    { text: '"CSS"', color: '#86EFAC' },
-    { text: ', ', color: '#CBD5E1' },
-    { text: '"JavaScript"', color: '#86EFAC' },
-    { text: '];', color: '#CBD5E1' },
-  ],
-  [],
-  [
-    { text: '  skills.', color: '#F8FAFC' },
-    { text: 'forEach', color: '#67E8F9' },
-    { text: '(skill => {', color: '#CBD5E1' },
-  ],
-  [
-    { text: '    console.', color: '#F8FAFC' },
-    { text: 'log', color: '#67E8F9' },
-    { text: '(', color: '#CBD5E1' },
-    { text: '`Learning ${', color: '#86EFAC' },
-    { text: 'skill', color: '#FDE68A' },
-    { text: '}...`', color: '#86EFAC' },
-    { text: ');', color: '#CBD5E1' },
-  ],
-  [{ text: '  });', color: '#CBD5E1' }],
-  [],
-  [
-    { text: '  return ', color: '#C084FC' },
-    { text: '"Keep improving!"', color: '#86EFAC' },
-    { text: ';', color: '#CBD5E1' },
-  ],
-  [{ text: '}', color: '#CBD5E1' }],
-];
-
-const TERMINAL_LINES = [
-  { text: '> npm run learn', color: 'text-[#E2E8F0]' },
-  { text: '> Loading learning environment...', color: 'text-[#C4B5FD]' },
-  { text: '> Ready to improve your skills.', color: 'text-[#86EFAC]' },
-];
-
-const TOTAL_CODE_CHARS = CODE_LINES.reduce(
-  (sum, tokens) => sum + tokens.reduce((lineSum, tok) => lineSum + tok.text.length, 0),
-  0
-);
+function wordStyle(delayMs: number): CSSProperties {
+  return { '--word-delay': `${delayMs}ms` } as CSSProperties;
+}
 
 export function AuthBrandingPanel() {
   const [reducedMotion, setReducedMotion] = useState(false);
-  const [typedChars, setTypedChars] = useState(0);
-  const [visibleTerminalLines, setVisibleTerminalLines] = useState(0);
+  const [cycle, setCycle] = useState(0);
+  const [fadingOut, setFadingOut] = useState(false);
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     setReducedMotion(mq.matches);
-    const handleChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
-    mq.addEventListener('change', handleChange);
-    return () => mq.removeEventListener('change', handleChange);
+    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
   }, []);
 
   useEffect(() => {
     if (reducedMotion) {
-      setTypedChars(TOTAL_CODE_CHARS);
-      setVisibleTerminalLines(TERMINAL_LINES.length);
+      setFadingOut(false);
       return;
     }
 
-    if (typedChars < TOTAL_CODE_CHARS) {
-      const timer = window.setTimeout(() => {
-        setTypedChars((prev) => prev + 1);
-      }, 34);
-      return () => window.clearTimeout(timer);
-    }
-
-    if (visibleTerminalLines < TERMINAL_LINES.length) {
-      const timer = window.setTimeout(() => {
-        setVisibleTerminalLines((prev) => prev + 1);
-      }, 360);
-      return () => window.clearTimeout(timer);
-    }
+    const fadeTimer = window.setTimeout(() => {
+      setFadingOut(true);
+    }, TOTAL_REVEAL_MS + HOLD_VISIBLE_MS);
 
     const restartTimer = window.setTimeout(() => {
-      setTypedChars(0);
-      setVisibleTerminalLines(0);
-    }, 2200);
-    return () => window.clearTimeout(restartTimer);
-  }, [reducedMotion, typedChars, visibleTerminalLines]);
+      setFadingOut(false);
+      setCycle((prev) => prev + 1);
+    }, TOTAL_REVEAL_MS + HOLD_VISIBLE_MS + FADE_OUT_MS + RESTART_GAP_MS);
 
-  const isTypingCode = typedChars < TOTAL_CODE_CHARS;
-  const isReady = visibleTerminalLines >= TERMINAL_LINES.length;
-
-  let remainingChars = typedChars;
-  let activeLineIdx = 0;
-  for (let i = 0; i < CODE_LINES.length; i++) {
-    const lineLen = CODE_LINES[i].reduce((sum, tok) => sum + tok.text.length, 0);
-    if (remainingChars >= lineLen && i < CODE_LINES.length - 1) {
-      remainingChars -= lineLen;
-      activeLineIdx = i + 1;
-    } else {
-      activeLineIdx = i;
-      break;
-    }
-  }
+    return () => {
+      window.clearTimeout(fadeTimer);
+      window.clearTimeout(restartTimer);
+    };
+  }, [reducedMotion, cycle]);
 
   return (
     <aside
       aria-label="Giới thiệu CodeLearn"
-      className="relative w-full h-full bg-[#1A1033] text-[#F8FAFC] overflow-hidden flex flex-col justify-between px-5 sm:px-8 xl:px-12 py-5 lg:py-9 border-b lg:border-b-0 lg:border-r border-[#32225C]"
+      className="w-full flex items-center justify-center px-6 sm:px-10 lg:px-12 pt-6 pb-2 lg:py-12 text-[#F8FAFC]"
     >
-      {/* Subtle layered radial lighting, tonal depth & fine technical grid */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0"
-        style={{
-          backgroundImage:
-            'radial-gradient(ellipse 75% 50% at 18% 12%, rgba(109, 40, 217, 0.26), transparent 65%), radial-gradient(ellipse 65% 45% at 78% 78%, rgba(124, 58, 237, 0.14), transparent 70%), linear-gradient(180deg, rgba(26, 16, 51, 0) 0%, rgba(15, 8, 32, 0.42) 100%), linear-gradient(to right, rgba(196, 181, 253, 0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(196, 181, 253, 0.045) 1px, transparent 1px)',
-          backgroundSize: '100% 100%, 100% 100%, 100% 100%, 32px 32px, 32px 32px',
-        }}
-      />
-
-      {/* A. Brand Identity Area (hidden on mobile since header & form already display logo) */}
-      <div className="relative z-10 hidden lg:block">
-        <BrandLogo size="md" textClassName="text-[#F8FAFC]" />
-      </div>
-
-      {/* B. Main Messaging + C. Interactive Coding Environment */}
-      <div className="relative z-10 my-auto py-1 lg:py-6 space-y-4 lg:space-y-6 max-w-[440px] w-full mx-auto">
-        {/* B. Messaging */}
-        <div className="space-y-2 lg:space-y-3">
-          <p className="text-[10px] lg:text-[11px] font-mono font-semibold uppercase tracking-[0.18em] text-[#C4B5FD]">
-            LEARN · PRACTICE · IMPROVE
-          </p>
-          <h2 className="text-[24px] sm:text-[28px] lg:text-[34px] xl:text-[38px] font-bold tracking-[-0.025em] leading-[1.14] text-[#F8FAFC]">
-            Learn to Code.
-            <br />
-            <span className="text-[#C084FC]">Build Your Future.</span>
-          </h2>
-          <p className="text-[13px] lg:text-[14px] xl:text-[14.5px] leading-[1.55] lg:leading-[1.6] text-[#D8D2E8]">
-            Khám phá kiến thức lập trình, thực hành kỹ năng và phát triển tư duy công nghệ cùng
-            CodeLearn.
-          </p>
+      <div className="w-full max-w-[580px] xl:max-w-[620px] flex flex-col items-center text-center">
+        {/* Section One: Existing CodeLearn logo and brand name horizontally */}
+        <div className="inline-flex items-center justify-center gap-4">
+          <span className="inline-flex shrink-0 auth-logo-motion">
+            <OwlLogoMark className="h-12 w-12 sm:h-14 sm:w-14 rounded-[14px]" />
+          </span>
+          <span
+            className="text-[30px] sm:text-[36px] lg:text-[40px] font-bold tracking-tight leading-none select-none drop-shadow-[0_2px_12px_rgba(11,16,32,0.55)] auth-brand-reveal"
+            style={revealStyle(190)}
+          >
+            <span className="text-[#F8FAFC]">Code</span>
+            <span className="auth-brand-name-shimmer">Learn</span>
+          </span>
         </div>
 
-        {/* C. Interactive Coding Environment */}
-        <div className="rounded-[12px] bg-[#140B29]/95 border border-[#32225C] ring-1 ring-white/5 shadow-[0_18px_40px_-18px_rgba(0,0,0,0.65)] overflow-hidden">
-          {/* Editor Window Bar */}
-          <div className="px-3.5 py-2 bg-[#241747]/90 border-b border-[#32225C] flex items-center justify-between">
-            <div className="flex items-center gap-1.5" aria-hidden="true">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#4C3A7A]" />
-              <span className="h-2.5 w-2.5 rounded-full bg-[#4C3A7A]" />
-              <span className="h-2.5 w-2.5 rounded-full bg-[#4C3A7A]" />
-            </div>
-            <span className="text-[11px] font-mono text-[#C4B5FD]">learn.js</span>
-            <span className="text-[10.5px] font-mono px-2 py-0.5 rounded-[4px] bg-[#6D28D9]/25 text-[#E9D5FF] border border-[#6D28D9]/40">
-              JavaScript
-            </span>
-          </div>
-
-          {/* Syntax-Highlighted Code Snippet */}
-          <div className="px-3.5 py-2.5 lg:py-3 font-mono text-[11px] lg:text-[12px] leading-[1.58] lg:leading-[1.65] min-h-[164px] lg:min-h-[184px] overflow-x-auto">
-            {(() => {
-              let budget = typedChars;
-              return CODE_LINES.slice(0, activeLineIdx + 1).map((tokens, lineIdx) => {
-                const isActiveLine = lineIdx === activeLineIdx;
-                return (
-                  <div key={lineIdx} className="flex items-center gap-3 whitespace-pre">
-                    <span className="w-4 text-right text-[10.5px] text-[#625B75] select-none shrink-0">
-                      {lineIdx + 1}
-                    </span>
-                    <span>
-                      {tokens.map((tok, tIdx) => {
-                        if (budget <= 0) return null;
-                        const sliceLen = Math.min(tok.text.length, budget);
-                        budget -= sliceLen;
-                        return (
-                          <span key={tIdx} style={{ color: tok.color }}>
-                            {tok.text.slice(0, sliceLen)}
-                          </span>
-                        );
-                      })}
-                      {isActiveLine && isTypingCode && (
-                        <span
-                          aria-hidden="true"
-                          className="inline-block w-[6px] h-[13px] ml-0.5 align-middle bg-[#C084FC] animate-pulse"
-                        />
-                      )}
-                    </span>
-                  </div>
-                );
-              });
-            })()}
-          </div>
-
-          {/* Small Terminal Panel (hidden on mobile to keep banner height compact) */}
-          <div className="hidden lg:block bg-[#0F0820] border-t border-[#32225C] px-3.5 py-2.5 font-mono text-[11px] space-y-1">
-            <div className="flex items-center justify-between text-[10.5px] text-[#94A3B8] pb-1 border-b border-[#241747]">
-              <span className="inline-flex items-center gap-1.5">
-                <Terminal className="h-3 w-3 text-[#A855F7]" />
-                <span>Terminal</span>
-              </span>
-              <span className="inline-flex items-center gap-1.5">
+        {/* Section Two: Pre-laid-out words reveal smoothly via GPU CSS keyframes with zero horizontal jitter */}
+        <div
+          key={cycle}
+          className={`mt-6 sm:mt-8 w-full space-y-4 sm:space-y-5 transition-opacity duration-[1100ms] ease-in-out ${
+            fadingOut ? 'opacity-0' : 'opacity-100'
+          }`}
+        >
+          <h2
+            aria-label={HEADING_TEXT}
+            className="text-[26px] sm:text-[34px] lg:text-[42px] xl:text-[46px] font-bold tracking-[-0.025em] leading-[1.22] text-[#F8FAFC] drop-shadow-[0_2px_14px_rgba(11,16,32,0.55)]"
+          >
+            {HEADING_WORDS.map((word, index) => (
+              <span key={`${cycle}-h-${index}`}>
                 <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    isReady ? 'bg-[#10B981]' : 'bg-[#C084FC] animate-pulse'
-                  }`}
-                />
-                <span className={isReady ? 'text-[#86EFAC]' : 'text-[#C4B5FD]'}>
-                  {isReady ? 'Ready' : 'Loading'}
+                  aria-hidden="true"
+                  className={reducedMotion ? '' : 'auth-word-reveal'}
+                  style={
+                    reducedMotion
+                      ? undefined
+                      : wordStyle(HEADING_START_MS + index * HEADING_WORD_STEP_MS)
+                  }
+                >
+                  {word}
                 </span>
+                {index < HEADING_WORDS.length - 1 ? ' ' : ''}
               </span>
-            </div>
+            ))}
+          </h2>
 
-            <div className="min-h-[48px] space-y-0.5 leading-relaxed">
-              {TERMINAL_LINES.slice(0, visibleTerminalLines).map((line, idx) => (
-                <p key={idx} className={line.color}>
-                  {line.text}
-                </p>
-              ))}
-            </div>
-          </div>
+          <p
+            aria-label={DESCRIPTION_TEXT}
+            className="text-[15px] sm:text-[17px] lg:text-[18.5px] leading-[1.7] text-[#E2E8F0]/90 max-w-[540px] mx-auto drop-shadow-[0_1px_8px_rgba(11,16,32,0.5)]"
+          >
+            {DESCRIPTION_WORDS.map((word, index) => (
+              <span key={`${cycle}-d-${index}`}>
+                <span
+                  aria-hidden="true"
+                  className={reducedMotion ? '' : 'auth-word-reveal'}
+                  style={
+                    reducedMotion
+                      ? undefined
+                      : wordStyle(DESC_START_MS + index * DESC_WORD_STEP_MS)
+                  }
+                >
+                  {word}
+                </span>
+                {index < DESCRIPTION_WORDS.length - 1 ? ' ' : ''}
+              </span>
+            ))}
+          </p>
         </div>
-      </div>
-
-      {/* Subtle Footer Note */}
-      <div className="relative z-10 hidden lg:block text-[12px] text-[#94A3B8]">
-        Môi trường học lập trình &amp; luyện tập thuật toán trực tuyến
       </div>
     </aside>
   );

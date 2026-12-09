@@ -1,4 +1,4 @@
-import { apiRequest, tokenStorage } from '@/shared/api/http-client';
+import { apiRequest, HttpError, tokenStorage } from '@/shared/api/http-client';
 import { normalizePhoneNumber } from '@/shared/utils/validation';
 import type { User } from '@/shared/types/user.types';
 import type {
@@ -163,13 +163,20 @@ export const authApiService = {
   },
 
   async changePassword(_userId: string, currentPassword: string, newPassword: string): Promise<void> {
-    await apiRequest<void>('/v1/users/me/password', {
-      method: 'PUT',
-      body: {
-        currentPassword,
-        newPassword,
-      },
-    });
-    tokenStorage.clear();
+    try {
+      await apiRequest<void>('/v1/users/me/password', {
+        method: 'PUT',
+        body: {
+          currentPassword,
+          newPassword,
+        },
+      });
+      tokenStorage.clear();
+    } catch (err) {
+      if (err instanceof HttpError && err.errorCode === 'TOO_MANY_PASSWORD_ATTEMPTS') {
+        tokenStorage.clear();
+      }
+      throw err;
+    }
   },
 };

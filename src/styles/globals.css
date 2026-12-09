@@ -307,14 +307,103 @@
   animation: drawer-slide-in 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+@keyframes auth-brand-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes auth-logo-float {
+  0%,
+  100% {
+    transform: translateY(0);
+    filter: drop-shadow(0 8px 22px rgba(118, 85, 232, 0.3));
+  }
+  50% {
+    transform: translateY(-4px);
+    filter: drop-shadow(0 13px 26px rgba(155, 109, 255, 0.44));
+  }
+}
+
+@keyframes auth-word-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+@keyframes auth-text-shimmer {
+  0% {
+    background-position: 200% center;
+  }
+  100% {
+    background-position: -200% center;
+  }
+}
+
+.auth-brand-reveal {
+  animation: auth-brand-fade-up 0.65s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms) both;
+}
+
+.auth-logo-motion {
+  animation:
+    auth-brand-fade-up 0.65s cubic-bezier(0.22, 1, 0.36, 1) 60ms both,
+    auth-logo-float 6s ease-in-out 750ms infinite;
+}
+
+.auth-brand-name-shimmer {
+  background-image: linear-gradient(
+    110deg,
+    #9b6dff 0%,
+    #c4b5fd 35%,
+    #38bdf8 50%,
+    #9b6dff 65%,
+    #7655e8 100%
+  );
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: auth-text-shimmer 6.5s linear infinite;
+}
+
+.auth-word-reveal {
+  display: inline-block;
+  will-change: opacity, transform, filter;
+  animation: auth-word-reveal 0.72s cubic-bezier(0.22, 1, 0.36, 1) var(--word-delay, 0ms) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-page-in,
   .animate-modal-in,
   .animate-backdrop-in,
   .animate-dropdown-in,
   .animate-drawer-in,
+  .auth-brand-reveal,
+  .auth-logo-motion,
+  .auth-brand-name-shimmer,
+  .auth-word-reveal,
   .ai-halo-ring {
     animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+  }
+
+  .auth-brand-name-shimmer {
+    background-image: none;
+    color: #9b6dff;
   }
 }
 

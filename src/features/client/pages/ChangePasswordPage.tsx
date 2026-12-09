@@ -1,9 +1,11 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { ROUTES } from '@/app/routes/route-paths';
 import { env } from '@/config/env';
+import { formatLockoutCountdown } from '@/features/auth/utils/login-lockout';
 import { authService } from '@/services';
+import { HttpError } from '@/shared/api/http-client';
 import { PageHeader } from '@/shared/components/data-display/PageHeader';
 import { useToast } from '@/shared/components/feedback/Toast';
 import { Breadcrumb } from '@/shared/components/navigation/Breadcrumb';
@@ -25,6 +27,15 @@ export function ChangePasswordPage() {
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [cooldownSeconds, setCooldownSeconds] = useState(0);
+
+  useEffect(() => {
+    if (cooldownSeconds <= 0) return;
+    const timer = window.setInterval(() => {
+      setCooldownSeconds((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [cooldownSeconds]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -43,6 +54,11 @@ export function ChangePasswordPage() {
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) return;
 
+    if (cooldownSeconds > 0) {
+      setErrorMsg(`Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau ${formatLockoutCountdown(cooldownSeconds)}.`);
+      return;
+    }
+
     setSaving(true);
     try {
       await authService.changePassword(user.id, currentPassword, newPassword);
@@ -58,6 +74,18 @@ export function ChangePasswordPage() {
         navigate(ROUTES.CLIENT.PROFILE);
       }
     } catch (err) {
+      if (err instanceof HttpError && err.errorCode === 'TOO_MANY_PASSWORD_ATTEMPTS') {
+        await logout();
+        showToast(err.message, 'error');
+        navigate(ROUTES.LOGIN, {
+          replace: true,
+          state: { message: err.message },
+        });
+        return;
+      }
+      if (err instanceof HttpError && err.errorCode === 'RATE_LIMIT_EXCEEDED') {
+        setCooldownSeconds(60);
+      }
       setErrorMsg(err instanceof Error ? err.message : 'Đổi mật khẩu thất bại.');
     } finally {
       setSaving(false);
@@ -125,8 +153,10 @@ export function ChangePasswordPage() {
             <Button variant="outline" onClick={() => navigate(ROUTES.CLIENT.PROFILE)}>
               Hủy
             </Button>
-            <Button type="submit" loading={saving}>
-              Cập nhật mật khẩu
+            <Button type="submit" loading={saving} disabled={cooldownSeconds > 0}>
+              {cooldownSeconds > 0
+                ? `Thử lại sau ${formatLockoutCountdown(cooldownSeconds)}`
+                : 'Cập nhật mật khẩu'}
             </Button>
           </div>
         </form>

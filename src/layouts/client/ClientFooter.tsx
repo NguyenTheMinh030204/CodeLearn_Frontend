@@ -112,7 +112,10 @@ export function ClientFooter() {
                 </Link>
               </li>
               <li>
-                <a href="mailto:support@codelearn.example" className={FOOTER_LINK_CLASS}>
+                <a
+                  href="mailto:support@codelearn.example"
+                  className={`${FOOTER_LINK_CLASS} break-all`}
+                >
                   support@codelearn.example
                 </a>
               </li>
