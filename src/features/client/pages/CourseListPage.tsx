@@ -17,7 +17,7 @@ import { Select } from '@/shared/components/ui/Select';
 import type { Category, CourseLevel } from '@/shared/types/learning.types';
 import { cn } from '@/shared/utils/cn';
 
-const LEVEL_LABELS: Record<CourseLevel, string> = {
+const LEVEL_LABELS: Record<string, string> = {
   Beginner: 'Cơ bản',
   Intermediate: 'Trung bình',
   Advanced: 'Nâng cao',

@@ -20,7 +20,7 @@ interface IllustrationConfig {
   icon: typeof Braces;
 }
 
-const ILLUSTRATION_MAP: Record<CategoryCode, IllustrationConfig> = {
+const ILLUSTRATION_MAP: Record<string, IllustrationConfig> = {
   PROGRAMMING: {
     label: 'C / C++ / C#',
     tag: 'Nền tảng',

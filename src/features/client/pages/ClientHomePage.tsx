@@ -54,7 +54,7 @@ pair<int, int> twoSum(const vector<int>& a, int target) {
     return {-1, -1};
 }`;
 
-const CATEGORY_ICONS: Record<CategoryCode, typeof Code2> = {
+const CATEGORY_ICONS: Record<string, typeof Code2> = {
   PROGRAMMING: Terminal,
   DSA: GitBranch,
   LANGUAGES: Braces,

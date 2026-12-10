@@ -391,16 +391,20 @@ export function AdminCoursesPage() {
               />
             </FormField>
             <FormField label="Mức độ" htmlFor="crs-level" required>
-              <Select
+              <Input
                 id="crs-level"
+                list="course-level-suggestions"
                 value={level}
-                onChange={(e) => setLevel(e.target.value as CourseLevel)}
-                options={[
-                  { value: 'Beginner', label: 'Beginner' },
-                  { value: 'Intermediate', label: 'Intermediate' },
-                  { value: 'Advanced', label: 'Advanced' },
-                ]}
+                onChange={(e) => setLevel(e.target.value)}
+                placeholder="VD: Beginner, Intermediate, Advanced, Expert..."
               />
+              <datalist id="course-level-suggestions">
+                {Array.from(new Set(['Beginner', 'Intermediate', 'Advanced', ...courses.map((c) => c.level)])).map(
+                  (lvl) => (
+                    <option key={lvl} value={lvl} />
+                  )
+                )}
+              </datalist>
             </FormField>
           </div>
           <FormField label="Mô tả khóa học" htmlFor="crs-desc">

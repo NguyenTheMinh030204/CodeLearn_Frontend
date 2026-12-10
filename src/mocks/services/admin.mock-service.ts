@@ -135,20 +135,67 @@ export const adminMockService = {
   },
 
   async saveCategory(payload: {
-    id: string;
+    id?: string;
+    code?: string;
     name: string;
     description: string;
     thumbnailUrl?: string | null;
     displayOrder: number;
   }): Promise<Category> {
     await simulateDelay();
-    const cat = mockStore.categories.find((c) => c.id === payload.id);
-    if (!cat) throw new Error('Không tìm thấy danh mục.');
-    cat.name = payload.name.trim();
-    cat.description = payload.description.trim() || null;
-    cat.thumbnailUrl = payload.thumbnailUrl?.trim() || null;
-    cat.displayOrder = payload.displayOrder;
-    return structuredClone(cat);
+    const trimmedName = payload.name.trim();
+    if (!trimmedName) {
+      throw new Error('Tên danh mục không được để trống.');
+    }
+
+    const duplicateName = mockStore.categories.some(
+      (c) => c.id !== payload.id && c.name.toLowerCase() === trimmedName.toLowerCase()
+    );
+    if (duplicateName) {
+      throw new Error('Tên danh mục đã tồn tại.');
+    }
+
+    if (payload.id) {
+      const cat = mockStore.categories.find((c) => c.id === payload.id);
+      if (!cat) throw new Error('Không tìm thấy danh mục.');
+      cat.name = trimmedName;
+      cat.description = payload.description.trim() || null;
+      cat.thumbnailUrl = payload.thumbnailUrl?.trim() || null;
+      cat.displayOrder = payload.displayOrder;
+      return structuredClone(cat);
+    }
+
+    const normalizedCode = (payload.code?.trim() || '').toUpperCase().replace(/\s+/g, '_');
+    if (!normalizedCode) {
+      throw new Error('Mã danh mục không được để trống.');
+    }
+    if (mockStore.categories.some((c) => c.code.toUpperCase() === normalizedCode)) {
+      throw new Error(`Mã danh mục "${normalizedCode}" đã tồn tại.`);
+    }
+
+    const created: Category = {
+      id: generateId('cat'),
+      code: normalizedCode,
+      name: trimmedName,
+      description: payload.description.trim() || null,
+      thumbnailUrl: payload.thumbnailUrl?.trim() || null,
+      displayOrder: payload.displayOrder,
+    };
+    mockStore.categories.push(created);
+    return structuredClone(created);
+  },
+
+  async deleteCategory(id: string): Promise<void> {
+    await simulateDelay();
+    const hasCourses = mockStore.courses.some((c) => c.categoryId === id);
+    if (hasCourses) {
+      throw new Error('Không thể xóa danh mục đang có khóa học tham chiếu.');
+    }
+    const hasProblems = mockStore.problems.some((p) => p.categoryId === id);
+    if (hasProblems) {
+      throw new Error('Không thể xóa danh mục đang có bài tập lập trình tham chiếu.');
+    }
+    mockStore.categories = mockStore.categories.filter((c) => c.id !== id);
   },
 
   // Courses

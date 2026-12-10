@@ -5,9 +5,10 @@ export type CategoryCode =
   | 'FRONTEND'
   | 'BACKEND'
   | 'DATABASE'
-  | 'DEVTOOLS';
+  | 'DEVTOOLS'
+  | (string & {});
 
-export type CourseLevel = 'Beginner' | 'Intermediate' | 'Advanced';
+export type CourseLevel = 'Beginner' | 'Intermediate' | 'Advanced' | (string & {});
 export type EmbeddingStatus = 'Pending' | 'Processing' | 'Synced' | 'Failed';
 export type LearningResourceType = 'File' | 'Link' | 'Slide' | 'SourceCode';
 

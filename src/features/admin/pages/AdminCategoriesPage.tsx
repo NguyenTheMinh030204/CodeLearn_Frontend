@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Pencil } from 'lucide-react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { adminService } from '@/services';
 import { ThumbnailField } from '@/features/admin/components/ThumbnailField';
 import { PageHeader } from '@/shared/components/data-display/PageHeader';
@@ -7,11 +7,12 @@ import { Table, type ColumnDef } from '@/shared/components/data-display/Table';
 import { ErrorState } from '@/shared/components/feedback/ErrorState';
 import { useToast } from '@/shared/components/feedback/Toast';
 import { Button } from '@/shared/components/ui/Button';
+import { ConfirmDialog } from '@/shared/components/ui/ConfirmDialog';
 import { FormField } from '@/shared/components/ui/FormField';
 import { Input } from '@/shared/components/ui/Input';
 import { Modal } from '@/shared/components/ui/Modal';
 import { Textarea } from '@/shared/components/ui/Textarea';
-import type { Category, CategoryCode } from '@/shared/types/learning.types';
+import type { Category } from '@/shared/types/learning.types';
 
 type CategoryRow = Category & { courseCount: number };
 
@@ -23,12 +24,15 @@ export function AdminCategoriesPage() {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<CategoryRow | null>(null);
-  const [code, setCode] = useState<CategoryCode>('PROGRAMMING');
+  const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [thumbnailUrl, setThumbnailUrl] = useState('');
   const [displayOrder, setDisplayOrder] = useState(1);
   const [saving, setSaving] = useState(false);
+
+  const [deleting, setDeleting] = useState<CategoryRow | null>(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
 
   const loadData = async () => {
     setLoading(true);
@@ -46,6 +50,16 @@ export function AdminCategoriesPage() {
     void loadData();
   }, []);
 
+  const openCreate = () => {
+    setEditing(null);
+    setCode('');
+    setName('');
+    setDescription('');
+    setThumbnailUrl('');
+    setDisplayOrder(items.length + 1);
+    setModalOpen(true);
+  };
+
   const openEdit = (row: CategoryRow) => {
     setEditing(row);
     setCode(row.code);
@@ -58,7 +72,10 @@ export function AdminCategoriesPage() {
 
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
-    if (!editing) return;
+    if (!editing && !code.trim()) {
+      showToast('Mã danh mục không được để trống.', 'error');
+      return;
+    }
     if (!name.trim()) {
       showToast('Tên danh mục không được để trống.', 'error');
       return;
@@ -66,19 +83,35 @@ export function AdminCategoriesPage() {
     setSaving(true);
     try {
       await adminService.saveCategory({
-        id: editing.id,
+        id: editing?.id,
+        code: editing ? editing.code : code,
         name,
         description,
         thumbnailUrl: thumbnailUrl || null,
         displayOrder,
       });
-      showToast('Đã cập nhật danh mục.', 'success');
+      showToast(editing ? 'Đã cập nhật danh mục.' : 'Đã thêm danh mục mới.', 'success');
       setModalOpen(false);
       await loadData();
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Lưu danh mục thất bại.', 'error');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleting) return;
+    setDeleteLoading(true);
+    try {
+      await adminService.deleteCategory(deleting.id);
+      showToast(`Đã xóa danh mục "${deleting.name}".`, 'success');
+      setDeleting(null);
+      await loadData();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Xóa danh mục thất bại.', 'error');
+    } finally {
+      setDeleteLoading(false);
     }
   };
 
@@ -125,9 +158,14 @@ export function AdminCategoriesPage() {
       header: 'Thao tác',
       align: 'right',
       render: (row) => (
-        <Button variant="outline" size="sm" leftIcon={<Pencil className="h-3.5 w-3.5" />} onClick={() => openEdit(row)}>
-          Sửa
-        </Button>
+        <div className="inline-flex items-center gap-2">
+          <Button variant="outline" size="sm" leftIcon={<Pencil className="h-3.5 w-3.5" />} onClick={() => openEdit(row)}>
+            Sửa
+          </Button>
+          <Button variant="outline" size="sm" leftIcon={<Trash2 className="h-3.5 w-3.5" />} onClick={() => setDeleting(row)}>
+            Xóa
+          </Button>
+        </div>
       ),
     },
   ];
@@ -136,7 +174,12 @@ export function AdminCategoriesPage() {
     <div className="space-y-5">
       <PageHeader
         title="Quản lý danh mục"
-        description="Quản lý 7 danh mục môn học cố định theo chuẩn nghiệp vụ (BR-15): chỉnh sửa tên, mô tả, ảnh đại diện và thứ tự hiển thị."
+        description="Quản lý danh mục môn học (7 danh mục khởi tạo mặc định, cho phép mở rộng thêm mới, chỉnh sửa và xóa khi chưa có khóa học tham chiếu)."
+        actions={
+          <Button size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={openCreate}>
+            Thêm danh mục
+          </Button>
+        }
       />
 
       {error ? (
@@ -148,11 +191,18 @@ export function AdminCategoriesPage() {
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        title="Chỉnh sửa danh mục"
+        title={editing ? 'Chỉnh sửa danh mục' : 'Thêm danh mục mới'}
       >
         <form onSubmit={handleSave} className="space-y-4">
-          <FormField label="Mã danh mục" htmlFor="cat-code">
-            <Input id="cat-code" value={code} disabled className="font-mono" />
+          <FormField label="Mã danh mục" htmlFor="cat-code" required>
+            <Input
+              id="cat-code"
+              value={code}
+              onChange={(e) => setCode(e.target.value.toUpperCase())}
+              disabled={Boolean(editing)}
+              placeholder="VD: AI_ML, MOBILE, DEVOPS"
+              className="font-mono"
+            />
           </FormField>
           <FormField label="Tên danh mục" htmlFor="cat-name" required>
             <Input id="cat-name" value={name} onChange={(e) => setName(e.target.value)} />
@@ -186,6 +236,20 @@ export function AdminCategoriesPage() {
           </div>
         </form>
       </Modal>
+
+      <ConfirmDialog
+        open={Boolean(deleting)}
+        onClose={() => setDeleting(null)}
+        onConfirm={handleConfirmDelete}
+        loading={deleteLoading}
+        title="Xóa danh mục"
+        description={
+          deleting
+            ? `Bạn có chắc chắn muốn xóa danh mục "${deleting.name}"? Chỉ có thể xóa khi danh mục chưa có khóa học hoặc bài tập tham chiếu.`
+            : ''
+        }
+        confirmLabel="Xóa danh mục"
+      />
     </div>
   );
 }
