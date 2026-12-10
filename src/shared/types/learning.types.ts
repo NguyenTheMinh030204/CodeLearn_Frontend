@@ -23,6 +23,7 @@ export interface Category {
 export interface Course {
   id: string;
   categoryId: string;
+  code: string;
   title: string;
   slug: string;
   description: string | null;

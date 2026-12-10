@@ -75,14 +75,10 @@ export function HomeRedirect() {
 }
 
 export function AllowClientOrGuest() {
-  const { user, loading } = useAuth();
+  const { loading } = useAuth();
 
   if (loading) {
     return <BrandLoader fullScreen />;
-  }
-
-  if (user?.role === 'Admin') {
-    return <Navigate to={ROUTES.ADMIN.DASHBOARD} replace />;
   }
 
   return <Outlet />;

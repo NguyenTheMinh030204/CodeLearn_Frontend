@@ -11,6 +11,7 @@ import {
   LogOut,
   Menu,
   Search,
+  ShieldCheck,
   User as UserIcon,
   X,
 } from 'lucide-react';
@@ -197,6 +198,17 @@ export function ClientHeader() {
             </div>
           )}
 
+          {/* Quick return to Admin for Admin previewing Client site */}
+          {user?.role === 'Admin' && (
+            <Link
+              to={ROUTES.ADMIN.DASHBOARD}
+              className="hidden sm:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[6px] border border-[#DDD6FE] bg-[#F5F3FF] text-[#6D28D9] hover:bg-[#EDE9FE] dark:bg-[#2E1F59] dark:border-[#5B21B6] dark:text-[#E9D5FF] text-[12.5px] font-semibold transition-colors"
+            >
+              <ShieldCheck className="h-3.5 w-3.5" />
+              <span>Quản trị</span>
+            </Link>
+          )}
+
           {/* Account Menu */}
           {user && (
             <div className="relative hidden sm:block" ref={menuRef}>
@@ -220,54 +232,85 @@ export function ClientHeader() {
                     <p className="text-[12px] text-[#888888] truncate">{user.email}</p>
                   </div>
                   <div className="py-1">
-                    <Link
-                      to={ROUTES.CLIENT.DASHBOARD}
-                      onClick={() => setMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#1C1C1E] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
-                    >
-                      <LayoutDashboard className="h-4 w-4 text-[#5A5A5C] dark:text-[#94A3B8]" />
-                      <span>Tổng quan học tập</span>
-                    </Link>
-                    <Link
-                      to={ROUTES.CLIENT.MY_COURSES}
-                      onClick={() => setMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#1C1C1E] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
-                    >
-                      <BookOpen className="h-4 w-4 text-[#5A5A5C] dark:text-[#94A3B8]" />
-                      <span>Khóa học của tôi</span>
-                    </Link>
-                    <Link
-                      to={ROUTES.CLIENT.SUBMISSIONS}
-                      onClick={() => setMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#1C1C1E] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
-                    >
-                      <History className="h-4 w-4 text-[#5A5A5C] dark:text-[#94A3B8]" />
-                      <span>Lịch sử nộp bài</span>
-                    </Link>
-                    <Link
-                      to={ROUTES.CLIENT.ACHIEVEMENTS}
-                      onClick={() => setMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#1C1C1E] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
-                    >
-                      <Award className="h-4 w-4 text-[#5A5A5C] dark:text-[#94A3B8]" />
-                      <span>Thành tích</span>
-                    </Link>
-                    <Link
-                      to={ROUTES.CLIENT.PROFILE}
-                      onClick={() => setMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#1C1C1E] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
-                    >
-                      <UserIcon className="h-4 w-4 text-[#5A5A5C] dark:text-[#94A3B8]" />
-                      <span>Hồ sơ cá nhân</span>
-                    </Link>
-                    <Link
-                      to={ROUTES.CLIENT.CHANGE_PASSWORD}
-                      onClick={() => setMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#1C1C1E] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
-                    >
-                      <KeyRound className="h-4 w-4 text-[#5A5A5C] dark:text-[#94A3B8]" />
-                      <span>Đổi mật khẩu</span>
-                    </Link>
+                    {user.role === 'Admin' ? (
+                      <>
+                        <Link
+                          to={ROUTES.ADMIN.DASHBOARD}
+                          onClick={() => setMenuOpen(false)}
+                          className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] font-medium text-[#6D28D9] dark:text-[#E9D5FF] hover:bg-[#F5F3FF] dark:hover:bg-[#2E1F59] transition-colors"
+                        >
+                          <ShieldCheck className="h-4 w-4" />
+                          <span>Bảng điều khiển quản trị</span>
+                        </Link>
+                        <Link
+                          to={ROUTES.ADMIN.COURSES}
+                          onClick={() => setMenuOpen(false)}
+                          className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#1C1C1E] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
+                        >
+                          <BookOpen className="h-4 w-4 text-[#5A5A5C] dark:text-[#94A3B8]" />
+                          <span>Quản lý khóa học</span>
+                        </Link>
+                        <Link
+                          to={ROUTES.ADMIN.PROBLEMS}
+                          onClick={() => setMenuOpen(false)}
+                          className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#1C1C1E] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
+                        >
+                          <LayoutDashboard className="h-4 w-4 text-[#5A5A5C] dark:text-[#94A3B8]" />
+                          <span>Quản lý bài tập</span>
+                        </Link>
+                      </>
+                    ) : (
+                      <>
+                        <Link
+                          to={ROUTES.CLIENT.DASHBOARD}
+                          onClick={() => setMenuOpen(false)}
+                          className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#1C1C1E] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
+                        >
+                          <LayoutDashboard className="h-4 w-4 text-[#5A5A5C] dark:text-[#94A3B8]" />
+                          <span>Tổng quan học tập</span>
+                        </Link>
+                        <Link
+                          to={ROUTES.CLIENT.MY_COURSES}
+                          onClick={() => setMenuOpen(false)}
+                          className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#1C1C1E] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
+                        >
+                          <BookOpen className="h-4 w-4 text-[#5A5A5C] dark:text-[#94A3B8]" />
+                          <span>Khóa học của tôi</span>
+                        </Link>
+                        <Link
+                          to={ROUTES.CLIENT.SUBMISSIONS}
+                          onClick={() => setMenuOpen(false)}
+                          className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#1C1C1E] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
+                        >
+                          <History className="h-4 w-4 text-[#5A5A5C] dark:text-[#94A3B8]" />
+                          <span>Lịch sử nộp bài</span>
+                        </Link>
+                        <Link
+                          to={ROUTES.CLIENT.ACHIEVEMENTS}
+                          onClick={() => setMenuOpen(false)}
+                          className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#1C1C1E] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
+                        >
+                          <Award className="h-4 w-4 text-[#5A5A5C] dark:text-[#94A3B8]" />
+                          <span>Thành tích</span>
+                        </Link>
+                        <Link
+                          to={ROUTES.CLIENT.PROFILE}
+                          onClick={() => setMenuOpen(false)}
+                          className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#1C1C1E] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
+                        >
+                          <UserIcon className="h-4 w-4 text-[#5A5A5C] dark:text-[#94A3B8]" />
+                          <span>Hồ sơ cá nhân</span>
+                        </Link>
+                        <Link
+                          to={ROUTES.CLIENT.CHANGE_PASSWORD}
+                          onClick={() => setMenuOpen(false)}
+                          className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#1C1C1E] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
+                        >
+                          <KeyRound className="h-4 w-4 text-[#5A5A5C] dark:text-[#94A3B8]" />
+                          <span>Đổi mật khẩu</span>
+                        </Link>
+                      </>
+                    )}
                   </div>
                   <div className="pt-1 border-t border-[#EDEDED]">
                     <button
@@ -343,43 +386,71 @@ export function ClientHeader() {
                 {user && (
                   <div className="pt-4 border-t border-[#EDEDED] dark:border-[#362666] space-y-1">
                     <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-[#888888] dark:text-[#94A3B8] mb-1">
-                      Cá nhân
+                      {user.role === 'Admin' ? 'Quản trị' : 'Cá nhân'}
                     </p>
-                    <Link
-                      to={ROUTES.CLIENT.DASHBOARD}
-                      onClick={() => setMobileOpen(false)}
-                      className="block px-3 py-2 rounded-[6px] text-[14px] text-[#334155] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
-                    >
-                      Tổng quan học tập
-                    </Link>
-                    <Link
-                      to={ROUTES.CLIENT.MY_COURSES}
-                      onClick={() => setMobileOpen(false)}
-                      className="block px-3 py-2 rounded-[6px] text-[14px] text-[#334155] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
-                    >
-                      Khóa học của tôi
-                    </Link>
-                    <Link
-                      to={ROUTES.CLIENT.SUBMISSIONS}
-                      onClick={() => setMobileOpen(false)}
-                      className="block px-3 py-2 rounded-[6px] text-[14px] text-[#334155] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
-                    >
-                      Lịch sử nộp bài
-                    </Link>
-                    <Link
-                      to={ROUTES.CLIENT.ACHIEVEMENTS}
-                      onClick={() => setMobileOpen(false)}
-                      className="block px-3 py-2 rounded-[6px] text-[14px] text-[#334155] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
-                    >
-                      Thành tích
-                    </Link>
-                    <Link
-                      to={ROUTES.CLIENT.PROFILE}
-                      onClick={() => setMobileOpen(false)}
-                      className="block px-3 py-2 rounded-[6px] text-[14px] text-[#334155] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
-                    >
-                      Hồ sơ cá nhân
-                    </Link>
+                    {user.role === 'Admin' ? (
+                      <>
+                        <Link
+                          to={ROUTES.ADMIN.DASHBOARD}
+                          onClick={() => setMobileOpen(false)}
+                          className="block px-3 py-2 rounded-[6px] text-[14px] font-medium text-[#6D28D9] dark:text-[#E9D5FF] hover:bg-[#F5F3FF] dark:hover:bg-[#2E1F59] transition-colors"
+                        >
+                          Bảng điều khiển quản trị
+                        </Link>
+                        <Link
+                          to={ROUTES.ADMIN.COURSES}
+                          onClick={() => setMobileOpen(false)}
+                          className="block px-3 py-2 rounded-[6px] text-[14px] text-[#334155] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
+                        >
+                          Quản lý khóa học
+                        </Link>
+                        <Link
+                          to={ROUTES.ADMIN.PROBLEMS}
+                          onClick={() => setMobileOpen(false)}
+                          className="block px-3 py-2 rounded-[6px] text-[14px] text-[#334155] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
+                        >
+                          Quản lý bài tập
+                        </Link>
+                      </>
+                    ) : (
+                      <>
+                        <Link
+                          to={ROUTES.CLIENT.DASHBOARD}
+                          onClick={() => setMobileOpen(false)}
+                          className="block px-3 py-2 rounded-[6px] text-[14px] text-[#334155] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
+                        >
+                          Tổng quan học tập
+                        </Link>
+                        <Link
+                          to={ROUTES.CLIENT.MY_COURSES}
+                          onClick={() => setMobileOpen(false)}
+                          className="block px-3 py-2 rounded-[6px] text-[14px] text-[#334155] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
+                        >
+                          Khóa học của tôi
+                        </Link>
+                        <Link
+                          to={ROUTES.CLIENT.SUBMISSIONS}
+                          onClick={() => setMobileOpen(false)}
+                          className="block px-3 py-2 rounded-[6px] text-[14px] text-[#334155] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
+                        >
+                          Lịch sử nộp bài
+                        </Link>
+                        <Link
+                          to={ROUTES.CLIENT.ACHIEVEMENTS}
+                          onClick={() => setMobileOpen(false)}
+                          className="block px-3 py-2 rounded-[6px] text-[14px] text-[#334155] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
+                        >
+                          Thành tích
+                        </Link>
+                        <Link
+                          to={ROUTES.CLIENT.PROFILE}
+                          onClick={() => setMobileOpen(false)}
+                          className="block px-3 py-2 rounded-[6px] text-[14px] text-[#334155] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
+                        >
+                          Hồ sơ cá nhân
+                        </Link>
+                      </>
+                    )}
                   </div>
                 )}
               </div>

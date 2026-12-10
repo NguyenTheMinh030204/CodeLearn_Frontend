@@ -270,7 +270,7 @@ export function AdminChaptersPage() {
         onConfirm={handleDelete}
         loading={deleting}
         title="Xác nhận xóa chương học"
-        description={`Xóa "${deleteTarget?.title}" sẽ xóa các bài học liên quan trong chương này.`}
+        description={`Xóa "${deleteTarget?.title}" sẽ xóa các bài học chưa có tiến độ trong chương này. Chương có bài học đã phát sinh tiến độ học viên sẽ bị chặn xóa để bảo toàn dữ liệu.`}
         confirmLabel="Xóa chương"
       />
     </div>

@@ -84,6 +84,54 @@ const SUBMISSION_SEEDS: SubmissionSeed[] = [
   { userId: 'usr-client-05', problemId: 'prb-22', status: 'Time Limit Exceeded', daysAgo: 2, hourOffset: 10 },
   { userId: 'usr-client-05', problemId: 'prb-22', status: 'Accepted', daysAgo: 2, hourOffset: 11 },
   { userId: 'usr-client-05', problemId: 'prb-30', status: 'Wrong Answer', daysAgo: 1, hourOffset: 12 },
+
+  // Dữ liệu demo mở rộng cho 20 học viên (usr-client-07 → usr-client-26) để phân trang bảng xếp hạng
+  ...(
+    [
+      ['usr-client-07', ['prb-08', 'prb-11', 'prb-12', 'prb-13', 'prb-14', 'prb-15', 'prb-18', 'prb-19', 'prb-20', 'prb-21', 'prb-22', 'prb-24', 'prb-26', 'prb-28', 'prb-30'], 2, 1],
+      ['usr-client-08', ['prb-01', 'prb-06', 'prb-08', 'prb-11', 'prb-12', 'prb-13', 'prb-14', 'prb-16', 'prb-18', 'prb-19', 'prb-20', 'prb-22', 'prb-24'], 3, 2],
+      ['usr-client-09', ['prb-01', 'prb-04', 'prb-08', 'prb-09', 'prb-11', 'prb-13', 'prb-15', 'prb-17', 'prb-19', 'prb-21', 'prb-23', 'prb-25'], 2, 1],
+      ['usr-client-10', ['prb-01', 'prb-02', 'prb-06', 'prb-09', 'prb-10', 'prb-12', 'prb-14', 'prb-16', 'prb-18', 'prb-20'], 4, 2],
+      ['usr-client-11', ['prb-02', 'prb-05', 'prb-08', 'prb-11', 'prb-13', 'prb-15', 'prb-17', 'prb-19', 'prb-22'], 3, 1],
+      ['usr-client-12', ['prb-01', 'prb-03', 'prb-07', 'prb-09', 'prb-12', 'prb-14', 'prb-16', 'prb-23', 'prb-24'], 5, 2],
+      ['usr-client-13', ['prb-01', 'prb-04', 'prb-06', 'prb-08', 'prb-10', 'prb-12', 'prb-15', 'prb-18'], 4, 3],
+      ['usr-client-14', ['prb-01', 'prb-02', 'prb-05', 'prb-07', 'prb-11', 'prb-14', 'prb-17', 'prb-20'], 6, 2],
+      ['usr-client-15', ['prb-03', 'prb-06', 'prb-09', 'prb-12', 'prb-16', 'prb-19', 'prb-25'], 5, 1],
+      ['usr-client-16', ['prb-01', 'prb-02', 'prb-04', 'prb-08', 'prb-10', 'prb-13', 'prb-16'], 7, 2],
+      ['usr-client-17', ['prb-01', 'prb-05', 'prb-07', 'prb-11', 'prb-14', 'prb-18'], 6, 2],
+      ['usr-client-18', ['prb-01', 'prb-03', 'prb-06', 'prb-09', 'prb-12', 'prb-23'], 8, 3],
+      ['usr-client-19', ['prb-02', 'prb-04', 'prb-07', 'prb-10', 'prb-15'], 5, 2],
+      ['usr-client-20', ['prb-01', 'prb-02', 'prb-05', 'prb-08', 'prb-11'], 9, 3],
+      ['usr-client-21', ['prb-01', 'prb-03', 'prb-06', 'prb-25', 'prb-26'], 7, 2],
+      ['usr-client-22', ['prb-01', 'prb-02', 'prb-04', 'prb-07'], 10, 3],
+      ['usr-client-23', ['prb-01', 'prb-03', 'prb-05', 'prb-09'], 8, 2],
+      ['usr-client-24', ['prb-01', 'prb-02', 'prb-06'], 11, 3],
+      ['usr-client-25', ['prb-01', 'prb-03'], 12, 4],
+      ['usr-client-26', ['prb-01'], 3, 1],
+    ] as Array<[string, string[], number, number]>
+  ).flatMap(([userId, problemIds, startDaysAgo, stepDays]): SubmissionSeed[] =>
+    problemIds.flatMap((problemId, idx): SubmissionSeed[] => {
+      const daysAgo = Math.max(0, startDaysAgo + idx * stepDays);
+      const list: SubmissionSeed[] = [];
+      if (idx % 3 === 1) {
+        list.push({
+          userId,
+          problemId,
+          status: 'Wrong Answer',
+          daysAgo,
+          hourOffset: 9 + (idx % 8),
+        });
+      }
+      list.push({
+        userId,
+        problemId,
+        status: 'Accepted',
+        daysAgo,
+        hourOffset: 10 + (idx % 8),
+      });
+      return list;
+    })
+  ),
 ];
 
 const BASE_TIME = new Date('2026-12-03T08:00:00Z').getTime();

@@ -7,6 +7,7 @@ import { PageHeader } from '@/shared/components/data-display/PageHeader';
 import { SubmissionStatusBadge } from '@/shared/components/data-display/SubmissionStatusBadge';
 import { Table, type ColumnDef } from '@/shared/components/data-display/Table';
 import { ErrorState } from '@/shared/components/feedback/ErrorState';
+import { InlineLoadingSkeleton } from '@/shared/components/feedback/LoadingState';
 import { Pagination } from '@/shared/components/navigation/Pagination';
 import { Badge } from '@/shared/components/ui/Badge';
 import { Button } from '@/shared/components/ui/Button';
@@ -198,7 +199,7 @@ export function AdminSubmissionsPage() {
         size="xl"
       >
         {detailLoading ? (
-          <p className="text-[14px] text-[#64748B] py-6">Đang tải chi tiết bài nộp...</p>
+          <InlineLoadingSkeleton label="Đang tải chi tiết bài nộp..." />
         ) : !detail ? (
           <p className="text-[14px] text-[#C73535] py-6">Không thể tải thông tin bài nộp.</p>
         ) : (

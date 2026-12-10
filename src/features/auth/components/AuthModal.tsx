@@ -4,6 +4,8 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { ROUTES } from '@/app/routes/route-paths';
 import { env } from '@/config/env';
+import { LoginSubmitButton } from '@/features/auth/components/LoginSubmitButton';
+import { useLoginTransition } from '@/features/auth/hooks/useLoginTransition';
 import {
   clearLoginLockout,
   formatLockoutCountdown,
@@ -42,6 +44,7 @@ export function AuthModal() {
     closeAuthModal,
     login,
     loginDemo,
+    commitUser,
   } = useAuth();
   const navigate = useNavigate();
   const { showToast } = useToast();
@@ -49,6 +52,13 @@ export function AuthModal() {
   // Shared modal state
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const {
+    phase: loginPhase,
+    isBusy: isLoginBusy,
+    startSubmitting: startLoginSubmitting,
+    completeSuccess: completeLoginSuccess,
+    resetToIdle: resetLoginTransition,
+  } = useLoginTransition(commitUser);
 
   // Login state
   const [loginEmail, setLoginEmail] = useState('');
@@ -85,6 +95,9 @@ export function AuthModal() {
     setRegTouched({});
     setRegOtpError(undefined);
     setForgotErrors({});
+    if (authModalMode !== 'login') {
+      resetLoginTransition();
+    }
     if (authModalMode === 'register') {
       setRegStep('form');
     }
@@ -94,7 +107,7 @@ export function AuthModal() {
       setNewPassword('');
       setConfirmNewPassword('');
     }
-  }, [authModalMode]);
+  }, [authModalMode, resetLoginTransition]);
 
   useEffect(() => {
     setLoginLockoutSeconds(getLoginLockoutRemainingSeconds(loginEmail));
@@ -135,6 +148,7 @@ export function AuthModal() {
 
   const handleLoginSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (isLoginBusy) return;
     setErrorMsg('');
     const errors: { email?: string; password?: string } = {};
     const emailErr = validateEmail(loginEmail);
@@ -153,19 +167,24 @@ export function AuthModal() {
       return;
     }
 
-    setSubmitting(true);
+    startLoginSubmitting();
     try {
-      const loggedIn = await login({ email: loginEmail, password: loginPassword });
+      const loggedIn = await login(
+        { email: loginEmail, password: loginPassword },
+        { deferCommit: true }
+      );
       clearLoginLockout(loginEmail);
       setLoginLockoutSeconds(0);
       const nextTarget =
         loggedIn.role === 'Admin' ? ROUTES.ADMIN.DASHBOARD : authModalRedirectTo;
-      showToast('Đăng nhập thành công.', 'success');
-      closeAuthModal();
-      if (nextTarget) {
-        navigate(nextTarget, { replace: true });
-      }
+      completeLoginSuccess(loggedIn, () => {
+        closeAuthModal();
+        if (nextTarget) {
+          navigate(nextTarget, { replace: true });
+        }
+      });
     } catch (err) {
+      resetLoginTransition();
       if (err instanceof HttpError && err.errorCode === 'TOO_MANY_LOGIN_ATTEMPTS') {
         const seconds = parseLockoutSecondsFromMessage(err.message);
         setLoginLockout(loginEmail, seconds);
@@ -175,27 +194,26 @@ export function AuthModal() {
         setLoginLockoutSeconds(60);
       }
       setErrorMsg(err instanceof Error ? err.message : 'Đăng nhập thất bại.');
-    } finally {
-      setSubmitting(false);
     }
   };
 
   const handleDemoLogin = async (role: 'Client' | 'Admin') => {
+    if (isLoginBusy) return;
     setErrorMsg('');
-    setSubmitting(true);
+    startLoginSubmitting();
     try {
-      const loggedIn = await loginDemo(role);
+      const loggedIn = await loginDemo(role, { deferCommit: true });
       const nextTarget =
         loggedIn.role === 'Admin' ? ROUTES.ADMIN.DASHBOARD : authModalRedirectTo;
-      showToast(`Đã đăng nhập với vai trò ${role}.`, 'success');
-      closeAuthModal();
-      if (nextTarget) {
-        navigate(nextTarget, { replace: true });
-      }
+      completeLoginSuccess(loggedIn, () => {
+        closeAuthModal();
+        if (nextTarget) {
+          navigate(nextTarget, { replace: true });
+        }
+      });
     } catch (err) {
+      resetLoginTransition();
       setErrorMsg(err instanceof Error ? err.message : 'Không thể đăng nhập.');
-    } finally {
-      setSubmitting(false);
     }
   };
 
@@ -363,6 +381,7 @@ export function AuthModal() {
           <div className="grid grid-cols-2 p-1 rounded-[8px] bg-[#F1F5F9] dark:bg-[#1E293B]">
             <button
               type="button"
+              disabled={isLoginBusy}
               onClick={() => openAuthModal('login')}
               className={cn(
                 'py-2 text-[13.5px] font-semibold rounded-[6px] transition-colors',
@@ -375,6 +394,7 @@ export function AuthModal() {
             </button>
             <button
               type="button"
+              disabled={isLoginBusy}
               onClick={() => openAuthModal('register')}
               className={cn(
                 'py-2 text-[13.5px] font-semibold rounded-[6px] transition-colors',
@@ -440,16 +460,15 @@ export function AuthModal() {
               </button>
             </div>
 
-            <Button
-              type="submit"
-              className="w-full"
-              loading={submitting}
+            <LoginSubmitButton
+              phase={loginPhase}
               disabled={loginLockoutSeconds > 0}
-            >
-              {loginLockoutSeconds > 0
-                ? `Thử lại sau ${formatLockoutCountdown(loginLockoutSeconds)}`
-                : 'Đăng nhập'}
-            </Button>
+              idleLabel={
+                loginLockoutSeconds > 0
+                  ? `Thử lại sau ${formatLockoutCountdown(loginLockoutSeconds)}`
+                  : 'Đăng nhập'
+              }
+            />
 
             {env.useMock && (
               <div className="pt-3 border-t border-[#E2E8F0] dark:border-[#1E293B] space-y-2.5">
@@ -462,7 +481,7 @@ export function AuthModal() {
                     variant="secondary"
                     size="sm"
                     onClick={() => handleDemoLogin('Client')}
-                    disabled={submitting}
+                    disabled={isLoginBusy}
                   >
                     Học viên
                   </Button>
@@ -471,7 +490,7 @@ export function AuthModal() {
                     variant="outline"
                     size="sm"
                     onClick={() => handleDemoLogin('Admin')}
-                    disabled={submitting}
+                    disabled={isLoginBusy}
                   >
                     Quản trị
                   </Button>

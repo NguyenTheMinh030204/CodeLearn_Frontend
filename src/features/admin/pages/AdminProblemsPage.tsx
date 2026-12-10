@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { FlaskConical, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Eye, EyeOff, FlaskConical, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { ROUTES } from '@/app/routes/route-paths';
 import { adminService } from '@/services';
@@ -25,6 +25,7 @@ import type { Category } from '@/shared/types/learning.types';
 
 type ProblemRow = Problem & {
   categoryName: string;
+  languageIds: string[];
   languageCount: number;
   testCaseCount: number;
   submissionCount: number;
@@ -54,7 +55,6 @@ export function AdminProblemsPage() {
   const [difficulty, setDifficulty] = useState<ProblemDifficulty>('Easy');
   const [problemType, setProblemType] = useState<ProblemType>('Algorithm');
   const [timeLimitMs, setTimeLimitMs] = useState(2000);
-  const [memoryLimitKb, setMemoryLimitKb] = useState(262144);
   const [descriptionMarkdown, setDescriptionMarkdown] = useState('');
   const [sqlInitScript, setSqlInitScript] = useState('');
   const [isPublished, setIsPublished] = useState(true);
@@ -98,14 +98,20 @@ export function AdminProblemsPage() {
   const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   const openCreate = () => {
+    let maxNum = 0;
+    for (const p of problems) {
+      const m = p.code.trim().match(/^CL-(\d+)$/i);
+      if (m) {
+        maxNum = Math.max(maxNum, Number.parseInt(m[1], 10));
+      }
+    }
     setEditing(null);
-    setCode(`CL-${String(problems.length + 1).padStart(3, '0')}`);
+    setCode(`CL-${String(maxNum + 1).padStart(3, '0')}`);
     setTitle('');
     setCategoryId(categories[0]?.id ?? '');
     setDifficulty('Easy');
     setProblemType('Algorithm');
     setTimeLimitMs(2000);
-    setMemoryLimitKb(262144);
     setDescriptionMarkdown('### Mô tả bài toán\n\n### Định dạng đầu vào\n\n### Định dạng đầu ra\n');
     setSqlInitScript('');
     setIsPublished(true);
@@ -121,11 +127,10 @@ export function AdminProblemsPage() {
     setDifficulty(row.difficulty);
     setProblemType(row.problemType);
     setTimeLimitMs(row.timeLimitMs);
-    setMemoryLimitKb(row.memoryLimitKb);
     setDescriptionMarkdown(row.descriptionMarkdown);
     setSqlInitScript(row.sqlInitScript ?? '');
     setIsPublished(row.isPublished);
-    setSelectedLangIds(languages.slice(0, Math.max(1, row.languageCount)).map((l) => l.id));
+    setSelectedLangIds(row.languageIds);
     setModalOpen(true);
   };
 
@@ -137,23 +142,35 @@ export function AdminProblemsPage() {
 
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
-    if (!code.trim() || !title.trim() || !categoryId || selectedLangIds.length === 0) {
-      showToast('Vui lòng nhập mã bài, tên bài, danh mục và chọn ít nhất 1 ngôn ngữ.', 'error');
+    if (
+      !title.trim() ||
+      !categoryId ||
+      !descriptionMarkdown.trim() ||
+      selectedLangIds.length === 0
+    ) {
+      showToast(
+        'Vui lòng nhập tên bài, đề bài, danh mục và chọn ít nhất 1 ngôn ngữ.',
+        'error'
+      );
+      return;
+    }
+    if (timeLimitMs <= 0) {
+      showToast('Giới hạn thời gian phải lớn hơn 0.', 'error');
       return;
     }
     setSaving(true);
     try {
       await adminService.saveProblem({
         id: editing?.id,
-        code,
+        code: editing ? editing.code : code,
         title,
         categoryId,
         difficulty,
         problemType,
         timeLimitMs,
-        memoryLimitKb,
+        memoryLimitKb: editing?.memoryLimitKb ?? 262144,
         descriptionMarkdown,
-        sqlInitScript,
+        sqlInitScript: problemType === 'DatabaseSQL' ? sqlInitScript : '',
         isPublished,
         languageIds: selectedLangIds,
       });
@@ -164,6 +181,21 @@ export function AdminProblemsPage() {
       showToast(err instanceof Error ? err.message : 'Lưu bài tập thất bại.', 'error');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleTogglePublish = async (row: ProblemRow) => {
+    try {
+      await adminService.toggleProblemPublish(row.id, !row.isPublished);
+      showToast(
+        !row.isPublished
+          ? `Đã hiển thị bài tập "${row.title}".`
+          : `Đã ẩn bài tập "${row.title}".`,
+        'success'
+      );
+      await loadData();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Không thể cập nhật trạng thái.', 'error');
     }
   };
 
@@ -217,8 +249,17 @@ export function AdminProblemsPage() {
       header: 'Cấu hình',
       render: (row) => (
         <span className="text-[12px] text-[#5A5A5C]">
-          {row.languageCount} ngôn ngữ • {row.testCaseCount} test
+          {row.problemType} • {row.languageCount} ngôn ngữ • {row.testCaseCount} test
         </span>
+      ),
+    },
+    {
+      key: 'status',
+      header: 'Trạng thái',
+      render: (row) => (
+        <Badge tone={row.isPublished ? 'success' : 'warning'}>
+          {row.isPublished ? 'Đang hiển thị' : 'Đang ẩn'}
+        </Badge>
       ),
     },
     {
@@ -234,6 +275,14 @@ export function AdminProblemsPage() {
             onClick={() => navigate(`${ROUTES.ADMIN.TEST_CASES}?problemId=${row.id}`)}
           >
             Test
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            leftIcon={row.isPublished ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+            onClick={() => handleTogglePublish(row)}
+          >
+            {row.isPublished ? 'Ẩn' : 'Hiện'}
           </Button>
           <Button variant="outline" size="sm" leftIcon={<Pencil className="h-3.5 w-3.5" />} onClick={() => openEdit(row)}>
             Sửa
@@ -313,21 +362,39 @@ export function AdminProblemsPage() {
       >
         <form onSubmit={handleSave} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <FormField label="Mã bài" htmlFor="prb-code" required>
-              <Input id="prb-code" value={code} onChange={(e) => setCode(e.target.value)} />
+            <FormField label="Mã bài (tự sinh)" htmlFor="prb-code">
+              <Input
+                id="prb-code"
+                value={code}
+                readOnly
+                className="font-mono bg-[#F8FAFC] text-[#64748B]"
+              />
             </FormField>
             <FormField label="Tên bài tập" htmlFor="prb-title" required className="sm:col-span-2">
               <Input id="prb-title" value={title} onChange={(e) => setTitle(e.target.value)} />
             </FormField>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <FormField label="Danh mục" htmlFor="prb-cat" required>
               <Select
                 id="prb-cat"
                 value={categoryId}
                 onChange={(e) => setCategoryId(e.target.value)}
                 options={categories.map((c) => ({ value: c.id, label: c.name }))}
+              />
+            </FormField>
+            <FormField label="Loại bài tập" htmlFor="prb-type" required>
+              <Select
+                id="prb-type"
+                value={problemType}
+                onChange={(e) => setProblemType(e.target.value as ProblemType)}
+                options={[
+                  { value: 'Algorithm', label: 'Algorithm' },
+                  { value: 'DatabaseSQL', label: 'DatabaseSQL' },
+                  { value: 'ShellScript', label: 'ShellScript' },
+                  { value: 'FrontendLogic', label: 'FrontendLogic' },
+                ]}
               />
             </FormField>
             <FormField label="Độ khó" htmlFor="prb-diff" required>
@@ -346,16 +413,9 @@ export function AdminProblemsPage() {
               <Input
                 id="prb-time"
                 type="number"
+                min={100}
                 value={timeLimitMs}
-                onChange={(e) => setTimeLimitMs(Number(e.target.value) || 2000)}
-              />
-            </FormField>
-            <FormField label="Bộ nhớ (KB)" htmlFor="prb-mem">
-              <Input
-                id="prb-mem"
-                type="number"
-                value={memoryLimitKb}
-                onChange={(e) => setMemoryLimitKb(Number(e.target.value) || 262144)}
+                onChange={(e) => setTimeLimitMs(Number(e.target.value) || 0)}
               />
             </FormField>
           </div>
@@ -418,7 +478,7 @@ export function AdminProblemsPage() {
         title="Xác nhận xóa bài tập"
         description={
           deleteTarget && deleteTarget.submissionCount > 0
-            ? `Cảnh báo: Bài tập "${deleteTarget.title}" đã có ${deleteTarget.submissionCount} lượt nộp bài. Bạn có chắc chắn muốn xóa?`
+            ? `Bài tập "${deleteTarget.title}" đã có ${deleteTarget.submissionCount} lượt nộp bài của học viên nên không thể xóa cứng. Hãy dùng thao tác Ẩn để bảo toàn lịch sử chấm bài.`
             : `Bạn có chắc muốn xóa bài tập "${deleteTarget?.title}"?`
         }
         confirmLabel="Xóa bài tập"

@@ -77,8 +77,18 @@ export function AchievementsPage() {
             className={badge.isEarned ? 'border-[#A7F3D0] bg-[#ECFDF5]/30' : 'bg-white'}
           >
             <div className="flex items-start justify-between gap-3">
-              <div className="h-9 w-9 rounded-[8px] border border-[#E5E5E5] bg-white flex items-center justify-center shrink-0">
-                {badge.isEarned ? (
+              <div className="h-9 w-9 rounded-[8px] border border-[#E5E5E5] bg-white flex items-center justify-center shrink-0 overflow-hidden">
+                {badge.iconUrl ? (
+                  <img
+                    src={badge.iconUrl}
+                    alt={badge.name}
+                    className={
+                      badge.isEarned
+                        ? 'h-full w-full object-cover'
+                        : 'h-full w-full object-cover opacity-40 grayscale'
+                    }
+                  />
+                ) : badge.isEarned ? (
                   <Award className="h-5 w-5 text-[#1BA673]" />
                 ) : (
                   <Lock className="h-4 w-4 text-[#888888]" />

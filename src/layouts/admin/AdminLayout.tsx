@@ -1,9 +1,11 @@
 import { useState, type ReactNode } from 'react';
 import {
   Activity,
+  Award,
   BarChart3,
   BookOpen,
   Cpu,
+  ExternalLink,
   FileCode2,
   FileText,
   FlaskConical,
@@ -18,7 +20,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { ROUTES } from '@/app/routes/route-paths';
 import { Avatar } from '@/shared/components/ui/Avatar';
@@ -44,6 +46,7 @@ const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     label: 'Quản lý người học',
     items: [
       { to: ROUTES.ADMIN.USERS, label: 'Người dùng', icon: <Users className="h-4 w-4" /> },
+      { to: ROUTES.ADMIN.BADGES, label: 'Thành tích & Huy hiệu', icon: <Award className="h-4 w-4" /> },
     ],
   },
   {
@@ -77,6 +80,7 @@ const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
 const ADMIN_ROUTE_TITLES: Record<string, string> = {
   [ROUTES.ADMIN.DASHBOARD]: 'Tổng quan quản trị',
   [ROUTES.ADMIN.USERS]: 'Quản lý người dùng',
+  [ROUTES.ADMIN.BADGES]: 'Quản lý thành tích & huy hiệu',
   [ROUTES.ADMIN.CATEGORIES]: 'Quản lý danh mục',
   [ROUTES.ADMIN.COURSES]: 'Quản lý khóa học',
   [ROUTES.ADMIN.CHAPTERS]: 'Quản lý chương học',
@@ -157,20 +161,27 @@ export function AdminLayout() {
         ))}
       </nav>
 
-      <div className="p-3 border-t border-[#1F1F1F] space-y-2 shrink-0">
+      <div className="p-3 border-t border-[#362666] space-y-2 shrink-0">
         {user && (
-          <div className="flex items-center gap-2.5 px-2.5 py-2 rounded-[6px] bg-[#141416] border border-[#1F1F1F]">
-            <Avatar name={user.fullName} src={user.avatarUrl} size="sm" />
+          <div className="flex items-center gap-2.5 px-3 py-2.5 rounded-[8px] bg-[#241747] border border-[#4C1D95]/70">
+            <Avatar
+              name={user.fullName}
+              src={user.avatarUrl}
+              size="sm"
+              className="ring-1 ring-[#9333EA]/50"
+            />
             <div className="min-w-0 flex-1">
-              <p className="text-[13px] font-medium text-white truncate">{user.fullName}</p>
-              <p className="text-[11px] text-[#888888] truncate">{user.email}</p>
+              <p className="text-[13px] font-semibold text-white truncate">{user.fullName}</p>
+              <p className="text-[11.5px] text-[#D8D2E8] truncate" title={user.email}>
+                {user.email}
+              </p>
             </div>
           </div>
         )}
         <button
           type="button"
           onClick={handleLogout}
-          className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[6px] text-[13px] font-medium text-[#FCA5A5] hover:bg-[#2A1515] transition-colors"
+          className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[6px] text-[13px] font-medium text-[#FCA5A5] hover:bg-[#3B1835] hover:text-white transition-colors"
         >
           <LogOut className="h-4 w-4" />
           <span>Đăng xuất</span>
@@ -213,6 +224,13 @@ export function AdminLayout() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <Link
+              to={ROUTES.CLIENT.HOME}
+              className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[6px] border border-[#E5E1EF] bg-white hover:bg-[#F5F3FF] hover:border-[#C4B5FD] hover:text-[#6D28D9] text-[12.5px] font-medium text-[#3B3254] transition-colors"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Trang học viên</span>
+            </Link>
             <ThemeToggle size="sm" />
             <Badge tone="info" icon={<ShieldCheck className="h-3 w-3" />}>
               Admin

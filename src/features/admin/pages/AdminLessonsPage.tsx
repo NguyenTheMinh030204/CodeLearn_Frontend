@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   Code,
   Eye,
+  EyeOff,
   FileCode2,
   Heading2,
   Link2,
@@ -48,7 +49,7 @@ import type {
   Lesson,
 } from '@/shared/types/learning.types';
 import type { Problem } from '@/shared/types/judge.types';
-import { formatDateTime } from '@/shared/utils/format';
+import { formatDateTime, slugify } from '@/shared/utils/format';
 
 type LessonRow = Lesson & { chapterTitle: string; courseTitle: string };
 type StudioTab = 'content' | 'video' | 'resources' | 'preview';
@@ -74,7 +75,6 @@ export function AdminLessonsPage() {
   const [editing, setEditing] = useState<LessonRow | null>(null);
   const [formChapterId, setFormChapterId] = useState('');
   const [title, setTitle] = useState('');
-  const [slug, setSlug] = useState('');
   const [contentMarkdown, setContentMarkdown] = useState('');
   const [videoUrl, setVideoUrl] = useState('');
   const [durationMinutes, setDurationMinutes] = useState(20);
@@ -146,7 +146,6 @@ export function AdminLessonsPage() {
     setStudioTab('content');
     setFormChapterId(chapterFilter || chapters[0]?.id || '');
     setTitle('');
-    setSlug('');
     setContentMarkdown(
       `# Tiêu đề bài học\n\n## 1. Mục tiêu bài học\n\n- Mục tiêu 1\n- Mục tiêu 2\n\n## 2. Nội dung trọng tâm\n\nGiải thích chi tiết khái niệm...\n\n\`\`\`csharp\n// Ví dụ minh họa\nConsole.WriteLine("Xin chào CodeLearn");\n\`\`\`\n`
     );
@@ -166,7 +165,6 @@ export function AdminLessonsPage() {
     setStudioTab('content');
     setFormChapterId(row.chapterId);
     setTitle(row.title);
-    setSlug(row.slug);
     setContentMarkdown(row.contentMarkdown);
     setVideoUrl(row.videoUrl ?? '');
     setDurationMinutes(row.durationMinutes);
@@ -190,10 +188,12 @@ export function AdminLessonsPage() {
     }
     setSaving(true);
     try {
+      const autoSlug = slugify(title);
       const saved = await adminService.saveLesson({
         id: editing?.id,
         chapterId: formChapterId,
         title,
+        slug: autoSlug,
         contentMarkdown,
         videoUrl,
         durationMinutes,
@@ -282,6 +282,21 @@ export function AdminLessonsPage() {
     }
   };
 
+  const handleTogglePublish = async (row: LessonRow) => {
+    try {
+      await adminService.toggleLessonPublish(row.id, !row.isPublished);
+      showToast(
+        !row.isPublished
+          ? `Đã hiển thị bài học "${row.title}".`
+          : `Đã ẩn bài học "${row.title}".`,
+        'success'
+      );
+      await loadData();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Không thể cập nhật trạng thái.', 'error');
+    }
+  };
+
   const handleDelete = async () => {
     if (!deleteTarget) return;
     setDeleting(true);
@@ -342,11 +357,28 @@ export function AdminLessonsPage() {
       ),
     },
     {
+      key: 'status',
+      header: 'Trạng thái',
+      render: (row) => (
+        <Badge tone={row.isPublished ? 'success' : 'warning'}>
+          {row.isPublished ? 'Đang hiển thị' : 'Đang ẩn'}
+        </Badge>
+      ),
+    },
+    {
       key: 'actions',
       header: 'Thao tác',
       align: 'right',
       render: (row) => (
         <div className="inline-flex items-center gap-1.5">
+          <Button
+            variant="outline"
+            size="sm"
+            leftIcon={row.isPublished ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+            onClick={() => handleTogglePublish(row)}
+          >
+            {row.isPublished ? 'Ẩn' : 'Hiện'}
+          </Button>
           <Button
             variant="secondary"
             size="sm"
@@ -442,12 +474,13 @@ export function AdminLessonsPage() {
                 </FormField>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
-                <FormField label="Slug" htmlFor="studio-slug" className="sm:col-span-2">
+                <FormField label="Slug (tự động sinh)" htmlFor="studio-slug" className="sm:col-span-2">
                   <Input
                     id="studio-slug"
-                    value={slug}
-                    onChange={(e) => setSlug(e.target.value)}
-                    placeholder="tu-dong-sinh-neu-trong"
+                    value={slugify(title)}
+                    readOnly
+                    placeholder="tu-dong-sinh-tu-ten-bai-hoc"
+                    className="font-mono text-[13px] bg-[#F8FAFC] text-[#64748B]"
                   />
                 </FormField>
                 <FormField label="Thời lượng (phút)" htmlFor="studio-dur">
@@ -826,7 +859,7 @@ export function AdminLessonsPage() {
         onConfirm={handleDelete}
         loading={deleting}
         title="Xác nhận xóa bài học"
-        description={`Bạn có chắc muốn xóa bài học "${deleteTarget?.title}"?`}
+        description={`Chỉ cho phép xóa cứng khi bài học "${deleteTarget?.title}" chưa có học viên học. Nếu đã phát sinh tiến độ học, hãy chuyển bài học sang trạng thái Ẩn.`}
         confirmLabel="Xóa bài học"
       />
     </div>

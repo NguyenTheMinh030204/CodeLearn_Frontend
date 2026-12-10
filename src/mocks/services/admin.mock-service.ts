@@ -1,5 +1,12 @@
 import { generateId, mockStore, simulateDelay } from '@/mocks/store';
-import type { AiConversation, AiMode, AiUsageLog } from '@/shared/types/ai-badge.types';
+import { slugify } from '@/shared/utils/format';
+import type {
+  AiConversation,
+  AiMode,
+  AiUsageLog,
+  BadgeCriteriaType,
+  BadgeEntity,
+} from '@/shared/types/ai-badge.types';
 import type {
   Problem,
   ProblemDifficulty,
@@ -35,7 +42,31 @@ export interface AdminDashboardStats {
   }>;
 }
 
+function nextSequentialCode(existingCodes: string[], prefix: string, pad = 3): string {
+  const escaped = prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const pattern = new RegExp(`^${escaped}(\\d+)$`, 'i');
+  let maxNum = 0;
+  for (const raw of existingCodes) {
+    const match = raw.trim().match(pattern);
+    if (match) {
+      const n = Number.parseInt(match[1], 10);
+      if (n > maxNum) maxNum = n;
+    }
+  }
+  return `${prefix}${String(maxNum + 1).padStart(pad, '0')}`;
+}
+
 export const adminMockService = {
+  async uploadThumbnail(file: File): Promise<string> {
+    await simulateDelay(150);
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+      reader.onerror = () => reject(new Error('Không thể đọc tệp ảnh.'));
+      reader.readAsDataURL(file);
+    });
+  },
+
   async getDashboardStats(): Promise<AdminDashboardStats> {
     await simulateDelay();
     const base = new Date('2026-12-03T00:00:00Z');
@@ -104,49 +135,30 @@ export const adminMockService = {
   },
 
   async saveCategory(payload: {
-    id?: string;
-    code: Category['code'];
+    id: string;
     name: string;
     description: string;
     thumbnailUrl?: string | null;
     displayOrder: number;
   }): Promise<Category> {
     await simulateDelay();
-    if (payload.id) {
-      const cat = mockStore.categories.find((c) => c.id === payload.id);
-      if (!cat) throw new Error('Không tìm thấy danh mục.');
-      cat.name = payload.name.trim();
-      cat.description = payload.description.trim() || null;
-      cat.thumbnailUrl = payload.thumbnailUrl?.trim() || null;
-      cat.displayOrder = payload.displayOrder;
-      return structuredClone(cat);
-    }
-    const newCat: Category = {
-      id: generateId('cat'),
-      code: payload.code,
-      name: payload.name.trim(),
-      description: payload.description.trim() || null,
-      thumbnailUrl: payload.thumbnailUrl?.trim() || null,
-      displayOrder: payload.displayOrder,
-    };
-    mockStore.categories.push(newCat);
-    return structuredClone(newCat);
-  },
-
-  async deleteCategory(id: string): Promise<void> {
-    await simulateDelay();
-    const hasCourses = mockStore.courses.some((c) => c.categoryId === id && !c.deletedAt);
-    if (hasCourses) {
-      throw new Error('Không thể xóa danh mục đang có khóa học liên kết.');
-    }
-    mockStore.categories = mockStore.categories.filter((c) => c.id !== id);
+    const cat = mockStore.categories.find((c) => c.id === payload.id);
+    if (!cat) throw new Error('Không tìm thấy danh mục.');
+    cat.name = payload.name.trim();
+    cat.description = payload.description.trim() || null;
+    cat.thumbnailUrl = payload.thumbnailUrl?.trim() || null;
+    cat.displayOrder = payload.displayOrder;
+    return structuredClone(cat);
   },
 
   // Courses
-  async getCourses(): Promise<Array<Course & { categoryName: string; chapterCount: number; lessonCount: number }>> {
+  async getCourses(options?: {
+    includeDeleted?: boolean;
+  }): Promise<Array<Course & { categoryName: string; chapterCount: number; lessonCount: number }>> {
     await simulateDelay();
+    const includeDeleted = options?.includeDeleted ?? false;
     return mockStore.courses
-      .filter((c) => !c.deletedAt)
+      .filter((c) => includeDeleted || !c.deletedAt)
       .map((c) => {
         const chapters = mockStore.chapters.filter((ch) => ch.courseId === c.id);
         const chIds = new Set(chapters.map((ch) => ch.id));
@@ -163,6 +175,7 @@ export const adminMockService = {
   async saveCourse(payload: {
     id?: string;
     categoryId: string;
+    code?: string;
     title: string;
     description: string;
     thumbnailUrl?: string | null;
@@ -171,11 +184,13 @@ export const adminMockService = {
   }): Promise<Course> {
     await simulateDelay();
     const now = new Date().toISOString();
+
     if (payload.id) {
       const course = mockStore.courses.find((c) => c.id === payload.id);
       if (!course) throw new Error('Không tìm thấy khóa học.');
       course.categoryId = payload.categoryId;
       course.title = payload.title.trim();
+      course.slug = slugify(payload.title) || course.code.toLowerCase();
       course.description = payload.description.trim() || null;
       course.thumbnailUrl = payload.thumbnailUrl?.trim() || null;
       course.level = payload.level;
@@ -183,11 +198,18 @@ export const adminMockService = {
       course.updatedAt = now;
       return structuredClone(course);
     }
+
+    const generatedCode = nextSequentialCode(
+      mockStore.courses.map((c) => c.code),
+      'CRS-'
+    );
+    const normalizedCode = (payload.code?.trim() || generatedCode).toUpperCase();
     const newCourse: Course = {
       id: generateId('crs'),
       categoryId: payload.categoryId,
+      code: normalizedCode,
       title: payload.title.trim(),
-      slug: payload.title.trim().toLowerCase().replace(/\s+/g, '-'),
+      slug: slugify(payload.title) || normalizedCode.toLowerCase(),
       description: payload.description.trim() || null,
       thumbnailUrl: payload.thumbnailUrl?.trim() || null,
       level: payload.level,
@@ -206,7 +228,26 @@ export const adminMockService = {
     const course = mockStore.courses.find((c) => c.id === id);
     if (course) {
       course.deletedAt = new Date().toISOString();
+      course.updatedAt = course.deletedAt;
     }
+  },
+
+  async restoreCourse(id: string): Promise<Course> {
+    await simulateDelay();
+    const course = mockStore.courses.find((c) => c.id === id);
+    if (!course) throw new Error('Không tìm thấy khóa học.');
+    course.deletedAt = null;
+    course.updatedAt = new Date().toISOString();
+    return structuredClone(course);
+  },
+
+  async toggleCoursePublish(id: string, isPublished: boolean): Promise<Course> {
+    await simulateDelay(120);
+    const course = mockStore.courses.find((c) => c.id === id);
+    if (!course) throw new Error('Không tìm thấy khóa học.');
+    course.isPublished = isPublished;
+    course.updatedAt = new Date().toISOString();
+    return structuredClone(course);
   },
 
   // Chapters
@@ -258,8 +299,16 @@ export const adminMockService = {
 
   async deleteChapter(id: string): Promise<void> {
     await simulateDelay();
+    const lessonIds = new Set(mockStore.lessons.filter((l) => l.chapterId === id).map((l) => l.id));
+    const hasProgress = mockStore.lessonProgresses.some((lp) => lessonIds.has(lp.lessonId));
+    if (hasProgress) {
+      throw new Error(
+        'Không thể xóa chương học vì đã có học viên học bài trong chương này. Hãy ẩn bài học hoặc khóa học thay thế.'
+      );
+    }
     mockStore.chapters = mockStore.chapters.filter((ch) => ch.id !== id);
     mockStore.lessons = mockStore.lessons.filter((l) => l.chapterId !== id);
+    mockStore.learningResources = mockStore.learningResources.filter((r) => !lessonIds.has(r.lessonId));
   },
 
   // Lessons
@@ -282,6 +331,7 @@ export const adminMockService = {
     id?: string;
     chapterId: string;
     title: string;
+    slug?: string;
     contentMarkdown: string;
     videoUrl: string;
     durationMinutes: number;
@@ -290,11 +340,13 @@ export const adminMockService = {
   }): Promise<Lesson> {
     await simulateDelay();
     const now = new Date().toISOString();
+    const nextSlug = payload.slug?.trim() || slugify(payload.title) || generateId('lesson');
     if (payload.id) {
       const lesson = mockStore.lessons.find((l) => l.id === payload.id);
       if (!lesson) throw new Error('Không tìm thấy bài học.');
       lesson.chapterId = payload.chapterId;
       lesson.title = payload.title.trim();
+      lesson.slug = nextSlug;
       lesson.contentMarkdown = payload.contentMarkdown;
       lesson.videoUrl = payload.videoUrl.trim() || null;
       lesson.durationMinutes = payload.durationMinutes;
@@ -308,7 +360,7 @@ export const adminMockService = {
       id: generateId('les'),
       chapterId: payload.chapterId,
       title: payload.title.trim(),
-      slug: payload.title.trim().toLowerCase().replace(/\s+/g, '-'),
+      slug: nextSlug,
       contentMarkdown: payload.contentMarkdown,
       videoUrl: payload.videoUrl.trim() || null,
       durationMinutes: payload.durationMinutes,
@@ -325,8 +377,23 @@ export const adminMockService = {
 
   async deleteLesson(id: string): Promise<void> {
     await simulateDelay();
+    const hasProgress = mockStore.lessonProgresses.some((lp) => lp.lessonId === id);
+    if (hasProgress) {
+      throw new Error(
+        'Bài học đã có học viên học, không thể xóa cứng. Vui lòng chuyển sang trạng thái Ẩn.'
+      );
+    }
     mockStore.lessons = mockStore.lessons.filter((l) => l.id !== id);
     mockStore.learningResources = mockStore.learningResources.filter((r) => r.lessonId !== id);
+  },
+
+  async toggleLessonPublish(id: string, isPublished: boolean): Promise<Lesson> {
+    await simulateDelay(120);
+    const lesson = mockStore.lessons.find((l) => l.id === id);
+    if (!lesson) throw new Error('Không tìm thấy bài học.');
+    lesson.isPublished = isPublished;
+    lesson.updatedAt = new Date().toISOString();
+    return structuredClone(lesson);
   },
 
   async triggerLessonEmbedding(lessonId: string): Promise<Lesson> {
@@ -386,27 +453,41 @@ export const adminMockService = {
 
   // Problems
   async getProblems(): Promise<
-    Array<Problem & { categoryName: string; languageCount: number; testCaseCount: number; submissionCount: number }>
+    Array<
+      Problem & {
+        categoryName: string;
+        languageIds: string[];
+        languageCount: number;
+        testCaseCount: number;
+        submissionCount: number;
+      }
+    >
   > {
     await simulateDelay();
-    return mockStore.problems.map((p) => ({
-      ...p,
-      categoryName: mockStore.categories.find((c) => c.id === p.categoryId)?.name ?? '—',
-      languageCount: mockStore.problemLanguages.filter((pl) => pl.problemId === p.id).length,
-      testCaseCount: mockStore.testCases.filter((tc) => tc.problemId === p.id).length,
-      submissionCount: mockStore.submissions.filter((s) => s.problemId === p.id).length,
-    }));
+    return mockStore.problems.map((p) => {
+      const languageIds = mockStore.problemLanguages
+        .filter((pl) => pl.problemId === p.id)
+        .map((pl) => pl.languageId);
+      return {
+        ...p,
+        categoryName: mockStore.categories.find((c) => c.id === p.categoryId)?.name ?? '—',
+        languageIds,
+        languageCount: languageIds.length,
+        testCaseCount: mockStore.testCases.filter((tc) => tc.problemId === p.id).length,
+        submissionCount: mockStore.submissions.filter((s) => s.problemId === p.id).length,
+      };
+    });
   },
 
   async saveProblem(payload: {
     id?: string;
-    code: string;
+    code?: string;
     title: string;
     categoryId: string;
     difficulty: ProblemDifficulty;
     problemType: ProblemType;
     timeLimitMs: number;
-    memoryLimitKb: number;
+    memoryLimitKb?: number;
     descriptionMarkdown: string;
     sqlInitScript: string;
     isPublished: boolean;
@@ -414,36 +495,46 @@ export const adminMockService = {
   }): Promise<Problem> {
     await simulateDelay();
     const now = new Date().toISOString();
+    const sqlInitScript =
+      payload.problemType === 'DatabaseSQL' ? payload.sqlInitScript.trim() || null : null;
+
     let problem: Problem;
     if (payload.id) {
       const existing = mockStore.problems.find((p) => p.id === payload.id);
       if (!existing) throw new Error('Không tìm thấy bài tập.');
-      existing.code = payload.code.trim();
       existing.title = payload.title.trim();
+      existing.slug = slugify(`${existing.code}-${payload.title}`) || existing.code.toLowerCase();
       existing.categoryId = payload.categoryId;
       existing.difficulty = payload.difficulty;
       existing.problemType = payload.problemType;
       existing.timeLimitMs = payload.timeLimitMs;
-      existing.memoryLimitKb = payload.memoryLimitKb;
+      if (payload.memoryLimitKb && payload.memoryLimitKb > 0) {
+        existing.memoryLimitKb = payload.memoryLimitKb;
+      }
       existing.descriptionMarkdown = payload.descriptionMarkdown;
-      existing.sqlInitScript = payload.sqlInitScript.trim() || null;
+      existing.sqlInitScript = sqlInitScript;
       existing.isPublished = payload.isPublished;
       existing.updatedAt = now;
       problem = existing;
     } else {
+      const generatedCode = nextSequentialCode(
+        mockStore.problems.map((p) => p.code),
+        'CL-'
+      );
+      const normalizedCode = (payload.code?.trim() || generatedCode).toUpperCase();
       problem = {
         id: generateId('prb'),
         categoryId: payload.categoryId,
         lessonId: null,
-        code: payload.code.trim(),
+        code: normalizedCode,
         title: payload.title.trim(),
-        slug: payload.code.trim().toLowerCase(),
+        slug: slugify(`${normalizedCode}-${payload.title}`) || normalizedCode.toLowerCase(),
         descriptionMarkdown: payload.descriptionMarkdown,
         difficulty: payload.difficulty,
         timeLimitMs: payload.timeLimitMs,
-        memoryLimitKb: payload.memoryLimitKb,
+        memoryLimitKb: payload.memoryLimitKb && payload.memoryLimitKb > 0 ? payload.memoryLimitKb : 262144,
         problemType: payload.problemType,
-        sqlInitScript: payload.sqlInitScript.trim() || null,
+        sqlInitScript,
         isPublished: payload.isPublished,
         createdBy: 'usr-admin-01',
         createdAt: now,
@@ -465,9 +556,24 @@ export const adminMockService = {
 
   async deleteProblem(id: string): Promise<void> {
     await simulateDelay();
+    const hasSubmissions = mockStore.submissions.some((s) => s.problemId === id);
+    if (hasSubmissions) {
+      throw new Error(
+        'Bài tập đã có lượt nộp bài của học viên, không thể xóa cứng. Vui lòng chuyển sang trạng thái Ẩn.'
+      );
+    }
     mockStore.problems = mockStore.problems.filter((p) => p.id !== id);
     mockStore.problemLanguages = mockStore.problemLanguages.filter((pl) => pl.problemId !== id);
     mockStore.testCases = mockStore.testCases.filter((tc) => tc.problemId !== id);
+  },
+
+  async toggleProblemPublish(id: string, isPublished: boolean): Promise<Problem> {
+    await simulateDelay(120);
+    const problem = mockStore.problems.find((p) => p.id === id);
+    if (!problem) throw new Error('Không tìm thấy bài tập.');
+    problem.isPublished = isPublished;
+    problem.updatedAt = new Date().toISOString();
+    return structuredClone(problem);
   },
 
   // Programming Languages
@@ -568,7 +674,17 @@ export const adminMockService = {
 
   async deleteTestCase(id: string): Promise<void> {
     await simulateDelay();
-    mockStore.testCases = mockStore.testCases.filter((tc) => tc.id !== id);
+    const tc = mockStore.testCases.find((item) => item.id === id);
+    if (!tc) return;
+    const hasSubmissionHistory =
+      mockStore.submissionTestResults.some((r) => r.testCaseId === id) ||
+      mockStore.submissions.some((s) => s.problemId === tc.problemId);
+    if (hasSubmissionHistory) {
+      throw new Error(
+        'Test case thuộc bài tập đã có lượt nộp bài, không thể xóa để bảo toàn lịch sử chấm.'
+      );
+    }
+    mockStore.testCases = mockStore.testCases.filter((item) => item.id !== id);
   },
 
   // AI & RAG Monitoring
@@ -686,5 +802,73 @@ export const adminMockService = {
       languageName: l?.name ?? '—',
       testResults,
     };
+  },
+
+  // Badges & Achievements
+  async getBadges(): Promise<Array<BadgeEntity & { earnedCount: number }>> {
+    await simulateDelay(120);
+    return mockStore.badges.map((badge) => ({
+      ...badge,
+      earnedCount: mockStore.userBadges.filter((ub) => ub.badgeId === badge.id).length,
+    }));
+  },
+
+  async saveBadge(payload: {
+    id?: string;
+    code: string;
+    name: string;
+    description: string;
+    iconUrl?: string | null;
+    criteriaType: BadgeCriteriaType;
+    criteriaThreshold: number;
+  }): Promise<BadgeEntity> {
+    await simulateDelay();
+    const normalizedCode = payload.code.trim().toUpperCase().replace(/\s+/g, '_');
+    if (!normalizedCode) {
+      throw new Error('Mã huy hiệu không được để trống.');
+    }
+    if (!payload.name.trim()) {
+      throw new Error('Tên huy hiệu không được để trống.');
+    }
+    if (!Number.isInteger(payload.criteriaThreshold) || payload.criteriaThreshold < 1) {
+      throw new Error('Ngưỡng đạt được phải là số nguyên lớn hơn hoặc bằng 1.');
+    }
+
+    const duplicate = mockStore.badges.some(
+      (b) => b.code.toUpperCase() === normalizedCode && b.id !== payload.id
+    );
+    if (duplicate) {
+      throw new Error(`Mã huy hiệu "${normalizedCode}" đã tồn tại.`);
+    }
+
+    if (payload.id) {
+      const existing = mockStore.badges.find((b) => b.id === payload.id);
+      if (!existing) throw new Error('Không tìm thấy huy hiệu.');
+      existing.code = normalizedCode;
+      existing.name = payload.name.trim();
+      existing.description = payload.description.trim();
+      existing.iconUrl = payload.iconUrl?.trim() || null;
+      existing.criteriaType = payload.criteriaType;
+      existing.criteriaThreshold = payload.criteriaThreshold;
+      return structuredClone(existing);
+    }
+
+    const created: BadgeEntity = {
+      id: generateId('bdg'),
+      code: normalizedCode,
+      name: payload.name.trim(),
+      description: payload.description.trim(),
+      iconUrl: payload.iconUrl?.trim() || null,
+      criteriaType: payload.criteriaType,
+      criteriaThreshold: payload.criteriaThreshold,
+    };
+    mockStore.badges.push(created);
+    return structuredClone(created);
+  },
+
+  async deleteBadge(id: string): Promise<void> {
+    await simulateDelay();
+    mockStore.badges = mockStore.badges.filter((b) => b.id !== id);
+    mockStore.userBadges = mockStore.userBadges.filter((ub) => ub.badgeId !== id);
   },
 };

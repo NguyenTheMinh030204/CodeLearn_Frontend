@@ -12,27 +12,28 @@ import {
   setLoginLockout,
 } from '@/features/auth/utils/login-lockout';
 import { AuthLayout } from '@/layouts/auth/AuthLayout';
+import { LoginSubmitButton } from '@/features/auth/components/LoginSubmitButton';
+import { useLoginTransition } from '@/features/auth/hooks/useLoginTransition';
 import { HttpError } from '@/shared/api/http-client';
-import { useToast } from '@/shared/components/feedback/Toast';
 import { Button } from '@/shared/components/ui/Button';
 import { FormField } from '@/shared/components/ui/FormField';
 import { Input } from '@/shared/components/ui/Input';
 import { validateEmail, validateLoginPassword } from '@/shared/utils/validation';
 
 export function LoginPage() {
-  const { login, loginDemo } = useAuth();
+  const { login, loginDemo, commitUser } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const { showToast } = useToast();
   const navState = (location.state as { message?: string; redirectTo?: string } | null) ?? null;
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
   const [lockoutSeconds, setLockoutSeconds] = useState(0);
+  const { phase, isBusy, startSubmitting, completeSuccess, resetToIdle } =
+    useLoginTransition(commitUser);
 
   useEffect(() => {
     setLockoutSeconds(getLoginLockoutRemainingSeconds(email));
@@ -56,8 +57,16 @@ export function LoginPage() {
     return Object.keys(errors).length === 0;
   };
 
+  const navigateAfterLogin = (userRole: string) => {
+    const fallback = userRole === 'Admin' ? ROUTES.ADMIN.DASHBOARD : ROUTES.CLIENT.HOME;
+    navigate(navState?.redirectTo || fallback, {
+      replace: true,
+    });
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (isBusy) return;
     setErrorMsg('');
     if (!validate()) return;
 
@@ -70,17 +79,16 @@ export function LoginPage() {
       return;
     }
 
-    setSubmitting(true);
+    startSubmitting();
     try {
-      const user = await login({ email, password });
+      const user = await login({ email, password }, { deferCommit: true });
       clearLoginLockout(email);
       setLockoutSeconds(0);
-      showToast('Đăng nhập thành công.', 'success');
-      const fallback = user.role === 'Admin' ? ROUTES.ADMIN.DASHBOARD : ROUTES.CLIENT.HOME;
-      navigate(navState?.redirectTo || fallback, {
-        replace: true,
+      completeSuccess(user, (authenticatedUser) => {
+        navigateAfterLogin(authenticatedUser.role);
       });
     } catch (err) {
+      resetToIdle();
       if (err instanceof HttpError && err.errorCode === 'TOO_MANY_LOGIN_ATTEMPTS') {
         const seconds = parseLockoutSecondsFromMessage(err.message);
         setLoginLockout(email, seconds);
@@ -90,25 +98,21 @@ export function LoginPage() {
         setLockoutSeconds(60);
       }
       setErrorMsg(err instanceof Error ? err.message : 'Đăng nhập thất bại.');
-    } finally {
-      setSubmitting(false);
     }
   };
 
   const handleDemoLogin = async (role: 'Client' | 'Admin') => {
+    if (isBusy) return;
     setErrorMsg('');
-    setSubmitting(true);
+    startSubmitting();
     try {
-      const user = await loginDemo(role);
-      showToast(`Đã đăng nhập với vai trò ${role}.`, 'success');
-      const fallback = user.role === 'Admin' ? ROUTES.ADMIN.DASHBOARD : ROUTES.CLIENT.HOME;
-      navigate(navState?.redirectTo || fallback, {
-        replace: true,
+      const user = await loginDemo(role, { deferCommit: true });
+      completeSuccess(user, (authenticatedUser) => {
+        navigateAfterLogin(authenticatedUser.role);
       });
     } catch (err) {
+      resetToIdle();
       setErrorMsg(err instanceof Error ? err.message : 'Không thể đăng nhập.');
-    } finally {
-      setSubmitting(false);
     }
   };
 
@@ -178,9 +182,13 @@ export function LoginPage() {
           </Link>
         </div>
 
-        <Button type="submit" className="w-full" loading={submitting} disabled={lockoutSeconds > 0}>
-          {lockoutSeconds > 0 ? `Thử lại sau ${formatLockoutCountdown(lockoutSeconds)}` : 'Đăng nhập'}
-        </Button>
+        <LoginSubmitButton
+          phase={phase}
+          disabled={lockoutSeconds > 0}
+          idleLabel={
+            lockoutSeconds > 0 ? `Thử lại sau ${formatLockoutCountdown(lockoutSeconds)}` : 'Đăng nhập'
+          }
+        />
       </form>
 
       {env.useMock && (
@@ -193,7 +201,7 @@ export function LoginPage() {
               variant="outline"
               size="sm"
               onClick={() => handleDemoLogin('Client')}
-              disabled={submitting}
+              disabled={isBusy}
             >
               Học viên (Client)
             </Button>
@@ -201,7 +209,7 @@ export function LoginPage() {
               variant="secondary"
               size="sm"
               onClick={() => handleDemoLogin('Admin')}
-              disabled={submitting}
+              disabled={isBusy}
             >
               Quản trị (Admin)
             </Button>

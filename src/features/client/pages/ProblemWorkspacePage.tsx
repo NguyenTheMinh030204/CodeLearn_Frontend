@@ -21,7 +21,7 @@ import { CodeBlock } from '@/shared/components/data-display/CodeBlock';
 import { MarkdownRenderer } from '@/shared/components/data-display/MarkdownRenderer';
 import { SubmissionStatusBadge } from '@/shared/components/data-display/SubmissionStatusBadge';
 import { ErrorState } from '@/shared/components/feedback/ErrorState';
-import { PageSkeleton, Skeleton } from '@/shared/components/feedback/LoadingState';
+import { InlineLoadingSkeleton, PageSkeleton } from '@/shared/components/feedback/LoadingState';
 import { useToast } from '@/shared/components/feedback/Toast';
 import { Breadcrumb } from '@/shared/components/navigation/Breadcrumb';
 import { Badge } from '@/shared/components/ui/Badge';
@@ -299,7 +299,15 @@ export function ProblemWorkspacePage() {
       </div>
 
       <div className="h-[400px] bg-[#1C1C1E]">
-        <Suspense fallback={<Skeleton className="h-full w-full rounded-none bg-[#2C2C2E]" />}>
+        <Suspense
+          fallback={
+            <InlineLoadingSkeleton
+              dark
+              label="Đang tải trình soạn thảo mã nguồn..."
+              className="h-full rounded-none border-0"
+            />
+          }
+        >
           <MonacoEditor
             height="400px"
             theme="vs-dark"

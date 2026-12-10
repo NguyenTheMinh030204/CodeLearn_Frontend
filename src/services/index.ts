@@ -46,5 +46,6 @@ export type {
   AchievementItem,
   LeaderboardPeriod,
   LeaderboardEntry,
+  PublicLearnerProfile,
 } from '@/mocks/services/analytics.mock-service';
 export type { AdminDashboardStats } from '@/mocks/services/admin.mock-service';

@@ -33,6 +33,7 @@ export const ROUTES = {
     ROOT: '/admin',
     DASHBOARD: '/admin/dashboard',
     USERS: '/admin/users',
+    BADGES: '/admin/badges',
     CATEGORIES: '/admin/categories',
     COURSES: '/admin/courses',
     CHAPTERS: '/admin/chapters',

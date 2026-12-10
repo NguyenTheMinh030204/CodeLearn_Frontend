@@ -288,7 +288,7 @@
 }
 
 .animate-page-in {
-  animation: page-fade-up 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: page-fade-up 0.24s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 .animate-modal-in {
@@ -384,6 +384,55 @@
   animation: auth-word-reveal 0.72s cubic-bezier(0.22, 1, 0.36, 1) var(--word-delay, 0ms) both;
 }
 
+@keyframes login-check-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes login-check-draw {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes login-success-msg-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.login-check-svg {
+  animation: login-check-pop 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.login-check-path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: login-check-draw 0.22s cubic-bezier(0.22, 1, 0.36, 1) 0.08s forwards;
+}
+
+.login-success-msg-enter {
+  animation: login-success-msg-enter 0.22s cubic-bezier(0.22, 1, 0.36, 1) 0.07s both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-page-in,
   .animate-modal-in,
@@ -394,11 +443,15 @@
   .auth-logo-motion,
   .auth-brand-name-shimmer,
   .auth-word-reveal,
-  .ai-halo-ring {
+  .ai-halo-ring,
+  .login-check-svg,
+  .login-check-path,
+  .login-success-msg-enter {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
     filter: none !important;
+    stroke-dashoffset: 0 !important;
   }
 
   .auth-brand-name-shimmer {

@@ -17,6 +17,11 @@ const AdminUsersPage = lazy(() =>
     default: m.AdminUsersPage,
   }))
 );
+const AdminBadgesPage = lazy(() =>
+  import('@/features/admin/pages/AdminBadgesPage').then((m) => ({
+    default: m.AdminBadgesPage,
+  }))
+);
 
 // 3. Quản lý nội dung học tập (content-management)
 const AdminCategoriesPage = lazy(() =>
@@ -85,6 +90,7 @@ export const adminRoutes = (
       <Route index element={<Navigate to={ROUTES.ADMIN.DASHBOARD} replace />} />
       <Route path="dashboard" element={<AdminDashboardPage />} />
       <Route path="users" element={<AdminUsersPage />} />
+      <Route path="badges" element={<AdminBadgesPage />} />
       <Route path="categories" element={<AdminCategoriesPage />} />
       <Route path="courses" element={<AdminCoursesPage />} />
       <Route path="chapters" element={<AdminChaptersPage />} />

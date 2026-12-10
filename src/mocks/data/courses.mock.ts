@@ -4,6 +4,7 @@ export const MOCK_COURSES: Course[] = [
   {
     id: 'crs-01',
     categoryId: 'cat-programming',
+    code: 'CRS-001',
     title: 'Nhập môn lập trình với C#',
     slug: 'nhap-mon-lap-trinh-voi-csharp',
     description: 'Làm quen biến, kiểu dữ liệu, cấu trúc rẽ nhánh, vòng lặp và phương thức trong C# từ con số 0.',
@@ -18,6 +19,7 @@ export const MOCK_COURSES: Course[] = [
   {
     id: 'crs-02',
     categoryId: 'cat-programming',
+    code: 'CRS-002',
     title: 'Tư duy lập trình và giải quyết vấn đề',
     slug: 'tu-duy-lap-trinh-va-giai-quyet-van-de',
     description: 'Phương pháp phân tích bài toán, chia nhỏ vấn đề, viết mã giả và kiểm tra trường hợp biên.',
@@ -32,6 +34,7 @@ export const MOCK_COURSES: Course[] = [
   {
     id: 'crs-03',
     categoryId: 'cat-dsa',
+    code: 'CRS-003',
     title: 'Cấu trúc dữ liệu cơ bản',
     slug: 'cau-truc-du-lieu-co-ban',
     description: 'Nắm vững mảng động, danh sách liên kết, ngăn xếp, hàng đợi và bảng băm qua bài tập trực quan.',
@@ -46,6 +49,7 @@ export const MOCK_COURSES: Course[] = [
   {
     id: 'crs-04',
     categoryId: 'cat-dsa',
+    code: 'CRS-004',
     title: 'Các thuật toán tìm kiếm và sắp xếp',
     slug: 'cac-thuat-toan-tim-kiem-va-sap-xep',
     description: 'Phân tích độ phức tạp Big-O, tìm kiếm nhị phân, QuickSort, MergeSort và kỹ thuật hai con trỏ.',
@@ -60,6 +64,7 @@ export const MOCK_COURSES: Course[] = [
   {
     id: 'crs-05',
     categoryId: 'cat-languages',
+    code: 'CRS-005',
     title: 'Lập trình hướng đối tượng với Java',
     slug: 'lap-trinh-huong-doi-tuong-voi-java',
     description: 'Đóng gói, kế thừa, đa hình, trừu tượng, Interface và xử lý ngoại lệ trong Java hiện đại.',
@@ -74,6 +79,7 @@ export const MOCK_COURSES: Course[] = [
   {
     id: 'crs-06',
     categoryId: 'cat-languages',
+    code: 'CRS-006',
     title: 'JavaScript từ cơ bản đến thực hành',
     slug: 'javascript-tu-co-ban-den-thuc-hanh',
     description: 'Scope, Closure, Array methods, bất đồng bộ Promise/Async-Await và thao tác dữ liệu JSON.',
@@ -88,6 +94,7 @@ export const MOCK_COURSES: Course[] = [
   {
     id: 'crs-07',
     categoryId: 'cat-frontend',
+    code: 'CRS-007',
     title: 'Xây dựng giao diện với HTML và CSS',
     slug: 'xay-dung-giao-dien-voi-html-va-css',
     description: 'Semantic HTML, Flexbox, CSS Grid, Responsive Design và nguyên tắc trình bày giao diện rõ ràng.',
@@ -102,6 +109,7 @@ export const MOCK_COURSES: Course[] = [
   {
     id: 'crs-08',
     categoryId: 'cat-frontend',
+    code: 'CRS-008',
     title: 'React và TypeScript căn bản',
     slug: 'react-va-typescript-can-ban',
     description: 'Component, Props, State, Hooks, định kiểu TypeScript cho UI và tổ chức mã nguồn theo feature.',
@@ -116,6 +124,7 @@ export const MOCK_COURSES: Course[] = [
   {
     id: 'crs-09',
     categoryId: 'cat-backend',
+    code: 'CRS-009',
     title: 'Xây dựng Web API với ASP.NET Core',
     slug: 'xay-dung-web-api-voi-aspnet-core',
     description: 'Kiến trúc RESTful API, Dependency Injection, Validation, JWT Authentication và xử lý lỗi tập trung.',
@@ -130,6 +139,7 @@ export const MOCK_COURSES: Course[] = [
   {
     id: 'crs-10',
     categoryId: 'cat-database',
+    code: 'CRS-010',
     title: 'Làm việc với PostgreSQL',
     slug: 'lam-viec-voi-postgresql',
     description: 'Thiết kế bảng chuẩn hóa 3NF, viết truy vấn JOIN, GROUP BY, Window Function và tối ưu Index.',
@@ -144,6 +154,7 @@ export const MOCK_COURSES: Course[] = [
   {
     id: 'crs-11',
     categoryId: 'cat-devtools',
+    code: 'CRS-011',
     title: 'Git và GitHub trong phát triển phần mềm',
     slug: 'git-va-github-trong-phat-trien-phan-mem',
     description: 'Quản lý nhánh, xử lý xung đột merge, Pull Request và quy trình cộng tác nhóm hiệu quả.',
@@ -158,6 +169,7 @@ export const MOCK_COURSES: Course[] = [
   {
     id: 'crs-12',
     categoryId: 'cat-devtools',
+    code: 'CRS-012',
     title: 'Làm quen với Docker',
     slug: 'lam-quen-voi-docker',
     description: 'Container, Image, Dockerfile, Docker Compose và đóng gói môi trường phát triển nhất quán.',

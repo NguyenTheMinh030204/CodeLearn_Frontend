@@ -1,11 +1,16 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, useLocation } from 'react-router-dom';
 import { AiContextProvider } from '@/app/providers/AiContextProvider';
 import { AuthProvider } from '@/app/providers/AuthProvider';
 import { ThemeProvider } from '@/app/providers/ThemeProvider';
 import { AppRoutes } from '@/app/routes';
-import { FloatingAiWidget } from '@/features/client/components/FloatingAiWidget';
 import { ToastProvider } from '@/shared/components/feedback/Toast';
+
+const FloatingAiWidget = lazy(() =>
+  import('@/features/client/components/FloatingAiWidget').then((m) => ({
+    default: m.FloatingAiWidget,
+  }))
+);
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -24,7 +29,9 @@ export function App() {
           <AuthProvider>
             <AiContextProvider>
               <AppRoutes />
-              <FloatingAiWidget />
+              <Suspense fallback={null}>
+                <FloatingAiWidget />
+              </Suspense>
             </AiContextProvider>
           </AuthProvider>
         </ToastProvider>

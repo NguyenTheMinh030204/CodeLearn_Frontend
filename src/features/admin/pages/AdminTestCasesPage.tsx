@@ -341,7 +341,7 @@ export function AdminTestCasesPage() {
         onConfirm={handleDelete}
         loading={deleting}
         title="Xác nhận xóa test case"
-        description={`Bạn có chắc muốn xóa test case #${deleteTarget?.orderIndex} của bài ${deleteTarget?.problemCode}?`}
+        description={`Bạn có chắc muốn xóa test case #${deleteTarget?.orderIndex} của bài ${deleteTarget?.problemCode}? Các test case gắn với bài đã có lượt nộp bài sẽ được bảo vệ không cho xóa để tránh mất lịch sử chấm.`}
         confirmLabel="Xóa test case"
       />
     </div>

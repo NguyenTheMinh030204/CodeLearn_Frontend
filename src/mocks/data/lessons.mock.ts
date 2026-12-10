@@ -1,4 +1,5 @@
 import type { EmbeddingStatus, Lesson } from '@/shared/types/learning.types';
+import { slugify } from '@/shared/utils/format';
 import { MOCK_CHAPTERS } from './chapters.mock';
 import { CORE_LESSONS_PART_1 } from './core-lessons-part1.mock';
 import { CORE_LESSONS_PART_2 } from './core-lessons-part2.mock';
@@ -93,7 +94,7 @@ export const MOCK_LESSONS: Lesson[] = MOCK_CHAPTERS.flatMap((chapter, chIdx) => 
       id,
       chapterId: chapter.id,
       title,
-      slug: `${id}-slug`,
+      slug: slugify(title) || id,
       contentMarkdown:
         core?.contentMarkdown ??
         buildSupplementalLessonMarkdown(courseTitle, chapter.title, title, categoryId, lessonNum),

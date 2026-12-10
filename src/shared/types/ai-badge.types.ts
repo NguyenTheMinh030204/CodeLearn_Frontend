@@ -51,6 +51,7 @@ export interface BadgeEntity {
   code: string;
   name: string;
   description: string;
+  iconUrl?: string | null;
   criteriaType: BadgeCriteriaType;
   criteriaThreshold: number;
 }

@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { IconButton } from './IconButton';
 import { cn } from '@/shared/utils/cn';
@@ -34,13 +35,18 @@ export function Modal({
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
   }, [open, onClose]);
 
   if (!open) return null;
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-sm animate-backdrop-in"
       role="dialog"
@@ -58,7 +64,7 @@ export function Modal({
           sizeClasses[size]
         )}
       >
-        <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-[#EDEDED]">
+        <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-[#EDEDED] shrink-0">
           <div>
             <h2 id="modal-title" className="text-[16px] font-semibold text-[#0A0A0A]">
               {title}
@@ -71,11 +77,12 @@ export function Modal({
         </div>
         <div className="p-5 overflow-y-auto">{children}</div>
         {footer && (
-          <div className="flex items-center justify-end gap-2.5 px-5 py-3.5 border-t border-[#EDEDED] bg-[#FAFAFA] rounded-b-[12px]">
+          <div className="flex items-center justify-end gap-2.5 px-5 py-3.5 border-t border-[#EDEDED] bg-[#FAFAFA] rounded-b-[12px] shrink-0">
             {footer}
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

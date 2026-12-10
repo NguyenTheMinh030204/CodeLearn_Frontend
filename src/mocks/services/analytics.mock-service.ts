@@ -41,6 +41,35 @@ export interface LeaderboardEntry {
   isCurrentUser: boolean;
 }
 
+export interface PublicLearnerProfile {
+  userId: string;
+  fullName: string;
+  avatarUrl: string | null;
+  bio: string | null;
+  joinedAt: string;
+  rank: number;
+  totalPoints: number;
+  solvedCount: number;
+  acceptedCount: number;
+  totalSubmissionsCount: number;
+  acceptedRatePercent: number;
+  solvedByDifficulty: {
+    easy: number;
+    medium: number;
+    hard: number;
+  };
+  lessonsCompleted: number;
+  coursesCompleted: number;
+  enrolledCoursesCount: number;
+  totalBadgesCount: number;
+  earnedBadges: Array<{
+    id: string;
+    code: string;
+    name: string;
+    iconUrl: string | null;
+  }>;
+}
+
 export const analyticsMockService = {
   async getClientDashboard(userId: string): Promise<ClientDashboardData> {
     await simulateDelay();
@@ -236,5 +265,97 @@ export const analyticsMockService = {
     });
 
     return entries.map((e, idx) => ({ ...e, rank: idx + 1 }));
+  },
+
+  async getPublicProfile(userId: string): Promise<PublicLearnerProfile> {
+    await simulateDelay(120);
+    // Restrict public profile projection to active Client accounts without PII fields.
+    const user = mockStore.users.find((u) => u.id === userId && u.role === 'Client' && !u.isLocked);
+    if (!user) {
+      throw new Error('Không tìm thấy hồ sơ học viên.');
+    }
+
+    const allLeaderboard = await this.getLeaderboard(userId, 'all');
+    const rank = allLeaderboard.find((e) => e.userId === userId)?.rank ?? 0;
+
+    const solvedList = mockStore.userSolvedProblems.filter((sp) => sp.userId === userId);
+    const solvedByDifficulty = { easy: 0, medium: 0, hard: 0 };
+    let totalPoints = 0;
+
+    for (const sp of solvedList) {
+      const problem = mockStore.problems.find((pr) => pr.id === sp.problemId);
+      if (!problem) continue;
+      totalPoints += APP_CONFIG.pointsByDifficulty[problem.difficulty];
+      if (problem.difficulty === 'Easy') solvedByDifficulty.easy += 1;
+      if (problem.difficulty === 'Medium') solvedByDifficulty.medium += 1;
+      if (problem.difficulty === 'Hard') solvedByDifficulty.hard += 1;
+    }
+
+    const userSubmissions = mockStore.submissions.filter((s) => s.userId === userId);
+    const acceptedCount = userSubmissions.filter((s) => s.status === 'Accepted').length;
+    const acceptedRatePercent =
+      userSubmissions.length > 0 ? Math.round((acceptedCount / userSubmissions.length) * 100) : 0;
+
+    const enrolledCoursesCount = mockStore.enrollments.filter((e) => e.userId === userId).length;
+    const lessonsCompleted = mockStore.lessonProgresses.filter(
+      (lp) => lp.userId === userId && lp.isCompleted
+    ).length;
+
+    const coursesCompleted = mockStore.enrollments.filter((enr) => {
+      if (enr.userId !== userId) return false;
+      const chIds = mockStore.chapters.filter((ch) => ch.courseId === enr.courseId).map((ch) => ch.id);
+      const lIds = mockStore.lessons.filter((l) => chIds.includes(l.chapterId)).map((l) => l.id);
+      return (
+        lIds.length > 0 &&
+        lIds.every((lid) =>
+          mockStore.lessonProgresses.some(
+            (lp) => lp.userId === userId && lp.lessonId === lid && lp.isCompleted
+          )
+        )
+      );
+    }).length;
+
+    const earnedBadges = mockStore.badges
+      .map((badge) => {
+        let currentProgress = 0;
+        if (badge.criteriaType === 'SolvedCount') currentProgress = solvedList.length;
+        if (badge.criteriaType === 'TotalPoints') currentProgress = totalPoints;
+        if (badge.criteriaType === 'LessonsCompleted') currentProgress = lessonsCompleted;
+        if (badge.criteriaType === 'CoursesCompleted') currentProgress = coursesCompleted;
+
+        const userBadge = mockStore.userBadges.find(
+          (ub) => ub.userId === userId && ub.badgeId === badge.id
+        );
+        const isEarned = Boolean(userBadge) || currentProgress >= badge.criteriaThreshold;
+        if (!isEarned) return null;
+
+        return {
+          id: badge.id,
+          code: badge.code,
+          name: badge.name,
+          iconUrl: badge.iconUrl ?? null,
+        };
+      })
+      .filter((item): item is NonNullable<typeof item> => item !== null);
+
+    return {
+      userId: user.id,
+      fullName: user.fullName,
+      avatarUrl: user.avatarUrl,
+      bio: user.bio,
+      joinedAt: user.createdAt,
+      rank,
+      totalPoints,
+      solvedCount: solvedList.length,
+      acceptedCount,
+      totalSubmissionsCount: userSubmissions.length,
+      acceptedRatePercent,
+      solvedByDifficulty,
+      lessonsCompleted,
+      coursesCompleted,
+      enrolledCoursesCount,
+      totalBadgesCount: mockStore.badges.length,
+      earnedBadges,
+    };
   },
 };

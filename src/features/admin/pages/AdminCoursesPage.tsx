@@ -1,8 +1,9 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { Layers, Pencil, Plus, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { Eye, EyeOff, Layers, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { ROUTES } from '@/app/routes/route-paths';
 import { adminService } from '@/services';
+import { ThumbnailField } from '@/features/admin/components/ThumbnailField';
 import { FilterBar } from '@/shared/components/data-display/FilterBar';
 import { PageHeader } from '@/shared/components/data-display/PageHeader';
 import { Table, type ColumnDef } from '@/shared/components/data-display/Table';
@@ -36,12 +37,13 @@ export function AdminCoursesPage() {
 
   const [search, setSearch] = useState('');
   const [categoryId, setCategoryId] = useState('');
-  const [pubFilter, setPubFilter] = useState<'published' | 'draft' | ''>('');
+  const [statusFilter, setStatusFilter] = useState<'published' | 'draft' | 'deleted' | ''>('');
   const [page, setPage] = useState(1);
 
   // Modal state
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<CourseRow | null>(null);
+  const [code, setCode] = useState('');
   const [title, setTitle] = useState('');
   const [formCategoryId, setFormCategoryId] = useState('');
   const [level, setLevel] = useState<CourseLevel>('Beginner');
@@ -53,12 +55,14 @@ export function AdminCoursesPage() {
   const [deleteTarget, setDeleteTarget] = useState<CourseRow | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const loadData = async () => {
+  const includeDeleted = statusFilter === 'deleted';
+
+  const loadData = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
       const [crs, cats] = await Promise.all([
-        adminService.getCourses(),
+        adminService.getCourses({ includeDeleted }),
         adminService.getCategories(),
       ]);
       setCourses(crs);
@@ -68,26 +72,40 @@ export function AdminCoursesPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [includeDeleted]);
 
   useEffect(() => {
     void loadData();
-  }, []);
+  }, [loadData]);
 
   const filtered = courses.filter((c) => {
     const q = search.trim().toLowerCase();
-    const matchSearch = !q || c.title.toLowerCase().includes(q);
+    const matchSearch =
+      !q || c.title.toLowerCase().includes(q) || c.code.toLowerCase().includes(q);
     const matchCat = !categoryId || c.categoryId === categoryId;
-    const matchPub =
-      !pubFilter || (pubFilter === 'published' ? c.isPublished : !c.isPublished);
-    return matchSearch && matchCat && matchPub;
+    const matchStatus =
+      !statusFilter
+        ? !c.deletedAt
+        : statusFilter === 'deleted'
+          ? Boolean(c.deletedAt)
+          : !c.deletedAt && (statusFilter === 'published' ? c.isPublished : !c.isPublished);
+    return matchSearch && matchCat && matchStatus;
   });
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   const openCreate = () => {
+    let seq = courses.length + 1;
+    let nextCode = `CRS-${String(seq).padStart(3, '0')}`;
+    const existingCodes = new Set(courses.map((c) => c.code.toUpperCase()));
+    while (existingCodes.has(nextCode)) {
+      seq += 1;
+      nextCode = `CRS-${String(seq).padStart(3, '0')}`;
+    }
+
     setEditing(null);
+    setCode(nextCode);
     setTitle('');
     setFormCategoryId(categories[0]?.id ?? '');
     setLevel('Beginner');
@@ -99,6 +117,7 @@ export function AdminCoursesPage() {
 
   const openEdit = (row: CourseRow) => {
     setEditing(row);
+    setCode(row.code);
     setTitle(row.title);
     setFormCategoryId(row.categoryId);
     setLevel(row.level);
@@ -119,6 +138,7 @@ export function AdminCoursesPage() {
       await adminService.saveCourse({
         id: editing?.id,
         categoryId: formCategoryId,
+        code: editing ? editing.code : code,
         title,
         description,
         thumbnailUrl: thumbnailUrl || null,
@@ -140,13 +160,38 @@ export function AdminCoursesPage() {
     setDeleting(true);
     try {
       await adminService.deleteCourse(deleteTarget.id);
-      showToast('Đã xóa khóa học.', 'success');
+      showToast('Đã xóa mềm khóa học.', 'success');
       setDeleteTarget(null);
       await loadData();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Xóa khóa học thất bại.', 'error');
+      showToast(err instanceof Error ? err.message : 'Xóa mềm khóa học thất bại.', 'error');
     } finally {
       setDeleting(false);
+    }
+  };
+
+  const handleTogglePublish = async (row: CourseRow) => {
+    try {
+      await adminService.toggleCoursePublish(row.id, !row.isPublished);
+      showToast(
+        !row.isPublished
+          ? `Đã hiển thị khóa học "${row.title}".`
+          : `Đã ẩn khóa học "${row.title}".`,
+        'success'
+      );
+      await loadData();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Không thể cập nhật trạng thái.', 'error');
+    }
+  };
+
+  const handleRestore = async (row: CourseRow) => {
+    try {
+      await adminService.restoreCourse(row.id);
+      showToast(`Đã khôi phục khóa học "${row.title}".`, 'success');
+      await loadData();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Khôi phục khóa học thất bại.', 'error');
     }
   };
 
@@ -169,7 +214,9 @@ export function AdminCoursesPage() {
           )}
           <div>
             <p className="font-medium text-[#0A0A0A]">{row.title}</p>
-            <p className="text-[12px] text-[#888888]">{row.categoryName}</p>
+            <p className="text-[12px] text-[#888888]">
+              <span className="font-mono">{row.code}</span> • {row.categoryName}
+            </p>
           </div>
         </div>
       ),
@@ -191,11 +238,14 @@ export function AdminCoursesPage() {
     {
       key: 'status',
       header: 'Trạng thái',
-      render: (row) => (
-        <Badge tone={row.isPublished ? 'success' : 'warning'}>
-          {row.isPublished ? 'Đang hiển thị' : 'Đang ẩn'}
-        </Badge>
-      ),
+      render: (row) =>
+        row.deletedAt ? (
+          <Badge tone="error">Đã xóa mềm</Badge>
+        ) : (
+          <Badge tone={row.isPublished ? 'success' : 'warning'}>
+            {row.isPublished ? 'Đang hiển thị' : 'Đang ẩn'}
+          </Badge>
+        ),
     },
     {
       key: 'actions',
@@ -203,26 +253,47 @@ export function AdminCoursesPage() {
       align: 'right',
       render: (row) => (
         <div className="inline-flex items-center gap-1.5">
-          <Button
-            variant="outline"
-            size="sm"
-            leftIcon={<Layers className="h-3.5 w-3.5" />}
-            onClick={() => navigate(`${ROUTES.ADMIN.CHAPTERS}?courseId=${row.id}`)}
-          >
-            Chương
-          </Button>
-          <Button variant="outline" size="sm" leftIcon={<Pencil className="h-3.5 w-3.5" />} onClick={() => openEdit(row)}>
-            Sửa
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-[#D45656]"
-            leftIcon={<Trash2 className="h-3.5 w-3.5" />}
-            onClick={() => setDeleteTarget(row)}
-          >
-            Xóa
-          </Button>
+          {row.deletedAt ? (
+            <Button
+              variant="outline"
+              size="sm"
+              leftIcon={<RotateCcw className="h-3.5 w-3.5" />}
+              onClick={() => handleRestore(row)}
+            >
+              Khôi phục
+            </Button>
+          ) : (
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                leftIcon={<Layers className="h-3.5 w-3.5" />}
+                onClick={() => navigate(`${ROUTES.ADMIN.CHAPTERS}?courseId=${row.id}`)}
+              >
+                Chương
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                leftIcon={row.isPublished ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                onClick={() => handleTogglePublish(row)}
+              >
+                {row.isPublished ? 'Ẩn' : 'Hiện'}
+              </Button>
+              <Button variant="outline" size="sm" leftIcon={<Pencil className="h-3.5 w-3.5" />} onClick={() => openEdit(row)}>
+                Sửa
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-[#D45656]"
+                leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+                onClick={() => setDeleteTarget(row)}
+              >
+                Xóa
+              </Button>
+            </>
+          )}
         </div>
       ),
     },
@@ -247,7 +318,7 @@ export function AdminCoursesPage() {
             setSearch(v);
             setPage(1);
           }}
-          placeholder="Tìm theo tên khóa học..."
+          placeholder="Tìm theo mã hoặc tên khóa học..."
           className="flex-1"
         />
         <Select
@@ -261,17 +332,18 @@ export function AdminCoursesPage() {
           className="md:w-56"
         />
         <Select
-          value={pubFilter}
+          value={statusFilter}
           onChange={(e) => {
-            setPubFilter(e.target.value as 'published' | 'draft' | '');
+            setStatusFilter(e.target.value as 'published' | 'draft' | 'deleted' | '');
             setPage(1);
           }}
-          placeholder="Trạng thái"
+          placeholder="Đang hoạt động"
           options={[
             { value: 'published', label: 'Đang hiển thị' },
             { value: 'draft', label: 'Đang ẩn' },
+            { value: 'deleted', label: 'Đã xóa mềm' },
           ]}
-          className="md:w-40"
+          className="md:w-44"
         />
       </FilterBar>
 
@@ -296,9 +368,19 @@ export function AdminCoursesPage() {
         title={editing ? 'Chỉnh sửa khóa học' : 'Thêm khóa học mới'}
       >
         <form onSubmit={handleSave} className="space-y-4">
-          <FormField label="Tên khóa học" htmlFor="crs-title" required>
-            <Input id="crs-title" value={title} onChange={(e) => setTitle(e.target.value)} />
-          </FormField>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <FormField label="Mã khóa học (tự sinh)" htmlFor="crs-code">
+              <Input
+                id="crs-code"
+                value={code}
+                readOnly
+                className="font-mono bg-[#F8FAFC] text-[#64748B]"
+              />
+            </FormField>
+            <FormField label="Tên khóa học" htmlFor="crs-title" required className="sm:col-span-2">
+              <Input id="crs-title" value={title} onChange={(e) => setTitle(e.target.value)} />
+            </FormField>
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <FormField label="Danh mục" htmlFor="crs-cat" required>
               <Select
@@ -324,14 +406,13 @@ export function AdminCoursesPage() {
           <FormField label="Mô tả khóa học" htmlFor="crs-desc">
             <Textarea id="crs-desc" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
           </FormField>
-          <FormField label="Ảnh đại diện (URL)" htmlFor="crs-thumb">
-            <Input
-              id="crs-thumb"
-              placeholder="https://..."
-              value={thumbnailUrl}
-              onChange={(e) => setThumbnailUrl(e.target.value)}
-            />
-          </FormField>
+          <ThumbnailField
+            id="crs-thumb"
+            label="Ảnh đại diện khóa học"
+            value={thumbnailUrl}
+            onChange={setThumbnailUrl}
+            aspect="landscape"
+          />
           <Switch
             id="crs-pub"
             checked={isPublished}
@@ -354,9 +435,9 @@ export function AdminCoursesPage() {
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleDelete}
         loading={deleting}
-        title="Xác nhận xóa khóa học"
-        description={`Bạn có chắc muốn xóa khóa học "${deleteTarget?.title}"?`}
-        confirmLabel="Xóa khóa học"
+        title="Xác nhận xóa mềm khóa học"
+        description={`Khóa học "${deleteTarget?.title}" sẽ được chuyển sang trạng thái xóa mềm (ẩn khỏi học viên nhưng vẫn bảo toàn lịch sử đăng ký và tiến độ đã học). Bạn có thể khôi phục lại từ bộ lọc "Đã xóa mềm".`}
+        confirmLabel="Xóa mềm"
       />
     </div>
   );

@@ -1,9 +1,17 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, Award, BookOpen, CheckCircle2, Code2, Compass } from 'lucide-react';
+import {
+  ArrowRight,
+  Award,
+  BookOpen,
+  CheckCircle2,
+  Code2,
+  Compass,
+  Target,
+} from 'lucide-react';
 import { Link } from 'react-router-dom';
 import {
-  Bar,
-  BarChart,
+  Area,
+  AreaChart,
   CartesianGrid,
   ResponsiveContainer,
   Tooltip,
@@ -53,92 +61,131 @@ export function ClientDashboardPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-7">
       <Breadcrumb
+        className="text-[13.5px]"
         items={[
           { label: 'Trang chủ', to: ROUTES.CLIENT.HOME },
           { label: 'Bảng điều khiển' },
         ]}
       />
 
-      {/* Personal Learning Header */}
-      <section className="rounded-[12px] border border-[#E5E5E5] bg-[#FAFAFA] p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-        <div className="flex items-center gap-4">
-          <Avatar name={user.fullName} src={user.avatarUrl} size="lg" />
-          <div className="space-y-1">
-            <span className="text-[12px] font-mono font-medium uppercase tracking-wider text-[#008C6B]">
-              Hồ sơ học tập cá nhân
-            </span>
-            <h1 className="text-[24px] font-bold tracking-tight text-[#0A0A0A]">
-              Chào {user.fullName}
-            </h1>
-            <p className="text-[14px] text-[#5A5A5C]">
-              Theo dõi quá trình hoàn thành khóa học và kết quả luyện tập của bạn.
-            </p>
+      {/* A. Personal Learning Overview */}
+      <section className="rounded-[12px] border border-[#E5E1EF] dark:border-[#32225C] bg-white dark:bg-[#1E1638] shadow-2xs overflow-hidden">
+        <div className="p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="flex items-start sm:items-center gap-4 min-w-0">
+            <Avatar
+              name={user.fullName}
+              src={user.avatarUrl}
+              size="lg"
+              className="ring-2 ring-[#E5E1EF] dark:ring-[#362666] shrink-0"
+            />
+            <div className="space-y-1 min-w-0">
+              <span className="inline-block text-[12px] font-mono font-semibold uppercase tracking-wider text-[#0D9488] dark:text-[#2DD4BF]">
+                Hồ sơ học tập cá nhân
+              </span>
+              <h1 className="text-[24px] sm:text-[26px] font-bold tracking-tight text-[#171329] dark:text-[#F8FAFC] leading-tight truncate">
+                Chào {user.fullName}
+              </h1>
+              <p className="text-[14.5px] text-[#625B75] dark:text-[#B4ACC9] leading-relaxed">
+                Theo dõi quá trình hoàn thành khóa học và kết quả luyện tập của bạn.
+              </p>
+            </div>
           </div>
-        </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 lg:gap-6 pt-4 lg:pt-0 border-t lg:border-t-0 border-[#E5E5E5]">
-          <div>
-            <span className="text-[12px] text-[#5A5A5C] block">Khóa đang học</span>
-            <strong className="text-[20px] font-semibold text-[#0A0A0A]">
-              {data.enrolledCoursesCount}
-            </strong>
-          </div>
-          <div>
-            <span className="text-[12px] text-[#5A5A5C] block">Bài đã hoàn thành</span>
-            <strong className="text-[20px] font-semibold text-[#0A0A0A]">
-              {data.completedLessonsCount}
-            </strong>
-          </div>
-          <div>
-            <span className="text-[12px] text-[#5A5A5C] block">Bài tập Accepted</span>
-            <strong className="text-[20px] font-semibold text-[#008C6B]">
-              {data.solvedProblemsCount}
-            </strong>
-          </div>
-          <div>
-            <span className="text-[12px] text-[#5A5A5C] block">Tỷ lệ đúng</span>
-            <strong className="text-[20px] font-semibold text-[#0A0A0A]">
-              {data.acceptedRatePercent}%
-            </strong>
+          <div className="grid grid-cols-2 sm:grid-cols-4 rounded-[10px] border border-[#E5E1EF] dark:border-[#32225C] bg-[#F8FAFC] dark:bg-[#241747]/70 divide-y sm:divide-y-0 sm:divide-x divide-[#E5E1EF] dark:divide-[#32225C] shrink-0">
+            <div className="px-4 py-3.5 sm:px-5 space-y-1">
+              <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#625B75] dark:text-[#B4ACC9]">
+                <BookOpen className="h-3.5 w-3.5 text-[#4E4663] dark:text-[#C4B5FD] shrink-0" />
+                <span>Khóa đang học</span>
+              </span>
+              <strong className="block font-mono tabular-nums text-[22px] font-bold text-[#171329] dark:text-[#F8FAFC] leading-tight">
+                {data.enrolledCoursesCount}
+              </strong>
+            </div>
+
+            <div className="px-4 py-3.5 sm:px-5 space-y-1 border-l sm:border-l-0 border-[#E5E1EF] dark:border-[#32225C]">
+              <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#625B75] dark:text-[#B4ACC9]">
+                <CheckCircle2 className="h-3.5 w-3.5 text-[#0D9488] dark:text-[#2DD4BF] shrink-0" />
+                <span>Bài đã hoàn thành</span>
+              </span>
+              <strong className="block font-mono tabular-nums text-[22px] font-bold text-[#171329] dark:text-[#F8FAFC] leading-tight">
+                {data.completedLessonsCount}
+              </strong>
+            </div>
+
+            <div className="px-4 py-3.5 sm:px-5 space-y-1">
+              <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#625B75] dark:text-[#B4ACC9]">
+                <Code2 className="h-3.5 w-3.5 text-[#008C6B] dark:text-[#34D399] shrink-0" />
+                <span>Bài tập Accepted</span>
+              </span>
+              <strong className="block font-mono tabular-nums text-[22px] font-bold text-[#008C6B] dark:text-[#34D399] leading-tight">
+                {data.solvedProblemsCount}
+              </strong>
+            </div>
+
+            <div className="px-4 py-3.5 sm:px-5 space-y-1 border-l sm:border-l-0 border-[#E5E1EF] dark:border-[#32225C]">
+              <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#625B75] dark:text-[#B4ACC9]">
+                <Target className="h-3.5 w-3.5 text-[#0EA5E9] shrink-0" />
+                <span>Tỷ lệ đúng</span>
+              </span>
+              <strong className="block font-mono tabular-nums text-[22px] font-bold text-[#171329] dark:text-[#F8FAFC] leading-tight">
+                {data.acceptedRatePercent}%
+              </strong>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Active Courses */}
+      {/* B. Khóa học đang theo học */}
       <section className="space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <h2 className="text-[20px] font-semibold text-[#0A0A0A]">Khóa học đang theo học</h2>
-            <p className="text-[13px] text-[#5A5A5C]">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="space-y-0.5">
+            <h2 className="text-[19px] font-semibold tracking-tight text-[#171329] dark:text-[#F8FAFC]">
+              Khóa học đang theo học
+            </h2>
+            <p className="text-[13.5px] text-[#625B75] dark:text-[#B4ACC9]">
               Tiếp tục từ bài học gần nhất để duy trì nhịp độ học tập.
             </p>
           </div>
-          <Link to={ROUTES.CLIENT.MY_COURSES} className="text-[13px] font-medium text-[#0A0A0A] hover:underline">
+          <Link
+            to={ROUTES.CLIENT.MY_COURSES}
+            className="inline-flex items-center gap-1 text-[13.5px] font-medium text-[#171329] dark:text-[#E2E8F0] hover:text-[#6D28D9] dark:hover:text-[#C4B5FD] transition-colors"
+          >
             Xem tất cả →
           </Link>
         </div>
 
         {data.recentCourses.length === 0 ? (
-          <EmptyState
-            title="Bạn chưa đăng ký khóa học nào"
-            description="Khám phá thư viện khóa học để bắt đầu lộ trình học lập trình."
-            action={
-              <Link to={ROUTES.CLIENT.COURSES}>
-                <Button size="sm" leftIcon={<Compass className="h-4 w-4" />}>
-                  Khám phá khóa học
-                </Button>
-              </Link>
-            }
-          />
+          <div className="rounded-[12px] border border-dashed border-[#D8D2E8] dark:border-[#362666] bg-[#FAFAFC] dark:bg-[#1E1638] px-6 py-10">
+            <div className="max-w-md mx-auto text-center space-y-4">
+              <div className="mx-auto h-12 w-12 rounded-[12px] border border-[#E5E1EF] dark:border-[#362666] bg-white dark:bg-[#241747] shadow-2xs flex items-center justify-center">
+                <BookOpen className="h-6 w-6 text-[#6D28D9] dark:text-[#A855F7]" />
+              </div>
+              <div className="space-y-1.5">
+                <h3 className="text-[16px] font-semibold text-[#171329] dark:text-[#F8FAFC]">
+                  Bạn chưa đăng ký khóa học nào
+                </h3>
+                <p className="text-[13.5px] text-[#625B75] dark:text-[#B4ACC9] leading-relaxed">
+                  Khám phá thư viện khóa học để bắt đầu lộ trình học lập trình.
+                </p>
+              </div>
+              <div className="pt-1">
+                <Link to={ROUTES.CLIENT.COURSES}>
+                  <Button size="sm" leftIcon={<Compass className="h-4 w-4" />}>
+                    Khám phá khóa học
+                  </Button>
+                </Link>
+              </div>
+            </div>
+          </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             {data.recentCourses.map((course) => (
               <Link
                 key={course.id}
                 to={ROUTES.CLIENT.COURSE_DETAIL(course.id)}
-                className="group rounded-[10px] border border-[#E5E5E5] bg-white overflow-hidden hover:border-[#0A0A0A] transition-colors flex flex-col justify-between"
+                className="group rounded-[12px] border border-[#E5E1EF] dark:border-[#32225C] bg-white dark:bg-[#1E1638] shadow-2xs overflow-hidden hover:border-[#6D28D9] dark:hover:border-[#A855F7] hover:shadow-sm transition-all duration-150 flex flex-col justify-between"
               >
                 <div>
                   <CourseIllustration
@@ -148,8 +195,10 @@ export function ClientDashboardPage() {
                     compact
                   />
                   <div className="p-5 space-y-1.5">
-                    <span className="text-[12px] text-[#5A5A5C]">{course.categoryName}</span>
-                    <h3 className="text-[15px] font-semibold text-[#0A0A0A] group-hover:underline">
+                    <span className="text-[12px] font-medium text-[#625B75] dark:text-[#B4ACC9]">
+                      {course.categoryName}
+                    </span>
+                    <h3 className="text-[15.5px] font-semibold text-[#171329] dark:text-[#F8FAFC] group-hover:text-[#6D28D9] dark:group-hover:text-[#C4B5FD] transition-colors leading-snug">
                       {course.title}
                     </h3>
                   </div>
@@ -162,7 +211,7 @@ export function ClientDashboardPage() {
                     showPercent
                     size="sm"
                   />
-                  <span className="inline-flex items-center gap-1 text-[13px] font-medium text-[#0A0A0A]">
+                  <span className="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-[#171329] dark:text-[#E2E8F0] group-hover:text-[#6D28D9] dark:group-hover:text-[#C4B5FD] transition-colors">
                     Tiếp tục học <ArrowRight className="h-3.5 w-3.5" />
                   </span>
                 </div>
@@ -172,98 +221,180 @@ export function ClientDashboardPage() {
         )}
       </section>
 
-      {/* Activity Chart & Recommended Problems */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-7 rounded-[10px] border border-[#E5E5E5] bg-white p-5 space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <h2 className="text-[17px] font-semibold text-[#0A0A0A]">
+      {/* C. Nhịp độ luyện tập 7 ngày gần nhất & D. Bài tập gợi ý tiếp theo */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        {/* C. Activity Chart */}
+        <div className="lg:col-span-7 rounded-[12px] border border-[#E5E1EF] dark:border-[#32225C] bg-white dark:bg-[#1E1638] shadow-2xs p-5 sm:p-6 flex flex-col justify-between space-y-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-1">
+              <h2 className="text-[17.5px] font-semibold tracking-tight text-[#171329] dark:text-[#F8FAFC]">
                 Nhịp độ luyện tập 7 ngày gần nhất
               </h2>
-              <p className="text-[12px] text-[#5A5A5C]">
+              <p className="text-[13px] text-[#625B75] dark:text-[#B4ACC9]">
                 Bài học hoàn thành và lượt nộp bài (đơn vị: lượt)
               </p>
             </div>
-            <Badge tone="neutral">{data.totalPoints} điểm tích lũy</Badge>
+            <Badge tone="teal" className="font-mono tabular-nums">
+              {data.totalPoints} điểm tích lũy
+            </Badge>
           </div>
 
-          <div className="h-[240px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data.activityChart} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#EDEDED" vertical={false} />
-                <XAxis dataKey="dateLabel" tick={{ fontSize: 12, fill: '#5A5A5C' }} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: '#5A5A5C' }} />
-                <Tooltip contentStyle={{ borderRadius: 8, border: '1px solid #E5E5E5', fontSize: 13 }} />
-                <Bar dataKey="submissionsCount" name="Lượt nộp bài" fill="#0A0A0A" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="lessonsCompleted" name="Bài học hoàn thành" fill="#00B48A" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-4 text-[12.5px] text-[#625B75] dark:text-[#B4ACC9]">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-[#171329] dark:bg-[#A855F7]" />
+                <span>Lượt nộp bài</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-[#0D9488]" />
+                <span>Bài học hoàn thành</span>
+              </span>
+            </div>
+
+            <div className="h-[250px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart
+                  data={data.activityChart}
+                  margin={{ top: 10, right: 12, left: -18, bottom: 0 }}
+                >
+                  <defs>
+                    <linearGradient id="submissionsArea" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#171329" stopOpacity={0.14} />
+                      <stop offset="95%" stopColor="#171329" stopOpacity={0} />
+                    </linearGradient>
+                    <linearGradient id="lessonsArea" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#0D9488" stopOpacity={0.18} />
+                      <stop offset="95%" stopColor="#0D9488" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#ECEEF4" vertical={false} />
+                  <XAxis
+                    dataKey="dateLabel"
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fontSize: 12, fill: '#625B75' }}
+                    dy={8}
+                  />
+                  <YAxis
+                    allowDecimals={false}
+                    axisLine={false}
+                    tickLine={false}
+                    domain={[0, (dataMax: number) => Math.max(4, dataMax)]}
+                    tick={{ fontSize: 12, fill: '#625B75' }}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      borderRadius: 10,
+                      border: '1px solid #E5E1EF',
+                      boxShadow: '0 4px 12px rgba(23, 19, 41, 0.08)',
+                      fontSize: 13,
+                      padding: '8px 12px',
+                    }}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="submissionsCount"
+                    name="Lượt nộp bài"
+                    stroke="#171329"
+                    strokeWidth={2}
+                    fill="url(#submissionsArea)"
+                    activeDot={{ r: 4, strokeWidth: 0, fill: '#171329' }}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="lessonsCompleted"
+                    name="Bài học hoàn thành"
+                    stroke="#0D9488"
+                    strokeWidth={2}
+                    fill="url(#lessonsArea)"
+                    activeDot={{ r: 4, strokeWidth: 0, fill: '#0D9488' }}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
           </div>
         </div>
 
-        <div className="lg:col-span-5 rounded-[10px] border border-[#E5E5E5] bg-white p-5 flex flex-col justify-between space-y-4">
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-[17px] font-semibold text-[#0A0A0A]">Bài tập gợi ý tiếp theo</h2>
-              <Link to={ROUTES.CLIENT.PROBLEMS} className="text-[13px] text-[#3772CF] hover:underline">
+        {/* D. Recommended Problems */}
+        <div className="lg:col-span-5 rounded-[12px] border border-[#E5E1EF] dark:border-[#32225C] bg-white dark:bg-[#1E1638] shadow-2xs p-5 sm:p-6 flex flex-col justify-between space-y-5">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-[17.5px] font-semibold tracking-tight text-[#171329] dark:text-[#F8FAFC]">
+                Bài tập gợi ý tiếp theo
+              </h2>
+              <Link
+                to={ROUTES.CLIENT.PROBLEMS}
+                className="text-[13.5px] font-medium text-[#6D28D9] dark:text-[#C4B5FD] hover:underline"
+              >
                 Tất cả
               </Link>
             </div>
 
             {data.recommendedProblems.length === 0 ? (
-              <EmptyState title="Bạn đã hoàn thành hết bài gợi ý" className="py-6" />
+              <EmptyState title="Bạn đã hoàn thành hết bài gợi ý" className="py-8" />
             ) : (
-              <ul className="divide-y divide-[#EDEDED]">
+              <ul className="divide-y divide-[#F1F5F9] dark:divide-[#2D2052]">
                 {data.recommendedProblems.map((p) => (
-                  <li key={p.id} className="py-2.5 flex items-center justify-between gap-2">
+                  <li key={p.id}>
                     <Link
                       to={ROUTES.CLIENT.PROBLEM_WORKSPACE(p.id)}
-                      className="min-w-0 group flex items-center gap-2"
+                      className="group py-3 px-2.5 -mx-2.5 rounded-[8px] flex items-center justify-between gap-3 hover:bg-[#F8FAFC] dark:hover:bg-[#241747]/70 transition-colors duration-150"
                     >
-                      <Code2 className="h-4 w-4 text-[#5A5A5C] shrink-0" />
-                      <span className="text-[13px] font-medium text-[#0A0A0A] group-hover:underline truncate">
-                        {p.code} — {p.title}
-                      </span>
+                      <div className="min-w-0 flex items-center gap-2.5">
+                        <div className="h-7 w-7 rounded-[6px] bg-[#F1F5F9] dark:bg-[#241747] flex items-center justify-center shrink-0">
+                          <Code2 className="h-3.5 w-3.5 text-[#4E4663] dark:text-[#C4B5FD]" />
+                        </div>
+                        <div className="min-w-0 flex items-center gap-2">
+                          <span className="font-mono text-[12px] font-medium text-[#625B75] dark:text-[#94A3B8] shrink-0">
+                            {p.code}
+                          </span>
+                          <span className="text-[14px] font-medium text-[#171329] dark:text-[#F8FAFC] group-hover:text-[#6D28D9] dark:group-hover:text-[#C4B5FD] transition-colors truncate">
+                            {p.title}
+                          </span>
+                        </div>
+                      </div>
+                      <Badge
+                        tone={
+                          p.difficulty === 'Easy'
+                            ? 'success'
+                            : p.difficulty === 'Medium'
+                              ? 'warning'
+                              : 'error'
+                        }
+                        className="shrink-0"
+                      >
+                        {p.difficulty}
+                      </Badge>
                     </Link>
-                    <Badge
-                      tone={
-                        p.difficulty === 'Easy'
-                          ? 'success'
-                          : p.difficulty === 'Medium'
-                            ? 'warning'
-                            : 'error'
-                      }
-                    >
-                      {p.difficulty}
-                    </Badge>
                   </li>
                 ))}
               </ul>
             )}
           </div>
 
-          <div className="pt-3 border-t border-[#EDEDED] flex items-center justify-between text-[13px]">
+          <div className="pt-3.5 border-t border-[#E5E1EF] dark:border-[#32225C] flex flex-wrap items-center justify-between gap-3 text-[13.5px]">
             <Link
               to={ROUTES.CLIENT.ACHIEVEMENTS}
-              className="inline-flex items-center gap-1.5 text-[#3A3A3C] hover:text-[#0A0A0A]"
+              className="inline-flex items-center gap-1.5 font-medium text-[#3B3254] dark:text-[#C4B5FD] hover:text-[#008C6B] dark:hover:text-[#34D399] transition-colors"
             >
-              <Award className="h-4 w-4 text-[#008C6B]" />
+              <Award className="h-4 w-4 text-[#008C6B] dark:text-[#34D399]" />
               <span>Xem huy hiệu thành tích</span>
             </Link>
             <Link
               to={ROUTES.CLIENT.SUBMISSIONS}
-              className="inline-flex items-center gap-1.5 text-[#3A3A3C] hover:text-[#0A0A0A]"
+              className="inline-flex items-center gap-1.5 font-medium text-[#3B3254] dark:text-[#C4B5FD] hover:text-[#171329] dark:hover:text-[#F8FAFC] transition-colors"
             >
-              <CheckCircle2 className="h-4 w-4 text-[#5A5A5C]" />
+              <CheckCircle2 className="h-4 w-4 text-[#625B75] dark:text-[#94A3B8]" />
               <span>Lịch sử nộp bài</span>
             </Link>
           </div>
         </div>
       </section>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-2 text-[13px] text-[#5A5A5C]">
+      {/* E. Ghi chú cuối trang */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-[13px] text-[#625B75] dark:text-[#94A3B8]">
         <span className="inline-flex items-center gap-1.5">
-          <BookOpen className="h-4 w-4" />
+          <BookOpen className="h-3.5 w-3.5 shrink-0" />
           Số liệu được tính trực tiếp từ lịch sử học tập và bài nộp của bạn.
         </span>
       </div>

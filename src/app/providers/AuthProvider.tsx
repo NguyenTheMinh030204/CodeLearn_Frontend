@@ -12,6 +12,11 @@ export interface AuthModalOptions {
   redirectTo?: string;
 }
 
+export interface LoginOptions {
+  /** Defers React auth state commit so GuestOnly routes can finish exit animations before redirecting. */
+  deferCommit?: boolean;
+}
+
 interface AuthContextValue {
   user: User | null;
   loading: boolean;
@@ -20,8 +25,9 @@ interface AuthContextValue {
   authModalRedirectTo: string | null;
   openAuthModal: (modeOrOptions?: Exclude<AuthModalMode, null> | AuthModalOptions) => void;
   closeAuthModal: () => void;
-  login: (payload: LoginPayload) => Promise<User>;
-  loginDemo: (role: 'Client' | 'Admin') => Promise<User>;
+  login: (payload: LoginPayload, options?: LoginOptions) => Promise<User>;
+  loginDemo: (role: 'Client' | 'Admin', options?: LoginOptions) => Promise<User>;
+  commitUser: (authenticatedUser: User) => void;
   logout: () => Promise<void>;
   refreshUser: (updated: User) => void;
 }
@@ -76,15 +82,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const login = useCallback(async (payload: LoginPayload) => {
+  const commitUser = useCallback((authenticatedUser: User) => {
+    setUser(authenticatedUser);
+  }, []);
+
+  const login = useCallback(async (payload: LoginPayload, options?: LoginOptions) => {
     const loggedIn = await authService.login(payload);
-    setUser(loggedIn);
+    if (!options?.deferCommit) {
+      setUser(loggedIn);
+    }
     return loggedIn;
   }, []);
 
-  const loginDemo = useCallback(async (role: 'Client' | 'Admin') => {
+  const loginDemo = useCallback(async (role: 'Client' | 'Admin', options?: LoginOptions) => {
     const loggedIn = await authService.loginAsDemoRole(role);
-    setUser(loggedIn);
+    if (!options?.deferCommit) {
+      setUser(loggedIn);
+    }
     return loggedIn;
   }, []);
 
@@ -109,6 +123,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         closeAuthModal,
         login,
         loginDemo,
+        commitUser,
         logout,
         refreshUser,
       }}

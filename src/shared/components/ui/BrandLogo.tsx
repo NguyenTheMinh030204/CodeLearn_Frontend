@@ -21,7 +21,13 @@ const textSizeClasses = {
   xl: 'text-[26px]',
 };
 
-export function OwlLogoMark({ className }: { className?: string }) {
+export function OwlLogoMark({
+  className,
+  showFrame = true,
+}: {
+  className?: string;
+  showFrame?: boolean;
+}) {
   return (
     <svg
       viewBox="0 0 64 64"
@@ -30,8 +36,12 @@ export function OwlLogoMark({ className }: { className?: string }) {
       aria-hidden="true"
       className={className}
     >
-      <rect width="64" height="64" rx="16" fill="#FFFFFF" />
-      <rect x="1.5" y="1.5" width="61" height="61" rx="14.5" stroke="#E5E1EF" strokeWidth="2" />
+      {showFrame && (
+        <>
+          <rect width="64" height="64" rx="16" fill="#FFFFFF" />
+          <rect x="1.5" y="1.5" width="61" height="61" rx="14.5" stroke="#E5E1EF" strokeWidth="2" />
+        </>
+      )}
       {/* Owl head & ear tufts (Ink) */}
       <path
         d="M16 9L23.5 13C26.1 11.9 29 11.3 32 11.3C35 11.3 37.9 11.9 40.5 13L48 9L46.7 18.5C48.7 21.2 49.8 24.5 49.8 28C49.8 36.2 41.9 41.5 32 41.5C22.1 41.5 14.2 36.2 14.2 28C14.2 24.5 15.3 21.2 17.3 18.5L16 9Z"
