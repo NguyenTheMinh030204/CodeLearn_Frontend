@@ -308,13 +308,6 @@ export const adminLearningApiService = {
     );
   },
 
-  async removeCourseEnrollment(courseId: string, userId: string): Promise<void> {
-    await apiRequest(
-      `/v1/admin/courses/${encodeURIComponent(courseId)}/enrollments/${encodeURIComponent(userId)}`,
-      { method: 'DELETE' }
-    );
-  },
-
   // 2.10 Chapters
   async getChapters(
     courseId?: string
