@@ -15,7 +15,7 @@ import { SearchInput } from '@/shared/components/ui/SearchInput';
 import { Select } from '@/shared/components/ui/Select';
 import { Textarea } from '@/shared/components/ui/Textarea';
 import type { User, UserRole } from '@/shared/types/user.types';
-import { formatDate } from '@/shared/utils/format';
+import { formatDate, formatUserRole, maskEmail, maskPhoneNumber } from '@/shared/utils/format';
 
 const PAGE_SIZE = 10;
 
@@ -26,8 +26,8 @@ export function AdminUsersPage() {
   const [error, setError] = useState('');
 
   const [search, setSearch] = useState('');
-  const [roleFilter, setRoleFilter] = useState<UserRole | ''>('');
-  const [statusFilter, setStatusFilter] = useState<'active' | 'locked' | ''>('');
+  const [roleFilter, setRoleFilter] = useState<UserRole |''>('');
+  const [statusFilter, setStatusFilter] = useState<'active' |'locked' |''>('');
   const [page, setPage] = useState(1);
 
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
@@ -91,8 +91,10 @@ export function AdminUsersPage() {
         nextLock ? lockReason.trim() || undefined : undefined
       );
       showToast(
-        nextLock ? `Đã khóa tài khoản ${lockTarget.email}.` : `Đã mở khóa tài khoản ${lockTarget.email}.`,
-        'success'
+        nextLock
+          ? `Đã khóa tài khoản ${maskEmail(lockTarget.email)}.`
+          : `Đã mở khóa tài khoản ${maskEmail(lockTarget.email)}.`,
+'success'
       );
       setLockTarget(null);
       setLockReason('');
@@ -113,13 +115,13 @@ export function AdminUsersPage() {
     {
       key: 'email',
       header: 'Email',
-      render: (row) => <span className="text-[13px] text-[#5A5A5C]">{row.email}</span>,
+      render: (row) => <span className="text-[13px] text-[#5A5A5C]">{maskEmail(row.email)}</span>,
     },
     {
       key: 'role',
       header: 'Vai trò',
       render: (row) => (
-        <Badge tone={row.role === 'Admin' ? 'info' : 'neutral'}>{row.role}</Badge>
+        <Badge tone={row.role === 'Admin' ? 'info' : 'neutral'}>{formatUserRole(row.role)}</Badge>
       ),
     },
     {
@@ -165,7 +167,7 @@ export function AdminUsersPage() {
     <div className="space-y-5">
       <PageHeader
         title="Quản lý người dùng"
-        description="Xem danh sách tài khoản, lọc theo vai trò/trạng thái và khóa hoặc mở khóa tài khoản Client."
+        description="Xem danh sách tài khoản, lọc theo vai trò/trạng thái và khóa hoặc mở khóa tài khoản học viên."
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -243,13 +245,13 @@ export function AdminUsersPage() {
         <Select
           value={roleFilter}
           onChange={(e) => {
-            setRoleFilter(e.target.value as UserRole | '');
+            setRoleFilter(e.target.value as UserRole |'');
             setPage(1);
           }}
           placeholder="Tất cả vai trò"
           options={[
-            { value: 'Client', label: 'Client' },
-            { value: 'Admin', label: 'Admin' },
+            { value: 'Client', label: 'Học viên' },
+            { value: 'Admin', label: 'Quản trị viên' },
           ]}
           className="md:w-40"
           aria-label="Lọc theo vai trò"
@@ -257,7 +259,7 @@ export function AdminUsersPage() {
         <Select
           value={statusFilter}
           onChange={(e) => {
-            setStatusFilter(e.target.value as 'active' | 'locked' | '');
+            setStatusFilter(e.target.value as'active' |'locked' |'');
             setPage(1);
           }}
           placeholder="Tất cả trạng thái"
@@ -300,15 +302,15 @@ export function AdminUsersPage() {
               </div>
               <div>
                 <span className="text-[12px] text-[#888888] block">Email</span>
-                <span>{selectedUser.email}</span>
+                <span>{maskEmail(selectedUser.email)}</span>
               </div>
               <div>
                 <span className="text-[12px] text-[#888888] block">Vai trò</span>
-                <span>{selectedUser.role}</span>
+                <span>{formatUserRole(selectedUser.role)}</span>
               </div>
               <div>
                 <span className="text-[12px] text-[#888888] block">Số điện thoại</span>
-                <span>{selectedUser.phoneNumber ?? '—'}</span>
+                <span>{maskPhoneNumber(selectedUser.phoneNumber)}</span>
               </div>
             </div>
             <div>
@@ -327,15 +329,15 @@ export function AdminUsersPage() {
       <Modal
         open={Boolean(lockTarget)}
         onClose={closeLockModal}
-        title={lockTarget?.isLocked ? 'Mở khóa tài khoản' : 'Khóa tài khoản Client'}
+        title={lockTarget?.isLocked ? 'Mở khóa tài khoản' : 'Khóa tài khoản học viên'}
         size="sm"
       >
         {lockTarget && (
           <div className="space-y-4">
             <p className="text-[14px] text-[#3A3A3C] dark:text-[#D8D2E8]">
               {lockTarget.isLocked
-                ? `Bạn có chắc muốn mở khóa cho tài khoản ${lockTarget.email}?`
-                : `Tài khoản ${lockTarget.email} sẽ bị đăng xuất và không thể đăng nhập sau khi bị khóa.`}
+                ? `Bạn có chắc muốn mở khóa cho tài khoản ${maskEmail(lockTarget.email)}? `
+                : `Tài khoản ${maskEmail(lockTarget.email)} sẽ bị đăng xuất và không thể đăng nhập sau khi bị khóa.`}
             </p>
 
             {lockTarget.isLocked ? (

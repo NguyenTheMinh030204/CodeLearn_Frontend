@@ -68,3 +68,33 @@ export function slugify(text: string): string {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
 }
+
+export function maskEmail(email: string | null | undefined): string {
+  if (!email) return '—';
+  const trimmed = email.trim();
+  const atIndex = trimmed.indexOf('@');
+  if (atIndex <= 0) return trimmed;
+  const local = trimmed.slice(0, atIndex);
+  const domain = trimmed.slice(atIndex);
+  const visible = local.length <= 2 ? local.slice(0, 1) : local.slice(0, 2);
+  const maskedLen = Math.max(3, local.length - visible.length);
+  return `${visible}${'*'.repeat(maskedLen)}${domain}`;
+}
+
+export function maskPhoneNumber(phone: string | null | undefined): string {
+  if (!phone) return '—';
+  const trimmed = phone.trim();
+  if (trimmed.length <= 4) return '*'.repeat(trimmed.length);
+  if (trimmed.length <= 6) {
+    return `${trimmed.slice(0, 2)}${'*'.repeat(trimmed.length - 3)}${trimmed.slice(-1)}`;
+  }
+  const head = trimmed.slice(0, 3);
+  const tail = trimmed.slice(-3);
+  return `${head}${'*'.repeat(trimmed.length - 6)}${tail}`;
+}
+
+export function formatUserRole(role: string | null | undefined): string {
+  if (role === 'Client') return 'Học viên';
+  if (role === 'Admin') return 'Quản trị viên';
+  return role || '—';
+}

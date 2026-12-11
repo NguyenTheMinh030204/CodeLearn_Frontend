@@ -184,7 +184,7 @@ export function CvColorCustomizer({
                     }}
                     maxLength={7}
                     aria-label={`Mã HEX cho ${field.label}`}
-                    className="w-[86px] h-8 font-mono text-[12px]"
+                    className="w-[86px] h-8 text-[12px]"
                   />
                 </div>
               </div>

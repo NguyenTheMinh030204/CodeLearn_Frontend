@@ -197,7 +197,7 @@ export function AuthCodeAnimation() {
             x="290"
             y="110"
             textAnchor="middle"
-            fontFamily="JetBrains Mono, monospace"
+            fontFamily="Inter, Arial, sans-serif"
             fontSize="8.8"
             fill="#F3E8FF"
             fontWeight="600"
@@ -209,7 +209,7 @@ export function AuthCodeAnimation() {
             x="474"
             y="108"
             textAnchor="middle"
-            fontFamily="JetBrains Mono, monospace"
+            fontFamily="Inter, Arial, sans-serif"
             fontSize="8"
             fill="#F3E8FF"
             fontWeight="600"
@@ -227,7 +227,7 @@ export function AuthCodeAnimation() {
                   x="208"
                   y={y}
                   textAnchor="end"
-                  fontFamily="JetBrains Mono, monospace"
+                  fontFamily="Inter, Arial, sans-serif"
                   fontSize="7.8"
                   fill="#625B75"
                 >
@@ -241,7 +241,7 @@ export function AuthCodeAnimation() {
                       key={tokIdx}
                       x={x}
                       y={y}
-                      fontFamily="JetBrains Mono, monospace"
+                      fontFamily="Inter, Arial, sans-serif"
                       fontSize="8.3"
                       fill={tok.color}
                     >
@@ -266,7 +266,7 @@ export function AuthCodeAnimation() {
             </text>
           )}
           {judgePhase === 'accepted' && (
-            <text x="206" y="285" fontFamily="JetBrains Mono, monospace" fontSize="8.5" fill="#22C55E" fontWeight="600">
+            <text x="206" y="285" fontFamily="Inter, Arial, sans-serif" fontSize="8.5" fill="#22C55E" fontWeight="600">
               ✓ Accepted • 18 ms • 4.2 MB
             </text>
           )}

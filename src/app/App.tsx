@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, useLocation } from 'react-router-dom';
 import { AiContextProvider } from '@/app/providers/AiContextProvider';
 import { AuthProvider } from '@/app/providers/AuthProvider';
+import { NotificationProvider } from '@/app/providers/NotificationProvider';
 import { ThemeProvider } from '@/app/providers/ThemeProvider';
 import { AppRoutes } from '@/app/routes';
 import { ToastProvider } from '@/shared/components/feedback/Toast';
@@ -27,12 +28,14 @@ export function App() {
       <ThemeProvider>
         <ToastProvider>
           <AuthProvider>
-            <AiContextProvider>
-              <AppRoutes />
-              <Suspense fallback={null}>
-                <FloatingAiWidget />
-              </Suspense>
-            </AiContextProvider>
+            <NotificationProvider>
+              <AiContextProvider>
+                <AppRoutes />
+                <Suspense fallback={null}>
+                  <FloatingAiWidget />
+                </Suspense>
+              </AiContextProvider>
+            </NotificationProvider>
           </AuthProvider>
         </ToastProvider>
       </ThemeProvider>

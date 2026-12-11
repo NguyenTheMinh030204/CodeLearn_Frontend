@@ -98,7 +98,7 @@ export function AdminAiMonitoringPage() {
       key: 'chunks',
       header: 'Số đoạn văn bản',
       align: 'right',
-      render: (row) => <span className="font-mono">{row.chunkCount}</span>,
+      render: (row) => <span >{row.chunkCount}</span>,
     },
     {
       key: 'lastEmbeddedAt',

@@ -53,7 +53,7 @@ export function SubmissionDetailPage() {
       <Card padding="lg" className="space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-[#EDEDED]">
           <div>
-            <p className="text-[12px] font-mono text-[#888888]">{detail.problemCode}</p>
+            <p className="text-[12px] text-[#888888]">{detail.problemCode}</p>
             <h1 className="text-[20px] font-semibold text-[#0A0A0A] mt-0.5">{detail.problemTitle}</h1>
             <p className="text-[13px] text-[#5A5A5C] mt-1">
               Ngôn ngữ: <strong>{detail.languageName}</strong> • Nộp lúc {formatDateTime(detail.submittedAt)}
@@ -72,13 +72,13 @@ export function SubmissionDetailPage() {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[13px]">
           <div className="p-3 rounded-[6px] bg-[#FAFAFA] border border-[#E5E5E5]">
             <span className="text-[#888888] block text-[12px]">Thời gian thực thi</span>
-            <strong className="text-[#0A0A0A] font-mono">
+            <strong className="text-[#0A0A0A]">
               {detail.executionTimeMs != null ? `${detail.executionTimeMs} ms` : '—'}
             </strong>
           </div>
           <div className="p-3 rounded-[6px] bg-[#FAFAFA] border border-[#E5E5E5]">
             <span className="text-[#888888] block text-[12px]">Bộ nhớ sử dụng</span>
-            <strong className="text-[#0A0A0A] font-mono">{formatMemoryKb(detail.memoryUsedKb)}</strong>
+            <strong className="text-[#0A0A0A]">{formatMemoryKb(detail.memoryUsedKb)}</strong>
           </div>
           <div className="p-3 rounded-[6px] bg-[#FAFAFA] border border-[#E5E5E5]">
             <span className="text-[#888888] block text-[12px]">Bộ kiểm thử ẩn</span>
@@ -89,7 +89,7 @@ export function SubmissionDetailPage() {
         </div>
 
         {detail.compileOutput && (
-          <div className="p-3.5 rounded-[6px] bg-[#FFFBEB] border border-[#FDE68A] text-[13px] text-[#C37D0D] font-mono">
+          <div className="p-3.5 rounded-[6px] bg-[#FFFBEB] border border-[#FDE68A] text-[13px] text-[#C37D0D]">
             {detail.compileOutput}
           </div>
         )}
@@ -111,7 +111,7 @@ export function SubmissionDetailPage() {
                   <span className="font-medium text-[#0A0A0A]">Test mẫu #{tr.orderIndex}</span>
                   <SubmissionStatusBadge status={tr.status} />
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-2 font-mono text-[12px]">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-[12px]">
                   <div className="p-2 rounded bg-white border border-[#E5E5E5]">
                     <span className="text-[#888888] block mb-0.5">Đầu vào</span>
                     <pre className="m-0 overflow-x-auto">{tr.input || '(trống)'}</pre>

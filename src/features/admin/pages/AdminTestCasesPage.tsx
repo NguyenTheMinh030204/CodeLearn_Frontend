@@ -148,7 +148,7 @@ export function AdminTestCasesPage() {
       header: 'Bài tập',
       render: (row) => (
         <div>
-          <span className="font-mono text-[12px] text-[#5A5A5C] mr-1.5">{row.problemCode}</span>
+          <span className="text-[12px] text-[#5A5A5C] mr-1.5">{row.problemCode}</span>
           <span className="font-medium text-[#0A0A0A]">{row.problemTitle}</span>
         </div>
       ),
@@ -157,7 +157,7 @@ export function AdminTestCasesPage() {
       key: 'order',
       header: 'Thứ tự',
       width: '80px',
-      render: (row) => <span className="font-mono">#{row.orderIndex}</span>,
+      render: (row) => <span >#{row.orderIndex}</span>,
     },
     {
       key: 'type',
@@ -177,7 +177,7 @@ export function AdminTestCasesPage() {
       key: 'input',
       header: 'Input',
       render: (row) => (
-        <pre className="font-mono text-[12px] text-[#3A3A3C] max-w-[180px] truncate m-0">
+        <pre className="text-[12px] text-[#3A3A3C] max-w-[180px] truncate m-0">
           {row.input || '(trống)'}
         </pre>
       ),
@@ -186,7 +186,7 @@ export function AdminTestCasesPage() {
       key: 'output',
       header: 'Expected Output',
       render: (row) => (
-        <pre className="font-mono text-[12px] text-[#0A0A0A] max-w-[180px] truncate m-0">
+        <pre className="text-[12px] text-[#0A0A0A] max-w-[180px] truncate m-0">
           {row.expectedOutput}
         </pre>
       ),
@@ -301,7 +301,7 @@ export function AdminTestCasesPage() {
                 rows={4}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                className="font-mono text-[12px]"
+                className="text-[12px]"
               />
             </FormField>
             <FormField label="Expected Output" htmlFor="tc-out" required>
@@ -310,7 +310,7 @@ export function AdminTestCasesPage() {
                 rows={4}
                 value={expectedOutput}
                 onChange={(e) => setExpectedOutput(e.target.value)}
-                className="font-mono text-[12px]"
+                className="text-[12px]"
               />
             </FormField>
           </div>

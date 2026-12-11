@@ -105,7 +105,7 @@ export function AdminLanguagesPage() {
     {
       key: 'code',
       header: 'Mã',
-      render: (row) => <span className="font-mono text-[13px] font-medium">{row.code}</span>,
+      render: (row) => <span className="text-[13px] font-medium">{row.code}</span>,
     },
     {
       key: 'name',
@@ -115,12 +115,12 @@ export function AdminLanguagesPage() {
     {
       key: 'monaco',
       header: 'Monaco Mode',
-      render: (row) => <span className="font-mono text-[13px] text-[#5A5A5C]">{row.monacoLanguage}</span>,
+      render: (row) => <span className="text-[13px] text-[#5A5A5C]">{row.monacoLanguage}</span>,
     },
     {
       key: 'judge0',
       header: 'Judge0 ID (Minh họa)',
-      render: (row) => <span className="font-mono text-[13px] text-[#5A5A5C]">{row.judge0LanguageId}</span>,
+      render: (row) => <span className="text-[13px] text-[#5A5A5C]">{row.judge0LanguageId}</span>,
     },
     {
       key: 'status',
@@ -197,7 +197,7 @@ export function AdminLanguagesPage() {
               rows={5}
               value={defaultTemplate}
               onChange={(e) => setDefaultTemplate(e.target.value)}
-              className="font-mono text-[12px]"
+              className="text-[12px]"
             />
           </FormField>
           <Switch checked={isActive} onChange={setIsActive} label="Cho phép sử dụng trên hệ thống" />

@@ -27,12 +27,12 @@ export function Pagination({
   return (
     <div
       className={cn(
-        'flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-3 text-[13px] text-[#5A5A5C]',
+'flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-3 text-[13px] text-[#5A5A5C]',
         className
       )}
     >
       <span>
-        Hiển thị <strong className="text-[#0A0A0A] font-medium">{start}–{end}</strong> trong tổng số{' '}
+        Hiển thị <strong className="text-[#0A0A0A] font-medium">{start}–{end}</strong> trong tổng số{''}
         <strong className="text-[#0A0A0A] font-medium">{totalItems}</strong> mục
       </span>
       <div className="flex items-center gap-1.5">
@@ -45,8 +45,11 @@ export function Pagination({
         >
           Trước
         </Button>
-        <span className="px-2.5 text-[13px] font-medium text-[#0A0A0A]">
-          Trang {page} / {totalPages}
+        <span className="inline-flex items-center gap-1.5 px-1 text-[13px] text-[#475569]">
+          <span className="inline-flex h-8 min-w-8 items-center justify-center rounded-[7px] bg-[#6D28D9] px-2.5 text-[13px] font-semibold text-white">
+            {page}
+          </span>
+          <span className="text-[#64748B]">/ {totalPages}</span>
         </span>
         <Button
           variant="outline"

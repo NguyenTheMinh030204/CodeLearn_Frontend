@@ -201,7 +201,16 @@ export const adminMockService = {
   // Courses
   async getCourses(options?: {
     includeDeleted?: boolean;
-  }): Promise<Array<Course & { categoryName: string; chapterCount: number; lessonCount: number }>> {
+  }): Promise<
+    Array<
+      Course & {
+        categoryName: string;
+        chapterCount: number;
+        lessonCount: number;
+        enrolledCount: number;
+      }
+    >
+  > {
     await simulateDelay();
     const includeDeleted = options?.includeDeleted ?? false;
     return mockStore.courses
@@ -210,11 +219,13 @@ export const adminMockService = {
         const chapters = mockStore.chapters.filter((ch) => ch.courseId === c.id);
         const chIds = new Set(chapters.map((ch) => ch.id));
         const lessons = mockStore.lessons.filter((l) => chIds.has(l.chapterId));
+        const enrolledCount = mockStore.enrollments.filter((e) => e.courseId === c.id).length;
         return {
           ...c,
           categoryName: mockStore.categories.find((cat) => cat.id === c.categoryId)?.name ?? 'Khác',
           chapterCount: chapters.length,
           lessonCount: lessons.length,
+          enrolledCount,
         };
       });
   },
@@ -295,6 +306,59 @@ export const adminMockService = {
     course.isPublished = isPublished;
     course.updatedAt = new Date().toISOString();
     return structuredClone(course);
+  },
+
+  async getCourseEnrollments(
+    courseId: string,
+    filters?: { search?: string; status?: 'in_progress' | 'completed' }
+  ) {
+    await simulateDelay(120);
+    const chapters = mockStore.chapters.filter((ch) => ch.courseId === courseId);
+    const chIds = new Set(chapters.map((ch) => ch.id));
+    const publishedLessons = mockStore.lessons.filter((l) => chIds.has(l.chapterId) && l.isPublished);
+    const publishedLessonIds = new Set(publishedLessons.map((l) => l.id));
+    const q = filters?.search?.trim().toLowerCase() ?? '';
+
+    return mockStore.enrollments
+      .filter((e) => e.courseId === courseId)
+      .filter((e) => {
+        if (filters?.status === 'completed') return Boolean(e.completedAt);
+        if (filters?.status === 'in_progress') return !e.completedAt;
+        return true;
+      })
+      .map((e) => {
+        const user = mockStore.users.find((u) => u.id === e.userId);
+        const completedLessonsCount = mockStore.lessonProgresses.filter(
+          (lp) => lp.userId === e.userId && lp.isCompleted && publishedLessonIds.has(lp.lessonId)
+        ).length;
+        const totalLessonsCount = publishedLessons.length;
+        const progressPercent =
+          totalLessonsCount > 0 ? Math.round((completedLessonsCount / totalLessonsCount) * 100) : 0;
+        return {
+          userId: e.userId,
+          fullName: user?.fullName ?? 'Người dùng',
+          email: user?.email ?? '',
+          avatarUrl: user?.avatarUrl ?? null,
+          enrolledAt: e.enrolledAt,
+          completedAt: e.completedAt,
+          completedLessonsCount,
+          totalLessonsCount,
+          progressPercent,
+        };
+      })
+      .filter(
+        (item) =>
+          !q ||
+          item.fullName.toLowerCase().includes(q) ||
+          item.email.toLowerCase().includes(q)
+      );
+  },
+
+  async removeCourseEnrollment(courseId: string, userId: string): Promise<void> {
+    await simulateDelay(120);
+    mockStore.enrollments = mockStore.enrollments.filter(
+      (e) => !(e.courseId === courseId && e.userId === userId)
+    );
   },
 
   // Chapters

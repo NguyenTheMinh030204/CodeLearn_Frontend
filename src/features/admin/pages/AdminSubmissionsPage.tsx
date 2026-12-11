@@ -95,7 +95,7 @@ export function AdminSubmissionsPage() {
       header: 'Bài tập',
       render: (r) => (
         <div>
-          <span className="text-[12px] font-mono text-[#64748B]">{r.problemCode}</span>
+          <span className="text-[12px] text-[#64748B]">{r.problemCode}</span>
           <p className="font-medium text-[#111827]">{r.problemTitle}</p>
         </div>
       ),
@@ -219,7 +219,7 @@ export function AdminSubmissionsPage() {
             {(detail.submission.compileOutput || detail.submission.errorMessage) && (
               <div className="p-3.5 rounded-[8px] border border-[#F8C2C2] bg-[#FDECEC] space-y-1">
                 <p className="text-[13px] font-semibold text-[#C73535]">Thông báo lỗi biên dịch / thực thi</p>
-                <pre className="text-[12px] font-mono text-[#111827] whitespace-pre-wrap">
+                <pre className="text-[12px] text-[#111827] whitespace-pre-wrap">
                   {detail.submission.compileOutput || detail.submission.errorMessage}
                 </pre>
               </div>
@@ -252,7 +252,7 @@ export function AdminSubmissionsPage() {
                         </div>
                         <SubmissionStatusBadge status={tr.status} />
                       </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[12px] font-mono">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[12px]">
                         <div className="p-2 rounded bg-[#F8FAFC] border border-[#E2E8F0]">
                           <span className="text-[#64748B] block mb-0.5">Input:</span>
                           <span className="whitespace-pre-wrap">{tr.input}</span>

@@ -1,7 +1,7 @@
 import { cn } from '@/shared/utils/cn';
 
 export interface BrandLogoProps {
-  size?: 'sm' | 'md' | 'lg' | 'xl';
+  size?: 'sm' |'md' |'lg' |'xl';
   showText?: boolean;
   textClassName?: string;
   className?: string;
@@ -77,7 +77,7 @@ export function OwlLogoMark({
         x="32"
         y="55.5"
         textAnchor="middle"
-        fontFamily="Inter, ui-sans-serif, system-ui, sans-serif"
+        fontFamily="Inter, sans-serif"
         fontSize="13.5"
         fontWeight="800"
         letterSpacing="-0.4"
@@ -99,14 +99,14 @@ export function BrandLogo({
     <span className={cn('group inline-flex items-center gap-2.5 shrink-0', className)} aria-label="CodeLearn">
       <OwlLogoMark
         className={cn(
-          'shrink-0 shadow-xs rounded-[10px] transition-transform duration-300 ease-out group-hover:scale-105 group-hover:-rotate-3',
+'shrink-0 shadow-xs rounded-[10px] transition-transform duration-300 ease-out group-hover:scale-105 group-hover:-rotate-3',
           iconSizeClasses[size]
         )}
       />
       {showText && (
         <span
           className={cn(
-            'font-bold tracking-tight leading-none select-none',
+'font-bold tracking-tight leading-none select-none',
             textSizeClasses[size],
             textClassName
           )}

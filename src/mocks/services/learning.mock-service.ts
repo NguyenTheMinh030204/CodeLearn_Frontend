@@ -22,6 +22,7 @@ export interface ChapterWithLessons extends Chapter {
   lessons: Array<
     Lesson & {
       isCompleted: boolean;
+      isLocked?: boolean;
     }
   >;
 }
@@ -41,6 +42,8 @@ export interface LessonDetailView {
   prevLessonId: string | null;
   nextLessonId: string | null;
   chapters: ChapterWithLessons[];
+  minStudySeconds?: number;
+  remainingStudySeconds?: number;
 }
 
 function buildCourseListItem(course: Course, userId: string): CourseListItem {
@@ -223,6 +226,14 @@ export const learningMockService = {
       prevLessonId,
       nextLessonId,
       chapters,
+    };
+  },
+
+  async recordLessonHeartbeat(_lessonId: string, _isResume = false, _keepalive = false) {
+    return {
+      minStudySeconds: 0,
+      accumulatedSeconds: 0,
+      remainingStudySeconds: 0,
     };
   },
 

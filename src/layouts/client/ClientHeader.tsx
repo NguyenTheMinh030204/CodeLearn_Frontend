@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/app/providers/AuthProvider';
+import { useNotifications } from '@/app/providers/NotificationProvider';
 import { ROUTES } from '@/app/routes/route-paths';
 import { Avatar } from '@/shared/components/ui/Avatar';
 import { BrandLogo } from '@/shared/components/ui/BrandLogo';
@@ -24,6 +25,7 @@ import { Button } from '@/shared/components/ui/Button';
 import { IconButton } from '@/shared/components/ui/IconButton';
 import { ThemeToggle } from '@/shared/components/ui/ThemeToggle';
 import { cn } from '@/shared/utils/cn';
+import { formatRelativeTime } from '@/shared/utils/format';
 
 const MAIN_NAV = [
   { to: ROUTES.CLIENT.HOME, label: 'Khám phá' },
@@ -33,36 +35,19 @@ const MAIN_NAV = [
   { to: ROUTES.CLIENT.CV_BUILDER, label: 'Tạo CV' },
 ];
 
-const DEMO_NOTIFICATIONS = [
-  {
-    id: 'n-1',
-    title: 'Bài tập CL-027 đã đạt Accepted',
-    time: 'Hôm nay',
-    to: ROUTES.CLIENT.SUBMISSIONS,
-  },
-  {
-    id: 'n-2',
-    title: 'Khóa học Cấu trúc dữ liệu cơ bản có bài mới',
-    time: '2 ngày trước',
-    to: ROUTES.CLIENT.COURSE_DETAIL('crs-03'),
-  },
-  {
-    id: 'n-3',
-    title: 'Bạn sắp mở khóa huy hiệu Kiên trì luyện tập',
-    time: 'Tuần này',
-    to: ROUTES.CLIENT.ACHIEVEMENTS,
-  },
-];
-
 export function ClientHeader() {
   const { user, logout } = useAuth();
+  const { notifications, unreadCount, markAsRead, markAllAsRead } = useNotifications();
   const navigate = useNavigate();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [unreadCount, setUnreadCount] = useState(DEMO_NOTIFICATIONS.length);
+
+  const recentNotifications = [...notifications]
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    .slice(0, 4);
 
   const notifRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -113,7 +98,7 @@ export function ClientHeader() {
                 to={item.to}
                 className={({ isActive }) =>
                   cn(
-                    'px-2 xl:px-3 py-1.5 rounded-[6px] text-[13px] xl:text-[14px] font-medium transition-colors whitespace-nowrap',
+'px-2 xl:px-3 py-1.5 rounded-[6px] text-[13px] xl:text-[14px] font-medium transition-colors whitespace-nowrap',
                     isActive
                       ? 'bg-[#F3E8FF] text-[#6D28D9] dark:bg-[#6D28D9]/20 dark:text-[#E9D5FF]'
                       : 'text-[#625B75] hover:text-[#171329] hover:bg-[#F5F3FF] dark:text-[#94A3B8] dark:hover:text-[#F8FAFC] dark:hover:bg-[#211B3D]'
@@ -149,38 +134,88 @@ export function ClientHeader() {
                 label="Thông báo học tập"
                 variant="outline"
                 size="md"
-                onClick={() => {
-                  setNotifOpen((p) => !p);
-                  setUnreadCount(0);
-                }}
+                onClick={() => setNotifOpen((p) => !p)}
                 className="relative"
               >
                 <Bell className="h-4 w-4" />
                 {unreadCount > 0 && (
-                  <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[#6D28D9]" />
+                  <span className="absolute -top-1 -right-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#6D28D9] px-1 text-[10px] font-bold text-white tabular-nums">
+                    {unreadCount > 9 ? '9+ ' : unreadCount}
+                  </span>
                 )}
               </IconButton>
 
               {notifOpen && (
-                <div className="absolute right-0 mt-2 w-[calc(100vw-2rem)] sm:w-80 bg-white border border-[#E5E5E5] rounded-[10px] shadow-lg py-2 z-40 animate-dropdown-in">
-                  <div className="px-4 py-2 border-b border-[#EDEDED] flex items-center justify-between">
-                    <span className="text-[13px] font-semibold text-[#0A0A0A]">Thông báo</span>
-                    <span className="text-[11px] text-[#888888]">Hoạt động gần đây</span>
+                <div className="absolute right-0 mt-2 w-[calc(100vw-2rem)] sm:w-80 bg-white border border-[#E5E5E5] rounded-[10px] shadow-lg overflow-hidden z-40 animate-dropdown-in ">
+                  <div className="px-4 py-2.5 border-b border-[#EDEDED] flex items-center justify-between gap-2">
+                    <span className="text-[13px] font-semibold text-[#0A0A0A]">
+                      Thông báo {unreadCount > 0 ? `(${unreadCount})` : ''}
+                    </span>
+                    {unreadCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={markAllAsRead}
+                        className="text-[11.5px] font-medium text-[#6D28D9] hover:underline"
+                      >
+                        Đánh dấu tất cả đã đọc
+                      </button>
+                    )}
                   </div>
-                  <ul className="divide-y divide-[#EDEDED]">
-                    {DEMO_NOTIFICATIONS.map((n) => (
-                      <li key={n.id}>
-                        <Link
-                          to={n.to}
-                          onClick={() => setNotifOpen(false)}
-                          className="block px-4 py-2.5 hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
-                        >
-                          <p className="text-[13px] text-[#1C1C1E] font-medium">{n.title}</p>
-                          <p className="text-[11px] text-[#888888] mt-0.5">{n.time}</p>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
+
+                  {recentNotifications.length === 0 ? (
+                    <div className="px-4 py-6 text-center text-[13px] text-[#888888]">
+                      Bạn chưa có thông báo nào.
+                    </div>
+                  ) : (
+                    <ul className="divide-y divide-[#EDEDED] max-h-80 overflow-y-auto">
+                      {recentNotifications.map((n) => (
+                        <li key={n.id}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (!n.isRead) markAsRead(n.id);
+                              setNotifOpen(false);
+                              if (n.to) navigate(n.to);
+                            }}
+                            className={cn(
+'w-full text-left px-4 py-2.5 hover:bg-[#F5F3FF] dark:hover:bg-[#2E1F59] transition-colors flex items-start gap-2.5',
+                              !n.isRead && 'bg-[#FAF8FF]'
+                            )}
+                          >
+                            <span
+                              className={cn(
+'mt-1.5 h-2 w-2 rounded-full shrink-0',
+                                !n.isRead ? 'bg-[#6D28D9]' : 'bg-transparent'
+                              )}
+                            />
+                            <div className="min-w-0 flex-1">
+                              <p
+                                className={cn(
+'text-[13px] text-[#1C1C1E] leading-snug line-clamp-2',
+                                  !n.isRead ? 'font-semibold' : 'font-medium'
+                                )}
+                              >
+                                {n.title}
+                              </p>
+                              <p className="text-[11px] text-[#888888] mt-0.5">
+                                {formatRelativeTime(n.createdAt)}
+                              </p>
+                            </div>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  <div className="border-t border-[#EDEDED] bg-[#FAFAFC]">
+                    <Link
+                      to={ROUTES.CLIENT.NOTIFICATIONS}
+                      onClick={() => setNotifOpen(false)}
+                      className="block w-full px-4 py-2.5 text-center text-[12.5px] font-semibold text-[#6D28D9] hover:bg-[#F5F3FF] transition-colors"
+                    >
+                      Xem tất cả thông báo
+                    </Link>
+                  </div>
                 </div>
               )}
             </div>
@@ -226,7 +261,7 @@ export function ClientHeader() {
               </button>
 
               {menuOpen && (
-                <div className="absolute right-0 mt-2 w-60 bg-white border border-[#E5E5E5] rounded-[10px] shadow-lg py-1.5 z-40 animate-dropdown-in">
+                <div className="absolute right-0 mt-2 w-60 bg-white border border-[#E5E5E5] rounded-[10px] shadow-lg py-1.5 z-40 animate-dropdown-in ">
                   <div className="px-3.5 py-2 border-b border-[#EDEDED]">
                     <p className="text-[13px] font-semibold text-[#0A0A0A] truncate">{user.fullName}</p>
                     <p className="text-[12px] text-[#888888] truncate">{user.email}</p>
@@ -342,8 +377,8 @@ export function ClientHeader() {
       {mobileOpen &&
         createPortal(
           <div className="fixed inset-0 z-50 lg:hidden flex justify-end">
-            <div className="fixed inset-0 bg-black/40 animate-backdrop-in" onClick={() => setMobileOpen(false)} />
-            <div className="relative z-10 w-80 max-w-[85vw] bg-white h-dvh border-l border-[#E5E5E5] flex flex-col shadow-xl animate-drawer-in">
+            <div className="fixed inset-0 bg-black/40 animate-backdrop-in " onClick={() => setMobileOpen(false)} />
+            <div className="relative z-10 w-80 max-w-[85vw] bg-white h-dvh border-l border-[#E5E5E5] flex flex-col shadow-xl animate-drawer-in ">
               <div className="h-16 px-4 border-b border-[#EDEDED] flex items-center justify-between shrink-0">
                 <BrandLogo size="sm" textClassName="text-[17px]" />
                 <IconButton label="Đóng menu" onClick={() => setMobileOpen(false)} size="sm">
@@ -371,7 +406,7 @@ export function ClientHeader() {
                       onClick={() => setMobileOpen(false)}
                       className={({ isActive }) =>
                         cn(
-                          'block px-3 py-2.5 rounded-[6px] text-[14px] font-medium transition-colors',
+'block px-3 py-2.5 rounded-[6px] text-[14px] font-medium transition-colors',
                           isActive
                             ? 'bg-[#6D28D9] text-white'
                             : 'text-[#334155] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF]'

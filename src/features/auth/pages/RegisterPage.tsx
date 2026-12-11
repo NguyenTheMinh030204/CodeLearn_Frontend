@@ -307,7 +307,7 @@ export function RegisterPage() {
           {demoOtp && (
             <div className="p-3.5 rounded-[8px] border border-[#DDD6FE] bg-[#F5F3FF] dark:bg-[#2E1065]/50 dark:border-[#5B21B6] flex items-center justify-between gap-2 text-[13px]">
               <span className="text-[#4C1D95] dark:text-[#D8B4FE]">
-                Mã OTP demo cục bộ: <strong className="font-mono text-[14px]">{demoOtp}</strong>
+                Mã OTP demo cục bộ: <strong className="text-[14px]">{demoOtp}</strong>
               </span>
               <Badge tone="info">Demo OTP</Badge>
             </div>

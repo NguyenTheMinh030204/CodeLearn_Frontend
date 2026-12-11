@@ -24,7 +24,7 @@ export function CodeBlock({ code, language, className }: CodeBlockProps) {
   return (
     <div className={cn('rounded-[8px] border border-[#1F1F1F] bg-[#1C1C1E] overflow-hidden', className)}>
       <div className="flex items-center justify-between px-3.5 py-2 border-b border-[#2C2C2E] text-[12px] text-[#B3B3B3]">
-        <span className="font-mono uppercase tracking-wide">{language || 'code'}</span>
+        <span className="uppercase tracking-wide">{language || 'code'}</span>
         <button
           type="button"
           onClick={handleCopy}
@@ -35,7 +35,7 @@ export function CodeBlock({ code, language, className }: CodeBlockProps) {
           <span>{copied ? 'Đã sao chép' : 'Sao chép'}</span>
         </button>
       </div>
-      <pre className="p-3.5 overflow-x-auto text-[13px] leading-relaxed text-white font-mono m-0">
+      <pre className="p-3.5 overflow-x-auto text-[13px] leading-relaxed text-white m-0">
         <code>{code}</code>
       </pre>
     </div>

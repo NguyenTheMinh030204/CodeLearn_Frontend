@@ -531,7 +531,7 @@ export function AuthModal() {
                   <KeyRound className="h-4 w-4 text-[#6D28D9] dark:text-[#A855F7] shrink-0" />
                   <span>Mã xác nhận:</span>
                 </div>
-                <Badge tone="brand" className="font-mono text-[13px] tracking-widest">
+                <Badge tone="brand" className="text-[13px] tracking-widest">
                   {forgotDemoOtp}
                 </Badge>
               </div>
@@ -704,7 +704,7 @@ export function AuthModal() {
                 <KeyRound className="h-4 w-4 text-[#6D28D9] dark:text-[#A855F7] shrink-0" />
                 <span>Mã OTP:</span>
               </div>
-              <Badge tone="brand" className="font-mono text-[13px] tracking-widest">
+              <Badge tone="brand" className="text-[13px] tracking-widest">
                 {demoOtp}
               </Badge>
             </div>

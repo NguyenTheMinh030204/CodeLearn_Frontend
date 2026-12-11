@@ -176,7 +176,7 @@ export function AdminBadgesPage() {
     {
       key: 'code',
       header: 'Mã huy hiệu',
-      render: (row) => <span className="font-mono text-[13px] font-medium">{row.code}</span>,
+      render: (row) => <span className="text-[13px] font-medium">{row.code}</span>,
     },
     {
       key: 'name',
@@ -214,7 +214,7 @@ export function AdminBadgesPage() {
       header: 'Ngưỡng đạt',
       align: 'right',
       render: (row) => (
-        <span className="font-mono text-[13px] text-[#0A0A0A]">
+        <span className="text-[13px] text-[#0A0A0A]">
           {row.criteriaThreshold} {CRITERIA_META[row.criteriaType].unit}
         </span>
       ),
@@ -224,7 +224,7 @@ export function AdminBadgesPage() {
       header: 'Đã đạt',
       align: 'right',
       render: (row) => (
-        <span className="font-mono text-[13px] text-[#5A5A5C]">{row.earnedCount} học viên</span>
+        <span className="text-[13px] text-[#5A5A5C]">{row.earnedCount} học viên</span>
       ),
     },
     {
@@ -326,7 +326,7 @@ export function AdminBadgesPage() {
                 value={code}
                 onChange={(e) => setCode(e.target.value.toUpperCase())}
                 placeholder="SOLVER_20"
-                className="font-mono"
+                
               />
             </FormField>
             <FormField label="Tên huy hiệu" htmlFor="badge-name" required>

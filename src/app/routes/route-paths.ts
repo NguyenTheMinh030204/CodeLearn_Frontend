@@ -27,6 +27,7 @@ export const ROUTES = {
     PROFILE: '/app/profile',
     CHANGE_PASSWORD: '/app/change-password',
     CV_BUILDER: '/app/cv-builder',
+    NOTIFICATIONS: '/notifications',
   },
 
   ADMIN: {

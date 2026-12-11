@@ -219,7 +219,7 @@ export function AdminProblemsPage() {
       key: 'code',
       header: 'Mã bài',
       width: '90px',
-      render: (row) => <span className="font-mono text-[13px] font-medium">{row.code}</span>,
+      render: (row) => <span className="text-[13px] font-medium">{row.code}</span>,
     },
     {
       key: 'title',
@@ -367,7 +367,7 @@ export function AdminProblemsPage() {
                 id="prb-code"
                 value={code}
                 readOnly
-                className="font-mono bg-[#F8FAFC] text-[#64748B]"
+                className="bg-[#F8FAFC] text-[#64748B]"
               />
             </FormField>
             <FormField label="Tên bài tập" htmlFor="prb-title" required className="sm:col-span-2">
@@ -426,7 +426,7 @@ export function AdminProblemsPage() {
               rows={6}
               value={descriptionMarkdown}
               onChange={(e) => setDescriptionMarkdown(e.target.value)}
-              className="font-mono text-[13px]"
+              className="text-[13px]"
             />
           </FormField>
 
@@ -437,7 +437,7 @@ export function AdminProblemsPage() {
                 rows={3}
                 value={sqlInitScript}
                 onChange={(e) => setSqlInitScript(e.target.value)}
-                className="font-mono text-[12px]"
+                className="text-[12px]"
               />
             </FormField>
           )}

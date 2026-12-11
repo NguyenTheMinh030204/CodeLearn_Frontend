@@ -51,7 +51,7 @@ interface SavedCvPayload {
   savedAt: string;
 }
 
-type EditorTab = 'personal' | 'experience' | 'projects' | 'skills' | 'theme';
+type EditorTab = 'personal' |'experience' |'projects' |'skills' |'theme';
 
 function getStorageKey(userId: string | undefined): string {
   return `codelearn_cv_v2_${userId ?? 'guest'}`;
@@ -249,7 +249,7 @@ export function CvBuilderPage() {
     if (!sheet) return;
     setDownloadingPdf(true);
     try {
-      // Ensure web fonts (Be Vietnam Pro, Inter, Noto Serif) finish loading before rasterizing to PDF.
+      // Ensure Inter web font finishes loading before rasterizing to PDF.
       if ('fonts' in document) {
         await document.fonts.ready;
       }

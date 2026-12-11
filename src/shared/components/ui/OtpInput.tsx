@@ -115,7 +115,7 @@ export function OtpInput({
           onPaste={(e) => handlePaste(idx, e)}
           onFocus={(e) => e.currentTarget.select()}
           className={cn(
-            'h-11 w-11 sm:h-12 sm:w-12 rounded-[8px] border text-center text-[18px] font-semibold font-mono transition-all outline-none',
+            'h-11 w-11 sm:h-12 sm:w-12 rounded-[8px] border text-center text-[18px] font-semibold transition-all outline-none',
             'bg-white text-[#171329] dark:bg-[#1A1033] dark:text-[#F8FAFC]',
             error
               ? 'border-[#DC2626] focus:border-[#DC2626] focus:ring-2 focus:ring-[#DC2626]/20'

@@ -29,7 +29,7 @@ export function LearningPath({ stages }: { stages: LearningPathStage[] }) {
         >
           <div>
             <div className="flex items-center justify-between gap-2 mb-3">
-              <span className="font-mono text-[12px] font-semibold text-[#5A5A5C]">
+              <span className="text-[12px] font-semibold text-[#5A5A5C]">
                 Giai đoạn 0{stage.step}
               </span>
               {stage.status === 'completed' ? (

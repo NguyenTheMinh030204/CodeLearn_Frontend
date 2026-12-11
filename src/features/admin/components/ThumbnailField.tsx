@@ -6,7 +6,7 @@ import { FormField } from '@/shared/components/ui/FormField';
 import { cn } from '@/shared/utils/cn';
 
 const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
-const MAX_THUMBNAIL_BYTES = 2 * 1024 * 1024;
+const MAX_THUMBNAIL_BYTES = 5 * 1024 * 1024;
 
 export interface ThumbnailFieldProps {
   id: string;
@@ -38,7 +38,7 @@ export function ThumbnailField({
       return;
     }
     if (file.size > MAX_THUMBNAIL_BYTES) {
-      setUploadError('Dung lượng ảnh tối đa 2MB.');
+      setUploadError('Dung lượng ảnh tối đa 5MB.');
       return;
     }
 
@@ -66,7 +66,7 @@ export function ThumbnailField({
             {value ? (
               <img src={value} alt="Xem trước ảnh" className="h-full w-full object-cover" />
             ) : (
-              <span className="text-[11px] font-mono text-[#94A3B8]">Chưa có ảnh</span>
+              <span className="text-[11px] text-[#94A3B8]">Chưa có ảnh</span>
             )}
           </div>
 
@@ -109,7 +109,7 @@ export function ThumbnailField({
         </div>
 
         <p className="text-[11.5px] text-[#64748B]">
-          Hỗ trợ tải ảnh từ máy định dạng .jpg, .jpeg, .png, .webp (tối đa 2MB).
+          Hỗ trợ tải ảnh từ máy định dạng .jpg, .jpeg, .png, .webp (tối đa 5MB).
         </p>
       </div>
     </FormField>

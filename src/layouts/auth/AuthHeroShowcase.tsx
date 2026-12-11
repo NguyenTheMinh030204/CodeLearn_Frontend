@@ -280,7 +280,7 @@ export function AuthHeroShowcase() {
         </div>
 
         {/* Code Screen */}
-        <div className="px-3.5 py-5 font-mono text-[11.5px] xl:text-[13px] leading-[1.9] h-[340px] overflow-x-auto overflow-y-hidden">
+        <div className="px-3.5 py-5 text-[11.5px] xl:text-[13px] leading-[1.9] h-[340px] overflow-x-auto overflow-y-hidden">
           {current.lines.slice(0, visibleLines).map((tokens, idx) => (
             <div key={idx} className="flex items-start gap-4 whitespace-pre">
               <span className="w-4 text-right text-[11px] text-[#625B75] select-none shrink-0">

@@ -7,13 +7,13 @@ export interface CvColorPreset {
 }
 
 export const CV_GOOGLE_FONTS_HREF =
-  'https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400;1,600&display=swap';
+  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap';
 
 export const CV_FONT_STACKS = {
-  classicSerif: "'Noto Serif', 'Times New Roman', Georgia, serif",
-  technicalSans: "'Inter', 'Be Vietnam Pro', system-ui, -apple-system, sans-serif",
-  modernSans: "'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif",
-  mono: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
+  classicSerif: "'Inter', Arial, sans-serif",
+  technicalSans: "'Inter', Arial, sans-serif",
+  modernSans: "'Inter', Arial, sans-serif",
+  mono: "'Inter', Arial, sans-serif",
 } as const;
 
 export const CV_COLOR_PRESETS: CvColorPreset[] = [

@@ -258,7 +258,7 @@ export function AiAssistantPage() {
                       }}
                       className="p-3 rounded-[8px] border border-[#E5E5E5] bg-[#FAFAFA] hover:border-[#0A0A0A] transition-colors text-[12px] text-[#1C1C1E]"
                     >
-                      <span className="font-mono text-[10px] uppercase text-[#008C6B] block mb-1">
+                      <span className="text-[10px] uppercase text-[#008C6B] block mb-1">
                         {AI_MODE_LABELS[sp.mode]}
                       </span>
                       {sp.text}
@@ -315,7 +315,7 @@ export function AiAssistantPage() {
                 value={codeSnapshot}
                 onChange={(e) => setCodeSnapshot(e.target.value)}
                 placeholder="Dán đoạn mã nguồn đính kèm (tùy chọn)..."
-                className="font-mono text-[12px]"
+                className="text-[12px]"
               />
             )}
             <div className="flex items-end gap-2">

@@ -238,7 +238,7 @@ export function LandingPage() {
                       )}
                       <Badge tone={theme.badgeTone}>{theme.shortLabel}</Badge>
                     </div>
-                    <span className="text-[11px] font-mono text-[#637189]">{cat.code}</span>
+                    <span className="text-[11px] text-[#637189]">{cat.code}</span>
                   </div>
                   <h3 className="text-[15px] font-semibold text-[#17243A]">{cat.name}</h3>
                   <p className="text-[13px] text-[#637189] line-clamp-2">{cat.description}</p>
@@ -325,7 +325,7 @@ export function LandingPage() {
                   <div className={`h-10 w-10 rounded-[8px] ${item.bg} flex items-center justify-center`}>
                     {item.icon}
                   </div>
-                  <span className="text-[12px] font-mono font-semibold text-[#94A3B8]">
+                  <span className="text-[12px] font-semibold text-[#94A3B8]">
                     BƯỚC {item.step}
                   </span>
                 </div>
@@ -361,7 +361,7 @@ export function LandingPage() {
                   className="p-4 rounded-[10px] border border-[#E5E1EF] bg-[#F8FAFC] hover:bg-white hover:border-[#6D28D9] transition-all flex items-center justify-between gap-3"
                 >
                   <div className="min-w-0 space-y-1">
-                    <span className="text-[11px] font-mono font-semibold text-[#637189]">{prb.code}</span>
+                    <span className="text-[11px] font-semibold text-[#637189]">{prb.code}</span>
                     <p className="text-[14px] font-semibold text-[#17243A] truncate">{prb.title}</p>
                     <p className="text-[12px] text-[#637189]">{prb.categoryName}</p>
                   </div>

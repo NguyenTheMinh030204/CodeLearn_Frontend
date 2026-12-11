@@ -127,7 +127,7 @@ export function TermsOfServicePage() {
         <p>
           Quản trị viên có quyền tạm khóa tài khoản nếu phát hiện hành vi gửi bài tự động hàng loạt,
           gian lận điểm số hoặc vi phạm điều khoản vận hành. Người dùng có thể liên hệ bộ phận hỗ
-          trợ qua email <span className="font-mono">support@codelearn.example</span>.
+          trợ qua email <span >support@codelearn.example</span>.
         </p>
       </section>
     </LegalShell>
@@ -181,7 +181,7 @@ export function PrivacyPolicyPage() {
         <p>
           Bạn có thể cập nhật thông tin cá nhân, thay đổi ảnh đại diện và đổi mật khẩu bất cứ lúc nào
           tại trang <strong>Hồ sơ cá nhân</strong>. Khi cần hỗ trợ xóa dữ liệu tài khoản, vui lòng
-          liên hệ <span className="font-mono">support@codelearn.example</span>.
+          liên hệ <span >support@codelearn.example</span>.
         </p>
       </section>
     </LegalShell>

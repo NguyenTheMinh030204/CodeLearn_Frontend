@@ -1,5 +1,6 @@
 @layer base {
-  html {
+  html,
+  body {
     font-family: var(--font-sans);
     color: var(--color-ink);
     background-color: var(--color-canvas);
@@ -9,11 +10,25 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
+  button,
+  input,
+  select,
+  textarea,
+  optgroup,
+  option {
+    font-family: inherit;
+  }
+
+  .recharts-wrapper,
+  .recharts-wrapper text {
+    font-family: var(--font-sans);
+  }
+
   code,
   pre,
   kbd,
   samp {
-    font-family: var(--font-mono);
+    font-family: var(--font-sans);
   }
 }
 

@@ -3,6 +3,11 @@
 @import "./tokens.css";
 @import "./typography.css";
 
+@theme {
+  --font-sans: "Inter", Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
 @layer base {
   *,
   *::before,
@@ -51,6 +56,8 @@
 .dark .bg-\[\#F7F9FC\],
 .dark .bg-\[\#F8FAFC\],
 .dark .bg-\[\#FAFAFA\],
+.dark .bg-\[\#FAFAFC\],
+.dark .bg-\[\#FAF8FF\],
 .dark .bg-\[\#F7F7F7\],
 .dark .bg-\[\#F1F5F9\],
 .dark .bg-\[\#F4F8FD\],
@@ -106,14 +113,17 @@
 }
 
 .dark .border-\[\#E5E5E5\],
+.dark .border-\[\#E5E7EB\],
 .dark .border-\[\#E3E9F2\],
 .dark .border-\[\#E2E8F0\],
 .dark .border-\[\#E5E1EF\],
 .dark .border-\[\#EDEDED\],
+.dark .border-\[\#F1F5F9\],
 .dark .border-\[\#EEF2F7\],
 .dark .border-\[\#CBD5E1\],
 .dark .border-\[\#D4D4D4\],
 .dark .divide-\[\#EDEDED\] > :not(:last-child),
+.dark .divide-\[\#F1F5F9\] > :not(:last-child),
 .dark .divide-\[\#EEF2F7\] > :not(:last-child) {
   border-color: #362666 !important;
 }

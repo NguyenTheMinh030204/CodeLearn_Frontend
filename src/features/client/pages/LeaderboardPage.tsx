@@ -69,7 +69,7 @@ const PODIUM_STYLES = {
 function RankIndicator({ rank }: { rank: number }) {
   if (rank === 1) {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[12px] font-semibold font-mono tabular-nums border bg-[#FEF3C7] text-[#92400E] border-[#FCD34D] dark:bg-[#451A03]/70 dark:text-[#FCD34D] dark:border-[#B45309]">
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[12px] font-semibold tabular-nums border bg-[#FEF3C7] text-[#92400E] border-[#FCD34D] dark:bg-[#451A03]/70 dark:text-[#FCD34D] dark:border-[#B45309]">
         <Crown className="h-3.5 w-3.5" />
         <span>#1</span>
       </span>
@@ -77,7 +77,7 @@ function RankIndicator({ rank }: { rank: number }) {
   }
   if (rank === 2) {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[12px] font-semibold font-mono tabular-nums border bg-[#F1F5F9] text-[#334155] border-[#CBD5E1] dark:bg-[#1E293B] dark:text-[#E2E8F0] dark:border-[#475569]">
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[12px] font-semibold tabular-nums border bg-[#F1F5F9] text-[#334155] border-[#CBD5E1] dark:bg-[#1E293B] dark:text-[#E2E8F0] dark:border-[#475569]">
         <Medal className="h-3.5 w-3.5" />
         <span>#2</span>
       </span>
@@ -85,14 +85,14 @@ function RankIndicator({ rank }: { rank: number }) {
   }
   if (rank === 3) {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[12px] font-semibold font-mono tabular-nums border bg-[#FFEDD5] text-[#9A3412] border-[#FDBA74] dark:bg-[#431407]/70 dark:text-[#FDBA74] dark:border-[#9A3412]">
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[12px] font-semibold tabular-nums border bg-[#FFEDD5] text-[#9A3412] border-[#FDBA74] dark:bg-[#431407]/70 dark:text-[#FDBA74] dark:border-[#9A3412]">
         <Medal className="h-3.5 w-3.5" />
         <span>#3</span>
       </span>
     );
   }
   return (
-    <span className="font-mono tabular-nums text-[14.5px] font-semibold text-[#4E4663] dark:text-[#B4ACC9] pl-1.5">
+    <span className="tabular-nums text-[14.5px] font-semibold text-[#4E4663] dark:text-[#B4ACC9] pl-1.5">
       #{rank}
     </span>
   );
@@ -357,7 +357,7 @@ export function LeaderboardPage() {
                       <div className="mt-3 flex items-baseline justify-center gap-1.5">
                         <span
                           className={cn(
-                            'font-mono tabular-nums font-bold text-[#008C6B] dark:text-[#34D399] leading-none',
+                            'tabular-nums font-bold text-[#008C6B] dark:text-[#34D399] leading-none',
                             isFirst ? 'text-[30px]' : 'text-[26px]'
                           )}
                         >
@@ -371,13 +371,13 @@ export function LeaderboardPage() {
 
                     <div className="px-4 lg:px-5 py-3.5 border-t border-[#F1F5F9] dark:border-[#2D2052] bg-white dark:bg-[#1E1638] flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[13.5px]">
                       <span className="text-[#4E4663] dark:text-[#C4B5FD]">
-                        <strong className="font-mono tabular-nums font-semibold text-[#171329] dark:text-[#F8FAFC]">
+                        <strong className="tabular-nums font-semibold text-[#171329] dark:text-[#F8FAFC]">
                           {entry.solvedCount}
                         </strong>{' '}
                         bài đã giải
                       </span>
                       <span className="text-[#625B75] dark:text-[#94A3B8]">
-                        <strong className="font-mono tabular-nums font-medium text-[#171329] dark:text-[#E2E8F0]">
+                        <strong className="tabular-nums font-medium text-[#171329] dark:text-[#E2E8F0]">
                           {entry.acceptedCount}
                         </strong>{' '}
                         Accepted
@@ -399,7 +399,7 @@ export function LeaderboardPage() {
                 <h2 className="text-[15px] font-semibold text-[#171329] dark:text-[#F8FAFC]">
                   Danh sách xếp hạng
                 </h2>
-                <span className="text-[12px] font-mono tabular-nums px-2 py-0.5 rounded-full bg-[#F1F5F9] dark:bg-[#241747] text-[#4E4663] dark:text-[#C4B5FD]">
+                <span className="text-[12px] tabular-nums px-2 py-0.5 rounded-full bg-[#F1F5F9] dark:bg-[#241747] text-[#4E4663] dark:text-[#C4B5FD]">
                   {entries.length} học viên
                 </span>
               </div>
@@ -448,13 +448,13 @@ export function LeaderboardPage() {
                             </div>
                           </div>
                         </td>
-                        <td className="py-3.5 px-4 text-right font-mono tabular-nums text-[15px] font-medium text-[#171329] dark:text-[#F8FAFC]">
+                        <td className="py-3.5 px-4 text-right tabular-nums text-[15px] font-medium text-[#171329] dark:text-[#F8FAFC]">
                           {row.solvedCount}
                         </td>
-                        <td className="py-3.5 px-4 text-right font-mono tabular-nums text-[15px] text-[#4E4663] dark:text-[#C4B5FD]">
+                        <td className="py-3.5 px-4 text-right tabular-nums text-[15px] text-[#4E4663] dark:text-[#C4B5FD]">
                           {row.acceptedCount}
                         </td>
-                        <td className="py-3.5 pl-4 pr-5 text-right font-mono tabular-nums text-[16px] font-bold text-[#008C6B] dark:text-[#34D399]">
+                        <td className="py-3.5 pl-4 pr-5 text-right tabular-nums text-[16px] font-bold text-[#008C6B] dark:text-[#34D399]">
                           {row.totalPoints}
                         </td>
                         <td className="py-3.5 pr-4 text-right">
@@ -493,7 +493,7 @@ export function LeaderboardPage() {
                         </div>
                       </div>
                       <div className="text-right shrink-0">
-                        <span className="font-mono tabular-nums text-[16.5px] font-bold text-[#008C6B] dark:text-[#34D399]">
+                        <span className="tabular-nums text-[16.5px] font-bold text-[#008C6B] dark:text-[#34D399]">
                           {row.totalPoints}
                         </span>
                         <span className="block text-[11.5px] text-[#625B75] dark:text-[#94A3B8]">
@@ -504,13 +504,13 @@ export function LeaderboardPage() {
                     <div className="flex items-center justify-between text-[13px] text-[#625B75] dark:text-[#B4ACC9] pt-2 border-t border-[#F1F5F9] dark:border-[#2D2052]">
                       <span>
                         Bài đã giải:{' '}
-                        <strong className="font-mono tabular-nums text-[#171329] dark:text-[#F8FAFC]">
+                        <strong className="tabular-nums text-[#171329] dark:text-[#F8FAFC]">
                           {row.solvedCount}
                         </strong>
                       </span>
                       <span>
                         Lượt Accepted:{' '}
-                        <strong className="font-mono tabular-nums text-[#171329] dark:text-[#F8FAFC]">
+                        <strong className="tabular-nums text-[#171329] dark:text-[#F8FAFC]">
                           {row.acceptedCount}
                         </strong>
                       </span>
@@ -534,11 +534,11 @@ export function LeaderboardPage() {
               ) : (
                 <p className="text-[13px] text-[#625B75] dark:text-[#B4ACC9]">
                   Hiển thị{' '}
-                  <strong className="font-mono tabular-nums text-[#171329] dark:text-[#F8FAFC]">
+                  <strong className="tabular-nums text-[#171329] dark:text-[#F8FAFC]">
                     1–{entries.length}
                   </strong>{' '}
                   trong tổng số{' '}
-                  <strong className="font-mono tabular-nums text-[#171329] dark:text-[#F8FAFC]">
+                  <strong className="tabular-nums text-[#171329] dark:text-[#F8FAFC]">
                     {entries.length}
                   </strong>{' '}
                   học viên
@@ -610,7 +610,7 @@ export function LeaderboardPage() {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div className="p-3.5 rounded-[8px] border border-[#E5E5E5] bg-[#FAFAFA]">
                 <p className="text-[12px] text-[#5A5A5C]">Điểm tích lũy</p>
-                <p className="font-mono tabular-nums text-[20px] font-bold text-[#008C6B] mt-1">
+                <p className="tabular-nums text-[20px] font-bold text-[#008C6B] mt-1">
                   {profile.totalPoints}
                 </p>
                 <p className="text-[11.5px] text-[#888888] mt-0.5">Toàn thời gian</p>
@@ -620,7 +620,7 @@ export function LeaderboardPage() {
                   <Code2 className="h-3.5 w-3.5" />
                   <span>Bài đã giải</span>
                 </p>
-                <p className="font-mono tabular-nums text-[20px] font-bold text-[#0A0A0A] mt-1">
+                <p className="tabular-nums text-[20px] font-bold text-[#0A0A0A] mt-1">
                   {profile.solvedCount}
                 </p>
                 <p className="text-[11.5px] text-[#888888] mt-0.5">
@@ -633,7 +633,7 @@ export function LeaderboardPage() {
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   <span>Lượt Accepted</span>
                 </p>
-                <p className="font-mono tabular-nums text-[20px] font-bold text-[#0A0A0A] mt-1">
+                <p className="tabular-nums text-[20px] font-bold text-[#0A0A0A] mt-1">
                   {profile.acceptedCount}
                 </p>
                 <p className="text-[11.5px] text-[#888888] mt-0.5">
@@ -645,7 +645,7 @@ export function LeaderboardPage() {
                   <BookOpen className="h-3.5 w-3.5" />
                   <span>Học tập</span>
                 </p>
-                <p className="font-mono tabular-nums text-[20px] font-bold text-[#0A0A0A] mt-1">
+                <p className="tabular-nums text-[20px] font-bold text-[#0A0A0A] mt-1">
                   {profile.lessonsCompleted}
                 </p>
                 <p className="text-[11.5px] text-[#888888] mt-0.5">
@@ -660,7 +660,7 @@ export function LeaderboardPage() {
                   <Award className="h-4 w-4 text-[#1BA673]" />
                   <span>Thành tích & huy hiệu</span>
                 </h4>
-                <span className="font-mono tabular-nums text-[12px] text-[#5A5A5C]">
+                <span className="tabular-nums text-[12px] text-[#5A5A5C]">
                   {profile.earnedBadges.length}/{profile.totalBadgesCount} đã đạt
                 </span>
               </div>

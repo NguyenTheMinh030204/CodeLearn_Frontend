@@ -107,11 +107,6 @@ export function ClientFooter() {
                 </Link>
               </li>
               <li>
-                <Link to={ROUTES.CLIENT.CV_BUILDER} className={FOOTER_LINK_CLASS}>
-                  Tạo CV theo mẫu
-                </Link>
-              </li>
-              <li>
                 <a
                   href="mailto:support@codelearn.example"
                   className={`${FOOTER_LINK_CLASS} break-all`}

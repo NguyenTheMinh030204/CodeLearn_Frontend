@@ -1,3 +1,5 @@
+import type { BadgeTone } from '@/shared/components/ui/Badge';
+
 export type CategoryCode =
   | 'PROGRAMMING'
   | 'DSA'
@@ -8,7 +10,46 @@ export type CategoryCode =
   | 'DEVTOOLS'
   | (string & {});
 
-export type CourseLevel = 'Beginner' | 'Intermediate' | 'Advanced' | (string & {});
+export type StandardCourseLevel = 'Beginner' | 'Intermediate' | 'Advanced';
+export type CourseLevel = StandardCourseLevel | (string & {});
+
+export const COURSE_LEVELS: ReadonlyArray<{
+  value: StandardCourseLevel;
+  label: string;
+  tone: BadgeTone;
+}> = [
+  { value: 'Beginner', label: 'Cơ bản', tone: 'success' },
+  { value: 'Intermediate', label: 'Trung bình', tone: 'info' },
+  { value: 'Advanced', label: 'Nâng cao', tone: 'purple' },
+] as const;
+
+export const COURSE_LEVEL_LABELS: Record<StandardCourseLevel, string> = {
+  Beginner: 'Cơ bản',
+  Intermediate: 'Trung bình',
+  Advanced: 'Nâng cao',
+};
+
+export const COURSE_LEVEL_COLORS: Record<StandardCourseLevel, BadgeTone> = {
+  Beginner: 'success',
+  Intermediate: 'info',
+  Advanced: 'purple',
+};
+
+export function getCourseLevelMeta(level: string | null | undefined): {
+  label: string;
+  tone: BadgeTone;
+  isStandard: boolean;
+} {
+  if (!level) {
+    return { label: 'Chưa xác định', tone: 'neutral', isStandard: false };
+  }
+  const normalized = level.trim().toLowerCase();
+  const matched = COURSE_LEVELS.find((item) => item.value.toLowerCase() === normalized);
+  if (matched) {
+    return { label: matched.label, tone: matched.tone, isStandard: true };
+  }
+  return { label: level, tone: 'neutral', isStandard: false };
+}
 export type EmbeddingStatus = 'Pending' | 'Processing' | 'Synced' | 'Failed';
 export type LearningResourceType = 'File' | 'Link' | 'Slide' | 'SourceCode';
 

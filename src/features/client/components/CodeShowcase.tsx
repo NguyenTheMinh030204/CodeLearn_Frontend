@@ -94,8 +94,8 @@ export function CodeShowcase({
           <span className="h-2.5 w-2.5 rounded-full bg-[#EF4444]/80 shrink-0" />
           <span className="h-2.5 w-2.5 rounded-full bg-[#F59E0B]/80 shrink-0" />
           <span className="h-2.5 w-2.5 rounded-full bg-[#22C55E]/80 shrink-0" />
-          <span className="ml-1 font-mono text-[#E2E8F0] truncate">{filename}</span>
-          <span className="text-[#64748B] font-mono text-[11px] uppercase">{language}</span>
+          <span className="ml-1 text-[#E2E8F0] truncate">{filename}</span>
+          <span className="text-[#64748B] text-[11px] uppercase">{language}</span>
         </div>
         <button
           type="button"
@@ -108,7 +108,7 @@ export function CodeShowcase({
         </button>
       </div>
 
-      <div className="p-4 overflow-x-auto font-mono text-[12px] leading-[1.65] min-h-[260px]">
+      <div className="p-4 overflow-x-auto text-[12px] leading-[1.65] min-h-[260px]">
         <table className="w-full border-collapse">
           <tbody>
             {lines.slice(0, visibleLines).map((line, idx) => (
@@ -134,7 +134,7 @@ export function CodeShowcase({
       </div>
 
       <div className="px-4 py-2.5 bg-[#17152F] border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[12px]">
-        <div className="flex items-center gap-2 font-mono">
+        <div className="flex items-center gap-2">
           <Terminal className="h-3.5 w-3.5 text-[#94A3B8] shrink-0" />
           {judgePhase === 'typing' && (
             <span className="text-[#94A3B8]">Đang soạn thảo mã nguồn...</span>

@@ -85,6 +85,11 @@ const ChangePasswordPage = lazy(() =>
     default: m.ChangePasswordPage,
   }))
 );
+const NotificationsPage = lazy(() =>
+  import('@/features/client/pages/NotificationsPage').then((m) => ({
+    default: m.NotificationsPage,
+  }))
+);
 
 export const clientRoutes = (
   <>
@@ -113,6 +118,10 @@ export const clientRoutes = (
         <Route path="leaderboard" element={<LeaderboardPage />} />
         <Route path="profile" element={<ProfilePage />} />
         <Route path="change-password" element={<ChangePasswordPage />} />
+        <Route path="notifications" element={<NotificationsPage />} />
+      </Route>
+      <Route path={ROUTES.CLIENT.NOTIFICATIONS} element={<ClientLayout />}>
+        <Route index element={<NotificationsPage />} />
       </Route>
     </Route>
   </>

@@ -9,6 +9,7 @@ import {
   FileCode2,
   FileText,
   ListOrdered,
+  Lock,
   PanelLeftClose,
   PanelLeftOpen,
 } from 'lucide-react';
@@ -36,6 +37,16 @@ import { getCategoryTheme } from '@/shared/utils/category-theme';
 import { cn } from '@/shared/utils/cn';
 import { formatFileSize } from '@/shared/utils/format';
 
+function formatCountdown(totalSeconds: number): string {
+  const clamped = Math.max(0, Math.floor(totalSeconds));
+  const minutes = Math.floor(clamped / 60);
+  const seconds = clamped % 60;
+  if (minutes > 0) {
+    return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+  }
+  return `${seconds}s`;
+}
+
 export function LessonLearningPage() {
   const { lessonId = '' } = useParams();
   const { user } = useAuth();
@@ -47,6 +58,10 @@ export function LessonLearningPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [toggling, setToggling] = useState(false);
+  const [remainingSeconds, setRemainingSeconds] = useState(0);
+  const [isTabVisible, setIsTabVisible] = useState(
+    () => typeof document === 'undefined' || document.visibilityState === 'visible'
+  );
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileSyllabusOpen, setMobileSyllabusOpen] = useState(false);
   const [rightTab, setRightTab] = useState<'toc' | 'resources'>('toc');
@@ -58,6 +73,7 @@ export function LessonLearningPage() {
     try {
       const res = await learningService.getLessonDetail(lessonId, user.id);
       setData(res);
+      setRemainingSeconds(res.isCompleted ? 0 : Math.max(0, res.remainingStudySeconds ?? 0));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể tải bài học.');
     } finally {
@@ -68,6 +84,58 @@ export function LessonLearningPage() {
   useEffect(() => {
     void loadLesson();
   }, [lessonId, user?.id]);
+
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      const visible = document.visibilityState === 'visible';
+      setIsTabVisible(visible);
+
+      if (visible && data && !data.isCompleted && user?.role !== 'Admin') {
+        void learningService
+          .recordLessonHeartbeat(data.lesson.id, true)
+          .then((res) => setRemainingSeconds(Math.max(0, res.remainingStudySeconds)))
+          .catch(() => {});
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, [data?.lesson.id, data?.isCompleted, user?.role]);
+
+  useEffect(() => {
+    if (!data || data.isCompleted || user?.role === 'Admin' || !isTabVisible || remainingSeconds <= 0) {
+      return;
+    }
+
+    const activeLessonId = data.lesson.id;
+    let flushedOnExit = false;
+
+    const flushHeartbeat = () => {
+      if (flushedOnExit) return;
+      flushedOnExit = true;
+      void learningService.recordLessonHeartbeat(activeLessonId, false, true).catch(() => {});
+    };
+
+    const countdownTimer = window.setInterval(() => {
+      setRemainingSeconds((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+
+    const heartbeatTimer = window.setInterval(() => {
+      void learningService
+        .recordLessonHeartbeat(activeLessonId, false)
+        .then((res) => setRemainingSeconds(Math.max(0, res.remainingStudySeconds)))
+        .catch(() => {});
+    }, 10000);
+
+    window.addEventListener('pagehide', flushHeartbeat);
+
+    return () => {
+      window.clearInterval(countdownTimer);
+      window.clearInterval(heartbeatTimer);
+      window.removeEventListener('pagehide', flushHeartbeat);
+      flushHeartbeat();
+    };
+  }, [data?.lesson.id, data?.isCompleted, user?.role, isTabVisible, remainingSeconds > 0]);
 
   const headings = useMemo(
     () => (data?.lesson.contentMarkdown ? extractMarkdownHeadings(data.lesson.contentMarkdown) : []),
@@ -111,6 +179,17 @@ export function LessonLearningPage() {
 
   const allLessons = data.chapters.flatMap((ch) => ch.lessons);
   const completedCount = allLessons.filter((l) => l.isCompleted).length;
+  const isAdmin = user?.role === 'Admin';
+  const isWaitingMinStudy = !data.isCompleted && !isAdmin && remainingSeconds > 0;
+  const nextLessonMeta = data.nextLessonId
+    ? allLessons.find((l) => l.id === data.nextLessonId)
+    : null;
+  const isNextLocked = Boolean(nextLessonMeta?.isLocked && !isAdmin);
+  const completeButtonLabel = data.isCompleted
+    ? 'Đã hoàn thành'
+    : isWaitingMinStudy
+      ? `Cần học thêm ${formatCountdown(remainingSeconds)}`
+      : 'Hoàn thành bài học';
   const videoMeta = LESSON_VIDEO_METADATA[data.lesson.id];
   const editorMeta = LESSON_EDITOR_METADATA[data.lesson.id];
   const catTheme = getCategoryTheme(data.course.categoryId);
@@ -150,10 +229,16 @@ export function LessonLearningPage() {
             variant={data.isCompleted ? 'secondary' : 'primary'}
             size="sm"
             loading={toggling}
-            leftIcon={<CheckCircle2 className="h-4 w-4" />}
+            disabled={isWaitingMinStudy}
+            title={
+              isWaitingMinStudy
+                ? 'Cần học tối thiểu 60% thời lượng bài học trước khi đánh dấu hoàn thành'
+                : undefined
+            }
+            leftIcon={isWaitingMinStudy ? <Clock className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" />}
             onClick={handleToggleComplete}
           >
-            {data.isCompleted ? 'Đã hoàn thành' : 'Đánh dấu hoàn thành'}
+            {completeButtonLabel}
           </Button>
         </div>
       </div>
@@ -183,31 +268,42 @@ export function LessonLearningPage() {
                   <ul className="space-y-0.5">
                     {ch.lessons.map((l) => {
                       const active = l.id === data.lesson.id;
+                      const locked = Boolean(l.isLocked) && !isAdmin;
                       return (
                         <li key={l.id}>
-                          <Link
-                            to={ROUTES.CLIENT.LESSON_LEARNING(l.id)}
-                            className={cn(
-                              'flex items-center gap-2 px-2.5 py-1.5 rounded-[6px] text-[13px] transition-colors',
-                              active
-                                ? 'bg-[#6D28D9] text-white font-medium'
-                                : 'text-[#334155] hover:bg-[#F8FAFC]'
-                            )}
-                          >
-                            <CheckCircle2
+                          {locked ? (
+                            <div
+                              title="Hoàn thành bài học trước để mở khóa"
+                              className="flex items-center gap-2 px-2.5 py-1.5 rounded-[6px] text-[13px] text-[#94A3B8] cursor-not-allowed select-none"
+                            >
+                              <Lock className="h-3.5 w-3.5 shrink-0 text-[#94A3B8]" />
+                              <span className="truncate">{l.title}</span>
+                            </div>
+                          ) : (
+                            <Link
+                              to={ROUTES.CLIENT.LESSON_LEARNING(l.id)}
                               className={cn(
-                                'h-3.5 w-3.5 shrink-0',
-                                l.isCompleted
-                                  ? active
-                                    ? 'text-[#7CEBCB]'
-                                    : 'text-[#16834A]'
-                                  : active
-                                    ? 'text-white/70'
-                                    : 'text-[#94A3B8]'
+                                'flex items-center gap-2 px-2.5 py-1.5 rounded-[6px] text-[13px] transition-colors',
+                                active
+                                  ? 'bg-[#6D28D9] text-white font-medium'
+                                  : 'text-[#334155] hover:bg-[#F8FAFC]'
                               )}
-                            />
-                            <span className="truncate">{l.title}</span>
-                          </Link>
+                            >
+                              <CheckCircle2
+                                className={cn(
+                                  'h-3.5 w-3.5 shrink-0',
+                                  l.isCompleted
+                                    ? active
+                                      ? 'text-[#7CEBCB]'
+                                      : 'text-[#16834A]'
+                                    : active
+                                      ? 'text-white/70'
+                                      : 'text-[#94A3B8]'
+                                )}
+                              />
+                              <span className="truncate">{l.title}</span>
+                            </Link>
+                          )}
                         </li>
                       );
                     })}
@@ -295,18 +391,25 @@ export function LessonLearningPage() {
                 variant={data.isCompleted ? 'secondary' : 'primary'}
                 size="sm"
                 loading={toggling}
-                leftIcon={<CheckCircle2 className="h-4 w-4" />}
+                disabled={isWaitingMinStudy}
+                title={
+                  isWaitingMinStudy
+                    ? 'Cần học tối thiểu 60% thời lượng bài học trước khi đánh dấu hoàn thành'
+                    : undefined
+                }
+                leftIcon={isWaitingMinStudy ? <Clock className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" />}
                 onClick={handleToggleComplete}
               >
-                {data.isCompleted ? 'Đã hoàn thành' : 'Hoàn thành bài học'}
+                {completeButtonLabel}
               </Button>
               <Button
                 variant="outline"
                 size="sm"
-                disabled={!data.nextLessonId}
-                rightIcon={<ChevronRight className="h-4 w-4" />}
+                disabled={!data.nextLessonId || isNextLocked}
+                title={isNextLocked ? 'Hoàn thành bài học hiện tại để mở khóa bài tiếp theo' : undefined}
+                rightIcon={isNextLocked ? <Lock className="h-3.5 w-3.5" /> : <ChevronRight className="h-4 w-4" />}
                 onClick={() =>
-                  data.nextLessonId && navigate(ROUTES.CLIENT.LESSON_LEARNING(data.nextLessonId))
+                  data.nextLessonId && !isNextLocked && navigate(ROUTES.CLIENT.LESSON_LEARNING(data.nextLessonId))
                 }
               >
                 Bài tiếp theo

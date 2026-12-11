@@ -1,10 +1,22 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import {
+  Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  Code2,
+  Copy,
+  Cpu,
+  GripHorizontal,
   GripVertical,
+  Minus,
   Play,
+  Plus,
   RotateCcw,
   Send,
+  Terminal,
+  Trash2,
   XCircle,
 } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
@@ -26,14 +38,16 @@ import { useToast } from '@/shared/components/feedback/Toast';
 import { Breadcrumb } from '@/shared/components/navigation/Breadcrumb';
 import { Badge } from '@/shared/components/ui/Badge';
 import { Button } from '@/shared/components/ui/Button';
-import { Card } from '@/shared/components/ui/Card';
-import { Select } from '@/shared/components/ui/Select';
+import { ConfirmDialog } from '@/shared/components/ui/ConfirmDialog';
 import { Tabs } from '@/shared/components/ui/Tabs';
 import { Textarea } from '@/shared/components/ui/Textarea';
+import { cn } from '@/shared/utils/cn';
 import { formatMemoryKb } from '@/shared/utils/format';
 
-// Lazy-load Monaco Editor chỉ tại Coding Workspace (Mục 13)
+// Lazy-load Monaco Editor only inside Coding Workspace.
 const MonacoEditor = lazy(() => import('@monaco-editor/react'));
+
+type ConsoleTab = 'input' |'run' |'submit';
 
 export function ProblemWorkspacePage() {
   const { problemId = '' } = useParams();
@@ -48,36 +62,53 @@ export function ProblemWorkspacePage() {
   const [selectedLangId, setSelectedLangId] = useState('');
   const [code, setCode] = useState('');
   const [customInput, setCustomInput] = useState('');
+  const [editorFontSize, setEditorFontSize] = useState(14);
+  const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
 
   const [running, setRunning] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [runResult, setRunResult] = useState<RunCodeResult | null>(null);
   const [submitResult, setSubmitResult] = useState<SubmissionDetailView | null>(null);
 
-  // Mobile/Tablet tabs
-  const [mobileTab, setMobileTab] = useState<'description' | 'editor' | 'result'>('description');
+  // Console panel state (desktop) & mobile tab state
+  const [consoleTab, setConsoleTab] = useState<ConsoleTab>('input');
+  const [consoleCollapsed, setConsoleCollapsed] = useState(false);
+  const [mobileTab, setMobileTab] = useState<'description' |'editor' |'result'>('description');
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
-  // Resizable desktop split pane (%)
-  const [leftWidthPercent, setLeftWidthPercent] = useState(42);
+  // Resizable desktop horizontal split (%) & vertical editor height (px)
+  const [leftWidthPercent, setLeftWidthPercent] = useState(44);
+  const [editorHeight, setEditorHeight] = useState(430);
   const containerRef = useRef<HTMLDivElement>(null);
-  const draggingRef = useRef(false);
+  const draggingHorizontalRef = useRef(false);
+  const draggingVerticalRef = useRef(false);
+  const verticalStartYRef = useRef(0);
+  const verticalStartHeightRef = useRef(430);
 
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
-      if (!draggingRef.current || !containerRef.current) return;
-      const rect = containerRef.current.getBoundingClientRect();
-      const rawPercent = ((e.clientX - rect.left) / rect.width) * 100;
-      const clamped = Math.min(62, Math.max(28, rawPercent));
-      setLeftWidthPercent(clamped);
+      if (draggingHorizontalRef.current && containerRef.current) {
+        const rect = containerRef.current.getBoundingClientRect();
+        const rawPercent = ((e.clientX - rect.left) / rect.width) * 100;
+        setLeftWidthPercent(Math.min(60, Math.max(28, rawPercent)));
+      }
+      if (draggingVerticalRef.current) {
+        const delta = e.clientY - verticalStartYRef.current;
+        const nextHeight = Math.min(640, Math.max(240, verticalStartHeightRef.current + delta));
+        setEditorHeight(nextHeight);
+      }
     };
     const handleMouseUp = () => {
-      draggingRef.current = false;
+      draggingHorizontalRef.current = false;
+      draggingVerticalRef.current = false;
+      document.body.style.userSelect = '';
     };
     window.addEventListener('mousemove', handleMouseMove);
     window.addEventListener('mouseup', handleMouseUp);
     return () => {
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mouseup', handleMouseUp);
+      document.body.style.userSelect = '';
     };
   }, []);
 
@@ -117,22 +148,44 @@ export function ProblemWorkspacePage() {
     }
   };
 
-  const handleResetCode = () => {
+  const handleRequestResetCode = () => {
+    if (!activeLang) return;
+    if (code.trim() === activeLang.starterCode.trim()) {
+      setCode(activeLang.starterCode);
+      showToast('Mã nguồn hiện tại đã giống mã mẫu.', 'info');
+      return;
+    }
+    setResetConfirmOpen(true);
+  };
+
+  const handleConfirmResetCode = () => {
     if (activeLang) {
       setCode(activeLang.starterCode);
       showToast('Đã khôi phục mã nguồn mẫu.', 'info');
+    }
+    setResetConfirmOpen(false);
+  };
+
+  const handleCopyText = async (text: string, key: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      window.setTimeout(() => setCopiedKey((prev) => (prev === key ? null : prev)), 1500);
+    } catch {
+      showToast('Không thể sao chép nội dung.', 'error');
     }
   };
 
   const handleRunCode = async () => {
     if (!workspace || !selectedLangId || running || submitting) return;
     setRunning(true);
-    setSubmitResult(null);
+    setConsoleCollapsed(false);
+    setConsoleTab('run');
     try {
       const res = await judgeService.runCode(workspace.problem.id, selectedLangId, code, customInput);
       setRunResult(res);
       setMobileTab('result');
-      showToast('Chạy thử hoàn tất (mô phỏng).', 'info');
+      showToast('Chạy thử hoàn tất.', 'info');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Lỗi khi chạy thử.', 'error');
     } finally {
@@ -143,13 +196,14 @@ export function ProblemWorkspacePage() {
   const handleSubmitCode = async () => {
     if (!user || !workspace || !selectedLangId || running || submitting) return;
     setSubmitting(true);
-    setRunResult(null);
+    setConsoleCollapsed(false);
+    setConsoleTab('submit');
     try {
       const res = await judgeService.submitCode(user.id, workspace.problem.id, selectedLangId, code);
       setSubmitResult(res);
       setMobileTab('result');
       if (res.status === 'Accepted') {
-        showToast('Chúc mừng! Bài nộp đạt Accepted (mô phỏng).', 'success');
+        showToast('Chúc mừng! Bài nộp đạt Accepted.', 'success');
         setWorkspace((prev) => (prev ? { ...prev, isSolved: true } : prev));
       } else {
         showToast(`Kết quả chấm: ${res.status}`, 'warning');
@@ -163,13 +217,13 @@ export function ProblemWorkspacePage() {
 
   useEffect(() => {
     if (!workspace) return;
-    const activeLang = workspace.allowedLanguages.find((l) => l.id === selectedLangId);
+    const lang = workspace.allowedLanguages.find((l) => l.id === selectedLangId);
     setAiContext({
       problemId: workspace.problem.id,
       problemCode: workspace.problem.code,
       problemTitle: workspace.problem.title,
       languageId: selectedLangId || undefined,
-      languageName: activeLang?.name,
+      languageName: lang?.name,
       codeSnapshot: code,
       submitStatus: submitResult?.status,
     });
@@ -187,104 +241,230 @@ export function ProblemWorkspacePage() {
   const { problem, categoryName, allowedLanguages, sampleTestCases, isSolved } = workspace;
 
   const statementPanel = (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="font-mono text-[13px] font-semibold text-[#5A5A5C]">{problem.code}</span>
-        <Badge
-          tone={
-            problem.difficulty === 'Easy'
-              ? 'success'
-              : problem.difficulty === 'Medium'
-                ? 'warning'
-                : 'error'
-          }
-        >
-          {problem.difficulty}
-        </Badge>
-        <Badge tone="neutral">{categoryName}</Badge>
-        {isSolved && (
-          <Badge tone="brand" icon={<CheckCircle2 className="h-3 w-3" />}>
-            Đã giải
+    <div className="space-y-5">
+      {/* Compact Problem Header */}
+      <div className="space-y-3 pb-4 border-b border-[#F1F5F9]">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center rounded-[5px] border border-[#E5E7EB] bg-[#F8FAFC] px-2 py-0.5 text-[12px] font-semibold text-[#475569]">
+            {problem.code}
+          </span>
+          <Badge
+            tone={
+              problem.difficulty === 'Easy'
+                ? 'success'
+                : problem.difficulty === 'Medium'
+                  ? 'warning'
+                  : 'error'
+            }
+          >
+            {problem.difficulty}
           </Badge>
-        )}
+          <Badge tone="neutral">{categoryName}</Badge>
+          {isSolved && (
+            <Badge tone="success" icon={<CheckCircle2 className="h-3 w-3" />}>
+              Đã giải
+            </Badge>
+          )}
+        </div>
+
+        <h1 className="text-[20px] sm:text-[22px] font-bold text-[#0F172A] tracking-tight leading-snug">
+          {problem.title}
+        </h1>
+
+        <div className="flex flex-wrap items-center gap-4 text-[12px] text-[#64748B]">
+          <span className="inline-flex items-center gap-1.5">
+            <Clock className="h-3.5 w-3.5 text-[#94A3B8]" />
+            Giới hạn thời gian: <strong className="font-medium text-[#334155]">{problem.timeLimitMs} ms</strong>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Cpu className="h-3.5 w-3.5 text-[#94A3B8]" />
+            Giới hạn bộ nhớ: <strong className="font-medium text-[#334155]">{formatMemoryKb(problem.memoryLimitKb)}</strong>
+          </span>
+        </div>
       </div>
 
-      <h1 className="text-[20px] font-semibold text-[#0A0A0A]">{problem.title}</h1>
-
-      <div className="flex flex-wrap gap-4 text-[12px] text-[#5A5A5C] pb-3 border-b border-[#EDEDED]">
-        <span>Giới hạn thời gian: {problem.timeLimitMs} ms</span>
-        <span>Giới hạn bộ nhớ: {formatMemoryKb(problem.memoryLimitKb)}</span>
+      {/* Statement Markdown */}
+      <div className="text-[14px] leading-relaxed text-[#1E293B]">
+        <MarkdownRenderer content={problem.descriptionMarkdown} />
       </div>
 
-      <MarkdownRenderer content={problem.descriptionMarkdown} />
-
+      {/* SQL Init Script if applicable */}
       {problem.sqlInitScript && (
-        <div className="space-y-2 pt-2">
-          <h3 className="text-[14px] font-semibold text-[#0A0A0A]">Kịch bản bảng dữ liệu mẫu (SQL)</h3>
+        <div className="space-y-2 pt-1">
+          <h3 className="text-[13.5px] font-semibold text-[#0F172A]">
+            Kịch bản bảng dữ liệu mẫu (SQL)
+          </h3>
           <CodeBlock code={problem.sqlInitScript} language="sql" />
         </div>
       )}
 
+      {/* Sample Test Cases */}
       {sampleTestCases.length > 0 && (
-        <div className="space-y-3 pt-2">
-          <h3 className="text-[14px] font-semibold text-[#0A0A0A]">Ví dụ kiểm thử công khai</h3>
-          {sampleTestCases.map((tc, idx) => (
-            <div key={tc.id} className="rounded-[8px] border border-[#E5E5E5] bg-[#FAFAFA] p-3.5 space-y-2 text-[13px]">
-              <p className="font-semibold text-[#0A0A0A]">Ví dụ {idx + 1}</p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div>
-                  <span className="text-[11px] font-medium uppercase text-[#888888]">Đầu vào</span>
-                  <pre className="mt-1 p-2 rounded bg-white border border-[#E5E5E5] font-mono text-[12px] overflow-x-auto">
-                    {tc.input || '(trống)'}
-                  </pre>
+        <div className="space-y-3 pt-2 border-t border-[#F1F5F9]">
+          <h3 className="text-[14px] font-semibold text-[#0F172A]">
+            Ví dụ kiểm thử công khai
+          </h3>
+          {sampleTestCases.map((tc, idx) => {
+            const inputKey = `in-${tc.id}`;
+            const outputKey = `out-${tc.id}`;
+            return (
+              <div
+                key={tc.id}
+                className="rounded-[10px] border border-[#E5E7EB] bg-[#FAFAFC] p-3.5 space-y-2.5 text-[13px]"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[12.5px] font-semibold text-[#0F172A]">
+                    Ví dụ {idx + 1}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCustomInput(tc.input);
+                      setConsoleCollapsed(false);
+                      setConsoleTab('input');
+                      showToast(`Đã nạp đầu vào Ví dụ ${idx + 1} vào ô chạy thử.`, 'info');
+                    }}
+                    className="inline-flex items-center gap-1 text-[11.5px] font-medium text-[#6D28D9] hover:text-[#5B21B6] transition-colors"
+                  >
+                    <Terminal className="h-3 w-3" />
+                    Dùng làm input
+                  </button>
                 </div>
-                <div>
-                  <span className="text-[11px] font-medium uppercase text-[#888888]">Đầu ra mong đợi</span>
-                  <pre className="mt-1 p-2 rounded bg-white border border-[#E5E5E5] font-mono text-[12px] overflow-x-auto">
-                    {tc.expectedOutput}
-                  </pre>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-medium uppercase tracking-wider text-[#64748B]">
+                        Đầu vào
+                      </span>
+                      {tc.input && (
+                        <button
+                          type="button"
+                          onClick={() => void handleCopyText(tc.input, inputKey)}
+                          className="inline-flex items-center gap-1 text-[11px] text-[#64748B] hover:text-[#0F172A] transition-colors"
+                          aria-label={`Sao chép đầu vào ví dụ ${idx + 1}`}
+                        >
+                          {copiedKey === inputKey ? (
+                            <Check className="h-3 w-3 text-[#16A34A]" />
+                          ) : (
+                            <Copy className="h-3 w-3" />
+                          )}
+                          <span>{copiedKey === inputKey ? 'Đã chép' : 'Chép'}</span>
+                        </button>
+                      )}
+                    </div>
+                    <pre className="p-2.5 rounded-[7px] bg-white border border-[#E5E7EB] text-[12px] text-[#0F172A] overflow-x-auto whitespace-pre-wrap">
+                      {tc.input || '(trống)'}
+                    </pre>
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-medium uppercase tracking-wider text-[#64748B]">
+                        Đầu ra mong đợi
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => void handleCopyText(tc.expectedOutput, outputKey)}
+                        className="inline-flex items-center gap-1 text-[11px] text-[#64748B] hover:text-[#0F172A] transition-colors"
+                        aria-label={`Sao chép đầu ra ví dụ ${idx + 1}`}
+                      >
+                        {copiedKey === outputKey ? (
+                          <Check className="h-3 w-3 text-[#16A34A]" />
+                        ) : (
+                          <Copy className="h-3 w-3" />
+                        )}
+                        <span>{copiedKey === outputKey ? 'Đã chép' : 'Chép'}</span>
+                      </button>
+                    </div>
+                    <pre className="p-2.5 rounded-[7px] bg-white border border-[#E5E7EB] text-[12px] text-[#0F172A] overflow-x-auto whitespace-pre-wrap">
+                      {tc.expectedOutput}
+                    </pre>
+                  </div>
                 </div>
+
+                {tc.explanation && (
+                  <p className="text-[12.5px] text-[#475569] leading-relaxed pt-0.5">
+                    <strong className="font-medium text-[#334155]">Giải thích:</strong>{''}
+                    {tc.explanation}
+                  </p>
+                )}
               </div>
-              {tc.explanation && <p className="text-[12px] text-[#5A5A5C]">{tc.explanation}</p>}
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>
   );
 
   const editorPanel = (
-    <div className="flex flex-col border border-[#E5E5E5] rounded-[8px] bg-white overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 border-b border-[#E5E5E5] bg-[#FAFAFA]">
-        <div className="flex items-center gap-2">
-          <Select
-            value={selectedLangId}
-            onChange={(e) => handleLanguageChange(e.target.value)}
-            options={allowedLanguages.map((l) => ({ value: l.id, label: l.name }))}
-            className="w-48"
-            aria-label="Chọn ngôn ngữ lập trình"
-          />
-          <Button
-            variant="ghost"
-            size="sm"
-            leftIcon={<RotateCcw className="h-3.5 w-3.5" />}
-            onClick={handleResetCode}
+    <div className="flex flex-col rounded-[12px] border border-[#2D2D30] bg-[#1E1E1E] overflow-hidden">
+      {/* Dark IDE Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 border-b border-[#333336] bg-[#252526]">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative inline-flex items-center">
+            <Code2 className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[#A1A1AA]" />
+            <select
+              value={selectedLangId}
+              onChange={(e) => handleLanguageChange(e.target.value)}
+              aria-label="Chọn ngôn ngữ lập trình"
+              className="h-8 rounded-[6px] border border-[#3F3F46] bg-[#1E1E1E] pl-8 pr-7 text-[12.5px] font-medium text-[#F4F4F5] focus:border-[#8B5CF6] focus:outline-none cursor-pointer"
+            >
+              {allowedLanguages.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div
+            className="hidden sm:inline-flex items-center rounded-[6px] border border-[#3F3F46] bg-[#1E1E1E] text-[#D4D4D8]"
+            aria-label="Kích thước chữ trình soạn thảo"
           >
-            Khôi phục mẫu
-          </Button>
+            <button
+              type="button"
+              onClick={() => setEditorFontSize((s) => Math.max(12, s - 1))}
+              className="px-2 py-1 hover:bg-[#333336] rounded-l-[5px] transition-colors"
+              title="Giảm cỡ chữ"
+              aria-label="Giảm cỡ chữ"
+            >
+              <Minus className="h-3 w-3" />
+            </button>
+            <span className="px-1.5 text-[11px] tabular-nums select-none">
+              {editorFontSize}px
+            </span>
+            <button
+              type="button"
+              onClick={() => setEditorFontSize((s) => Math.min(18, s + 1))}
+              className="px-2 py-1 hover:bg-[#333336] rounded-r-[5px] transition-colors"
+              title="Tăng cỡ chữ"
+              aria-label="Tăng cỡ chữ"
+            >
+              <Plus className="h-3 w-3" />
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleRequestResetCode}
+            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[6px] text-[12px] font-medium text-[#D4D4D8] hover:text-white hover:bg-[#333336] transition-colors"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Khôi phục mẫu</span>
+          </button>
         </div>
 
         <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            leftIcon={<Play className="h-3.5 w-3.5" />}
-            loading={running}
-            disabled={submitting}
+          <button
+            type="button"
+            disabled={running || submitting}
             onClick={handleRunCode}
+            className="inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-[7px] border border-[#3F3F46] bg-[#2D2D30] text-[13px] font-medium text-[#F4F4F5] hover:bg-[#3F3F46] hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
           >
-            Chạy thử
-          </Button>
+            <Play className="h-3.5 w-3.5" />
+            <span>{running ? 'Đang chạy...' : 'Chạy thử'}</span>
+          </button>
           <Button
             variant="primary"
             size="sm"
@@ -298,7 +478,8 @@ export function ProblemWorkspacePage() {
         </div>
       </div>
 
-      <div className="h-[400px] bg-[#1C1C1E]">
+      {/* Monaco Editor */}
+      <div style={{ height: `${editorHeight}px` }} className="bg-[#1E1E1E] w-full">
         <Suspense
           fallback={
             <InlineLoadingSkeleton
@@ -309,167 +490,402 @@ export function ProblemWorkspacePage() {
           }
         >
           <MonacoEditor
-            height="400px"
+            height="100%"
             theme="vs-dark"
             language={activeLang?.monacoLanguage ?? 'cpp'}
             value={code}
             onChange={(val) => setCode(val ?? '')}
             options={{
               minimap: { enabled: false },
-              fontSize: 13,
-              fontFamily: 'Geist Mono, JetBrains Mono, monospace',
+              fontSize: editorFontSize,
+              lineHeight: Math.round(editorFontSize * 1.55),
+              fontFamily: 'JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
               scrollBeyondLastLine: false,
               automaticLayout: true,
-              padding: { top: 12 },
+              renderLineHighlight: 'all',
+              cursorBlinking: 'smooth',
+              tabSize: 4,
+              padding: { top: 12, bottom: 12 },
+              scrollbar: {
+                verticalScrollbarSize: 8,
+                horizontalScrollbarSize: 8,
+              },
             }}
           />
         </Suspense>
       </div>
-
-      <div className="p-3 border-t border-[#E5E5E5] bg-[#FAFAFA] space-y-1.5">
-        <label htmlFor="custom-stdin" className="text-[12px] font-medium text-[#5A5A5C]">
-          Đầu vào chạy thử (stdin tùy chỉnh)
-        </label>
-        <Textarea
-          id="custom-stdin"
-          rows={2}
-          value={customInput}
-          onChange={(e) => setCustomInput(e.target.value)}
-          placeholder="Nhập dữ liệu đầu vào để chạy thử..."
-          className="font-mono text-[12px]"
-        />
-      </div>
     </div>
   );
 
-  const resultPanel = (
-    <Card padding="md" className="space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="text-[14px] font-semibold text-[#0A0A0A]">Kết quả thực thi & chấm bài</h3>
-        <Badge tone="neutral">Mô phỏng cục bộ</Badge>
+  const consolePanel = (
+    <div className="rounded-[12px] border border-[#E5E7EB] bg-white overflow-hidden">
+      {/* Console Tab Bar */}
+      <div className="flex items-center justify-between gap-2 px-3 border-b border-[#E5E7EB] bg-[#FAFAFC]">
+        <div className="flex items-center gap-1 overflow-x-auto">
+          <button
+            type="button"
+            onClick={() => {
+              setConsoleTab('input');
+              setConsoleCollapsed(false);
+            }}
+            className={cn(
+'inline-flex items-center gap-1.5 px-3 py-2.5 text-[12.5px] font-medium border-b-2 whitespace-nowrap transition-colors',
+              consoleTab === 'input' && !consoleCollapsed
+                ? 'border-[#6D28D9] text-[#6D28D9]'
+                : 'border-transparent text-[#64748B] hover:text-[#0F172A]'
+            )}
+          >
+            <Terminal className="h-3.5 w-3.5" />
+            Đầu vào chạy thử
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setConsoleTab('run');
+              setConsoleCollapsed(false);
+            }}
+            className={cn(
+'inline-flex items-center gap-1.5 px-3 py-2.5 text-[12.5px] font-medium border-b-2 whitespace-nowrap transition-colors',
+              consoleTab === 'run' && !consoleCollapsed
+                ? 'border-[#6D28D9] text-[#6D28D9]'
+                : 'border-transparent text-[#64748B] hover:text-[#0F172A]'
+            )}
+          >
+            <Play className="h-3.5 w-3.5" />
+            Kết quả chạy thử
+            {runResult && (
+              <span
+                className={cn(
+'h-2 w-2 rounded-full',
+                  runResult.status === 'Accepted' ? 'bg-[#16A34A]' : 'bg-[#D97706]'
+                )}
+              />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setConsoleTab('submit');
+              setConsoleCollapsed(false);
+            }}
+            className={cn(
+'inline-flex items-center gap-1.5 px-3 py-2.5 text-[12.5px] font-medium border-b-2 whitespace-nowrap transition-colors',
+              consoleTab === 'submit' && !consoleCollapsed
+                ? 'border-[#6D28D9] text-[#6D28D9]'
+                : 'border-transparent text-[#64748B] hover:text-[#0F172A]'
+            )}
+          >
+            <CheckCircle2 className="h-3.5 w-3.5" />
+            Kết quả chấm bài
+            {submitResult && (
+              <span
+                className={cn(
+'h-2 w-2 rounded-full',
+                  submitResult.status === 'Accepted' ? 'bg-[#16A34A]' : 'bg-[#DC2626]'
+                )}
+              />
+            )}
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setConsoleCollapsed((p) => !p)}
+          className="inline-flex items-center gap-1 px-2 py-1 rounded-[6px] text-[12px] text-[#64748B] hover:text-[#0F172A] hover:bg-[#F1F5F9] transition-colors shrink-0"
+          aria-label={consoleCollapsed ? 'Mở rộng bảng kết quả' : 'Thu gọn bảng kết quả'}
+        >
+          {consoleCollapsed ? (
+            <>
+              <span className="hidden sm:inline">Mở rộng</span>
+              <ChevronUp className="h-4 w-4" />
+            </>
+          ) : (
+            <>
+              <span className="hidden sm:inline">Thu gọn</span>
+              <ChevronDown className="h-4 w-4" />
+            </>
+          )}
+        </button>
       </div>
 
-      {!runResult && !submitResult ? (
-        <p className="text-[13px] text-[#888888]">
-          Nhấn <strong>Chạy thử</strong> để kiểm tra nhanh với test mẫu (không lưu lịch sử) hoặc{' '}
-          <strong>Nộp bài</strong> để hệ thống chấm toàn bộ bộ kiểm thử.
-        </p>
-      ) : runResult ? (
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center gap-3 text-[13px]">
-            <SubmissionStatusBadge status={runResult.status} />
-            <span className="text-[#5A5A5C]">Thời gian: {runResult.executionTimeMs} ms</span>
-            <span className="text-[#5A5A5C]">Bộ nhớ: {formatMemoryKb(runResult.memoryUsedKb)}</span>
-          </div>
-          {runResult.stderr && (
-            <pre className="p-3 rounded-[6px] bg-[#FEF2F2] border border-[#FECACA] text-[#D45656] font-mono text-[12px] overflow-x-auto">
-              {runResult.stderr}
-            </pre>
-          )}
-          {runResult.sampleResults.map((sr) => (
-            <div key={sr.testCaseId} className="p-3 rounded-[6px] border border-[#E5E5E5] bg-[#FAFAFA] text-[12px] space-y-1.5">
-              <div className="flex items-center gap-1.5 font-medium">
-                {sr.passed ? (
-                  <CheckCircle2 className="h-4 w-4 text-[#1BA673]" />
-                ) : (
-                  <XCircle className="h-4 w-4 text-[#D45656]" />
-                )}
-                <span>Test mẫu #{sr.orderIndex}</span>
+      {/* Console Body */}
+      {!consoleCollapsed && (
+        <div className="p-4">
+          {consoleTab === 'input' && (
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label htmlFor="custom-stdin" className="text-[12.5px] text-[#475569]">
+                  Nhập dữ liệu đầu vào (stdin) cho chương trình khi bấm <strong>Chạy thử</strong>:
+                </label>
+                <div className="flex items-center gap-2">
+                  {sampleTestCases[0] && (
+                    <button
+                      type="button"
+                      onClick={() => setCustomInput(sampleTestCases[0].input)}
+                      className="text-[12px] font-medium text-[#6D28D9] hover:text-[#5B21B6] transition-colors"
+                    >
+                      Khôi phục input mẫu
+                    </button>
+                  )}
+                  {customInput && (
+                    <button
+                      type="button"
+                      onClick={() => setCustomInput('')}
+                      className="inline-flex items-center gap-1 text-[12px] text-[#64748B] hover:text-[#DC2626] transition-colors"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                      Xóa
+                    </button>
+                  )}
+                </div>
               </div>
-              <p className="font-mono text-[#3A3A3C]">Đầu ra thực tế: {sr.actualOutput}</p>
+              <Textarea
+                id="custom-stdin"
+                rows={3}
+                value={customInput}
+                onChange={(e) => setCustomInput(e.target.value)}
+                placeholder="Nhập dữ liệu đầu vào (stdin)..."
+                className="text-[12.5px] resize-y"
+              />
             </div>
-          ))}
-        </div>
-      ) : submitResult ? (
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-3 text-[13px]">
-              <SubmissionStatusBadge status={submitResult.status} />
-              {submitResult.executionTimeMs != null && (
-                <span className="text-[#5A5A5C]">{submitResult.executionTimeMs} ms</span>
-              )}
-              {submitResult.memoryUsedKb != null && (
-                <span className="text-[#5A5A5C]">{formatMemoryKb(submitResult.memoryUsedKb)}</span>
-              )}
-            </div>
-            <Link
-              to={ROUTES.CLIENT.SUBMISSION_DETAIL(submitResult.id)}
-              className="text-[13px] text-[#3772CF] hover:underline"
-            >
-              Xem chi tiết bài nộp
-            </Link>
-          </div>
-          {submitResult.compileOutput && (
-            <pre className="p-3 rounded-[6px] bg-[#FFFBEB] border border-[#FDE68A] text-[#C37D0D] font-mono text-[12px] overflow-x-auto">
-              {submitResult.compileOutput}
-            </pre>
           )}
-          <p className="text-[13px] text-[#5A5A5C]">
-            Test ẩn: đã vượt qua {submitResult.hiddenTestSummary.passedHidden}/
-            {submitResult.hiddenTestSummary.totalHidden} bộ kiểm thử (dữ liệu test ẩn được bảo mật).
-          </p>
+
+          {consoleTab === 'run' && (
+            <div className="space-y-3">
+              {running ? (
+                <p className="text-[13px] text-[#64748B]">Đang biên dịch và chạy thử chương trình...</p>
+              ) : !runResult ? (
+                <p className="text-[13px] text-[#64748B]">
+                  Chưa có kết quả chạy thử. Nhấn <strong>Chạy thử</strong> trên thanh công cụ để kiểm tra nhanh với test mẫu.
+                </p>
+              ) : (
+                <>
+                  <div className="flex flex-wrap items-center gap-3 text-[13px] pb-2.5 border-b border-[#F1F5F9]">
+                    <SubmissionStatusBadge status={runResult.status} />
+                    <span className="inline-flex items-center gap-1 text-[#475569]">
+                      <Clock className="h-3.5 w-3.5 text-[#94A3B8]" />
+                      {runResult.executionTimeMs} ms
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-[#475569]">
+                      <Cpu className="h-3.5 w-3.5 text-[#94A3B8]" />
+                      {formatMemoryKb(runResult.memoryUsedKb)}
+                    </span>
+                  </div>
+
+                  {runResult.stderr && (
+                    <div className="space-y-1">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-[#DC2626]">
+                        Standard Error
+                      </span>
+                      <pre className="p-3 rounded-[8px] bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] text-[12px] overflow-x-auto whitespace-pre-wrap">
+                        {runResult.stderr}
+                      </pre>
+                    </div>
+                  )}
+
+                  <div className="space-y-2">
+                    {runResult.sampleResults.map((sr) => (
+                      <div
+                        key={sr.testCaseId}
+                        className="p-3 rounded-[8px] border border-[#E5E7EB] bg-[#FAFAFC] text-[12.5px] space-y-1.5"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 font-semibold text-[#0F172A]">
+                            {sr.passed ? (
+                              <CheckCircle2 className="h-4 w-4 text-[#16A34A]" />
+                            ) : (
+                              <XCircle className="h-4 w-4 text-[#DC2626]" />
+                            )}
+                            Test mẫu #{sr.orderIndex}
+                          </span>
+                          <span
+                            className={cn(
+'text-[11.5px] font-medium',
+                              sr.passed ? 'text-[#15803D]' : 'text-[#DC2626]'
+                            )}
+                          >
+                            {sr.passed ? 'Đạt' : 'Chưa khớp'}
+                          </span>
+                        </div>
+                        <div className="text-[12px] text-[#334155] bg-white border border-[#E5E7EB] rounded-[6px] px-2.5 py-1.5 overflow-x-auto">
+                          {sr.actualOutput || '(không có đầu ra)'}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+
+          {consoleTab === 'submit' && (
+            <div className="space-y-3">
+              {submitting ? (
+                <p className="text-[13px] text-[#64748B]">Đang nộp bài và chấm toàn bộ bộ kiểm thử...</p>
+              ) : !submitResult ? (
+                <p className="text-[13px] text-[#64748B]">
+                  Chưa có kết quả chấm bài. Nhấn <strong>Nộp bài</strong> để hệ thống chấm toàn bộ bộ kiểm thử (bao gồm test ẩn).
+                </p>
+              ) : (
+                <>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#F1F5F9]">
+                    <div className="flex flex-wrap items-center gap-3 text-[13px]">
+                      <SubmissionStatusBadge status={submitResult.status} />
+                      {submitResult.executionTimeMs != null && (
+                        <span className="inline-flex items-center gap-1 text-[#475569]">
+                          <Clock className="h-3.5 w-3.5 text-[#94A3B8]" />
+                          {submitResult.executionTimeMs} ms
+                        </span>
+                      )}
+                      {submitResult.memoryUsedKb != null && (
+                        <span className="inline-flex items-center gap-1 text-[#475569]">
+                          <Cpu className="h-3.5 w-3.5 text-[#94A3B8]" />
+                          {formatMemoryKb(submitResult.memoryUsedKb)}
+                        </span>
+                      )}
+                    </div>
+                    <Link
+                      to={ROUTES.CLIENT.SUBMISSION_DETAIL(submitResult.id)}
+                      className="text-[12.5px] font-medium text-[#6D28D9] hover:text-[#5B21B6] hover:underline"
+                    >
+                      Xem chi tiết bài nộp →
+                    </Link>
+                  </div>
+
+                  {submitResult.compileOutput && (
+                    <div className="space-y-1">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-[#B45309]">
+                        Thông báo trình biên dịch
+                      </span>
+                      <pre className="p-3 rounded-[8px] bg-[#FFFBEB] border border-[#FDE68A] text-[#92400E] text-[12px] overflow-x-auto whitespace-pre-wrap">
+                        {submitResult.compileOutput}
+                      </pre>
+                    </div>
+                  )}
+
+                  <div className="rounded-[8px] border border-[#E5E7EB] bg-[#FAFAFC] px-3.5 py-2.5 text-[13px] text-[#475569]">
+                    Test ẩn: đã vượt qua{''}
+                    <strong className="text-[#0F172A]">
+                      {submitResult.hiddenTestSummary.passedHidden}/
+                      {submitResult.hiddenTestSummary.totalHidden}
+                    </strong>{''}
+                    bộ kiểm thử (dữ liệu test ẩn được bảo mật).
+                  </div>
+                </>
+              )}
+            </div>
+          )}
         </div>
-      ) : null}
-    </Card>
+      )}
+    </div>
   );
 
   return (
-    <div className="space-y-4">
-      <Breadcrumb
-        items={[
-          { label: 'Trang chủ', to: ROUTES.CLIENT.HOME },
-          { label: 'Bài tập lập trình', to: ROUTES.CLIENT.PROBLEMS },
-          { label: `${problem.code} — ${problem.title}` },
-        ]}
-      />
+    <div className="space-y-3 pb-6">
+      {/* Compact Workspace Top Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Breadcrumb
+          items={[
+            { label: 'Trang chủ', to: ROUTES.CLIENT.HOME },
+            { label: 'Bài tập lập trình', to: ROUTES.CLIENT.PROBLEMS },
+            { label: problem.code },
+          ]}
+        />
+        <Link
+          to={ROUTES.CLIENT.PROBLEMS}
+          className="text-[12.5px] font-medium text-[#64748B] hover:text-[#6D28D9] transition-colors"
+        >
+          ← Danh sách bài tập
+        </Link>
+      </div>
 
-      {/* Mobile & Tablet Tabs */}
-      <div className="lg:hidden">
+      {/* Mobile & Tablet Tabbed Layout */}
+      <div className="lg:hidden space-y-3">
         <Tabs
           activeKey={mobileTab}
           onChange={(k) => setMobileTab(k as typeof mobileTab)}
           items={[
-            { key: 'description', label: 'Mô tả' },
+            { key: 'description', label: 'Đề bài' },
             { key: 'editor', label: 'Viết mã' },
             { key: 'result', label: 'Kết quả' },
           ]}
         />
-        <div className="mt-4">
-          {mobileTab === 'description' && <Card padding="md">{statementPanel}</Card>}
-          {mobileTab === 'editor' && editorPanel}
-          {mobileTab === 'result' && resultPanel}
-        </div>
+        {mobileTab === 'description' && (
+          <div className="rounded-[12px] border border-[#E5E7EB] bg-white p-4 sm:p-5">
+            {statementPanel}
+          </div>
+        )}
+        {mobileTab === 'editor' && (
+          <div className="space-y-3">
+            {editorPanel}
+            {consolePanel}
+          </div>
+        )}
+        {mobileTab === 'result' && consolePanel}
       </div>
 
       {/* Desktop Resizable Split Workspace */}
       <div ref={containerRef} className="hidden lg:flex items-start gap-0 w-full">
-        <Card
-          padding="md"
+        {/* Left: Problem Statement Panel */}
+        <section
+          aria-label="Đề bài lập trình"
           style={{ width: `${leftWidthPercent}%` }}
-          className="shrink-0 max-h-[calc(100vh-140px)] overflow-y-auto sticky top-20"
+          className="shrink-0 rounded-[12px] border border-[#E5E7EB] bg-white p-5 max-h-[calc(100vh-124px)] overflow-y-auto sticky top-20 scrollbar-thin"
         >
           {statementPanel}
-        </Card>
+        </section>
 
+        {/* Horizontal Resize Handle */}
         <div
           role="separator"
           aria-orientation="vertical"
-          aria-label="Kéo để thay đổi kích thước khung đề bài và trình soạn thảo"
+          aria-label="Kéo để thay đổi chiều rộng khung đề bài và trình soạn thảo"
           onMouseDown={() => {
-            draggingRef.current = true;
+            draggingHorizontalRef.current = true;
+            document.body.style.userSelect = 'none';
           }}
           className="w-3 self-stretch flex items-center justify-center cursor-col-resize group select-none shrink-0"
         >
-          <div className="h-12 w-1 rounded-full bg-[#E5E5E5] group-hover:bg-[#0A0A0A] transition-colors flex items-center justify-center">
-            <GripVertical className="h-3.5 w-3.5 text-[#888888] opacity-0 group-hover:opacity-100" />
+          <div className="h-14 w-1 rounded-full bg-[#E5E7EB] group-hover:bg-[#6D28D9] transition-colors flex items-center justify-center">
+            <GripVertical className="h-3.5 w-3.5 text-[#6D28D9] opacity-0 group-hover:opacity-100" />
           </div>
         </div>
 
-        <div className="flex-1 min-w-0 space-y-4">
+        {/* Right: Editor + Vertical Resize Handle + Console */}
+        <div className="flex-1 min-w-0 flex flex-col">
           {editorPanel}
-          {resultPanel}
+
+          <div
+            role="separator"
+            aria-orientation="horizontal"
+            aria-label="Kéo để thay đổi chiều cao trình soạn thảo"
+            onMouseDown={(e) => {
+              draggingVerticalRef.current = true;
+              verticalStartYRef.current = e.clientY;
+              verticalStartHeightRef.current = editorHeight;
+              document.body.style.userSelect = 'none';
+            }}
+            className="h-3 w-full flex items-center justify-center cursor-row-resize group select-none"
+          >
+            <div className="w-14 h-1 rounded-full bg-[#E5E7EB] group-hover:bg-[#6D28D9] transition-colors flex items-center justify-center">
+              <GripHorizontal className="h-3.5 w-3.5 text-[#6D28D9] opacity-0 group-hover:opacity-100" />
+            </div>
+          </div>
+
+          {consolePanel}
         </div>
       </div>
+
+      <ConfirmDialog
+        open={resetConfirmOpen}
+        onClose={() => setResetConfirmOpen(false)}
+        onConfirm={handleConfirmResetCode}
+        title="Khôi phục mã nguồn mẫu"
+        description="Mã nguồn hiện tại trong trình soạn thảo sẽ bị ghi đè bằng đoạn mã mẫu ban đầu của ngôn ngữ đang chọn. Bạn có chắc muốn tiếp tục? "
+        confirmLabel="Khôi phục mẫu"
+      />
     </div>
   );
 }

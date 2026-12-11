@@ -75,7 +75,7 @@ export function AdminAiStatsPage() {
       key: 'tokens',
       header: 'Token tiêu thụ',
       align: 'right',
-      render: (row) => <span className="font-mono">{row.totalTokens}</span>,
+      render: (row) => <span >{row.totalTokens}</span>,
     },
     {
       key: 'status',

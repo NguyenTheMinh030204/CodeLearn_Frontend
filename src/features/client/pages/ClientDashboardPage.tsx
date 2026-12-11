@@ -21,7 +21,7 @@ import {
 import { useAuth } from '@/app/providers/AuthProvider';
 import { ROUTES } from '@/app/routes/route-paths';
 import { CourseIllustration } from '@/features/client/components/CourseIllustration';
-import { analyticsService, type ClientDashboardData } from '@/services';
+import { analyticsService, learningService, type ClientDashboardData } from '@/services';
 import { ProgressBar } from '@/shared/components/data-display/ProgressBar';
 import { EmptyState } from '@/shared/components/feedback/EmptyState';
 import { ErrorState } from '@/shared/components/feedback/ErrorState';
@@ -42,8 +42,20 @@ export function ClientDashboardPage() {
     setLoading(true);
     setError('');
     try {
-      const res = await analyticsService.getClientDashboard(user.id);
-      setData(res);
+      const [res, enrolledCourses] = await Promise.all([
+        analyticsService.getClientDashboard(user.id),
+        learningService.getCourses(user.id, { enrolledOnly: true }),
+      ]);
+      const completedLessonsCount = enrolledCourses.reduce(
+        (sum, course) => sum + course.completedLessonsCount,
+        0
+      );
+      setData({
+        ...res,
+        enrolledCoursesCount: enrolledCourses.length,
+        completedLessonsCount,
+        recentCourses: enrolledCourses.slice(0, 3),
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể tải dữ liệu học tập.');
     } finally {
@@ -81,7 +93,7 @@ export function ClientDashboardPage() {
               className="ring-2 ring-[#E5E1EF] dark:ring-[#362666] shrink-0"
             />
             <div className="space-y-1 min-w-0">
-              <span className="inline-block text-[12px] font-mono font-semibold uppercase tracking-wider text-[#0D9488] dark:text-[#2DD4BF]">
+              <span className="inline-block text-[12px] font-semibold uppercase tracking-wider text-[#0D9488] dark:text-[#2DD4BF]">
                 Hồ sơ học tập cá nhân
               </span>
               <h1 className="text-[24px] sm:text-[26px] font-bold tracking-tight text-[#171329] dark:text-[#F8FAFC] leading-tight truncate">
@@ -99,7 +111,7 @@ export function ClientDashboardPage() {
                 <BookOpen className="h-3.5 w-3.5 text-[#4E4663] dark:text-[#C4B5FD] shrink-0" />
                 <span>Khóa đang học</span>
               </span>
-              <strong className="block font-mono tabular-nums text-[22px] font-bold text-[#171329] dark:text-[#F8FAFC] leading-tight">
+              <strong className="block tabular-nums text-[22px] font-bold text-[#171329] dark:text-[#F8FAFC] leading-tight">
                 {data.enrolledCoursesCount}
               </strong>
             </div>
@@ -109,7 +121,7 @@ export function ClientDashboardPage() {
                 <CheckCircle2 className="h-3.5 w-3.5 text-[#0D9488] dark:text-[#2DD4BF] shrink-0" />
                 <span>Bài đã hoàn thành</span>
               </span>
-              <strong className="block font-mono tabular-nums text-[22px] font-bold text-[#171329] dark:text-[#F8FAFC] leading-tight">
+              <strong className="block tabular-nums text-[22px] font-bold text-[#171329] dark:text-[#F8FAFC] leading-tight">
                 {data.completedLessonsCount}
               </strong>
             </div>
@@ -119,7 +131,7 @@ export function ClientDashboardPage() {
                 <Code2 className="h-3.5 w-3.5 text-[#008C6B] dark:text-[#34D399] shrink-0" />
                 <span>Bài tập Accepted</span>
               </span>
-              <strong className="block font-mono tabular-nums text-[22px] font-bold text-[#008C6B] dark:text-[#34D399] leading-tight">
+              <strong className="block tabular-nums text-[22px] font-bold text-[#008C6B] dark:text-[#34D399] leading-tight">
                 {data.solvedProblemsCount}
               </strong>
             </div>
@@ -129,7 +141,7 @@ export function ClientDashboardPage() {
                 <Target className="h-3.5 w-3.5 text-[#0EA5E9] shrink-0" />
                 <span>Tỷ lệ đúng</span>
               </span>
-              <strong className="block font-mono tabular-nums text-[22px] font-bold text-[#171329] dark:text-[#F8FAFC] leading-tight">
+              <strong className="block tabular-nums text-[22px] font-bold text-[#171329] dark:text-[#F8FAFC] leading-tight">
                 {data.acceptedRatePercent}%
               </strong>
             </div>
@@ -194,7 +206,7 @@ export function ClientDashboardPage() {
                     title={course.title}
                     compact
                   />
-                  <div className="p-5 space-y-1.5">
+                  <div className="px-5 pt-3.5 pb-5 space-y-1.5">
                     <span className="text-[12px] font-medium text-[#625B75] dark:text-[#B4ACC9]">
                       {course.categoryName}
                     </span>
@@ -234,7 +246,7 @@ export function ClientDashboardPage() {
                 Bài học hoàn thành và lượt nộp bài (đơn vị: lượt)
               </p>
             </div>
-            <Badge tone="teal" className="font-mono tabular-nums">
+            <Badge tone="teal" className="tabular-nums">
               {data.totalPoints} điểm tích lũy
             </Badge>
           </div>
@@ -345,7 +357,7 @@ export function ClientDashboardPage() {
                           <Code2 className="h-3.5 w-3.5 text-[#4E4663] dark:text-[#C4B5FD]" />
                         </div>
                         <div className="min-w-0 flex items-center gap-2">
-                          <span className="font-mono text-[12px] font-medium text-[#625B75] dark:text-[#94A3B8] shrink-0">
+                          <span className="text-[12px] font-medium text-[#625B75] dark:text-[#94A3B8] shrink-0">
                             {p.code}
                           </span>
                           <span className="text-[14px] font-medium text-[#171329] dark:text-[#F8FAFC] group-hover:text-[#6D28D9] dark:group-hover:text-[#C4B5FD] transition-colors truncate">

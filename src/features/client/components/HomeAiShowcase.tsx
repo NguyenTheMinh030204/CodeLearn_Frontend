@@ -224,7 +224,7 @@ export function HomeAiShowcase() {
                   Trợ lý học tập CodeLearn
                 </span>
               </div>
-              <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-[#38BDF8]/15 text-[#38BDF8] border border-[#38BDF8]/30 shrink-0">
+              <span className="text-[11px] px-2 py-0.5 rounded bg-[#38BDF8]/15 text-[#38BDF8] border border-[#38BDF8]/30 shrink-0">
                 {scenario.modeLabel}
               </span>
             </div>
@@ -232,7 +232,7 @@ export function HomeAiShowcase() {
             <div className="p-4 sm:p-5 space-y-4 min-h-[372px] flex flex-col justify-between">
               <div className="space-y-4">
                 {/* Code context snippet */}
-                <div className="rounded-[8px] border border-white/12 bg-[#070B16] p-3 font-mono text-[12px] leading-[1.6] overflow-x-auto">
+                <div className="rounded-[8px] border border-white/12 bg-[#070B16] p-3 text-[12px] leading-[1.6] overflow-x-auto">
                   <div className="flex items-center justify-between text-[11px] text-[#94A3B8] mb-2 pb-1.5 border-b border-white/10">
                     <span className="text-[#E2E8F0]">{scenario.filename}</span>
                     <span className={scenario.statusClass}>{scenario.statusText}</span>

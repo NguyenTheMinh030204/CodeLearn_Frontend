@@ -22,6 +22,7 @@ import { useAuth } from '@/app/providers/AuthProvider';
 import { ROUTES } from '@/app/routes/route-paths';
 import homeHeroBgUrl from '@/assets/images/home-hero-bg.webp';
 import homePracticeBgUrl from '@/assets/images/home-practice-bg.webp';
+import { CategoryThumbnail } from '@/features/client/components/CategoryThumbnail';
 import { CodeShowcase } from '@/features/client/components/CodeShowcase';
 import { CourseIllustration } from '@/features/client/components/CourseIllustration';
 import { HomeAiShowcase } from '@/features/client/components/HomeAiShowcase';
@@ -278,7 +279,7 @@ export function ClientHomePage() {
       <section aria-labelledby="home-categories-heading" className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
-            <span className="text-[12px] font-mono font-semibold uppercase tracking-wider text-[#7655E8] dark:text-[#9B6DFF]">
+            <span className="text-[12px] font-semibold uppercase tracking-wider text-[#7655E8] dark:text-[#9B6DFF]">
               Danh mục kiến thức
             </span>
             <h2
@@ -311,19 +312,19 @@ export function ClientHomePage() {
                 <Link
                   key={cat.id}
                   to={`${ROUTES.CLIENT.COURSES}?category=${cat.id}`}
-                  className="group p-5 rounded-[12px] border border-[#E5E1EF] dark:border-[#362666] bg-white dark:bg-[#241747] hover:border-[#7655E8] dark:hover:border-[#9B6DFF] hover:shadow-sm hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between gap-3.5"
+                  className="group min-w-0 rounded-[12px] border border-[#E5E1EF] dark:border-[#362666] bg-white dark:bg-[#241747] overflow-hidden hover:border-[#7655E8] dark:hover:border-[#9B6DFF] hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between"
                 >
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="h-9 w-9 rounded-[8px] border border-[#E5E1EF] dark:border-[#362666] bg-[#F5F3FF] dark:bg-[#17152F] text-[#7655E8] dark:text-[#9B6DFF] flex items-center justify-center shrink-0">
-                        <Icon className="h-4.5 w-4.5" />
-                      </div>
-                      <span className="font-mono text-[11px] text-[#625B75] dark:text-[#94A3B8]">
+                  <div>
+                    <CategoryThumbnail
+                      thumbnailUrl={cat.thumbnailUrl}
+                      name={cat.name}
+                      fallbackIcon={Icon}
+                    />
+                    <div className="px-4 sm:px-5 pt-3.5 pb-4 sm:pb-5 space-y-2">
+                      <span className="inline-block text-[11px] font-medium uppercase tracking-wide text-[#625B75] dark:text-[#94A3B8]">
                         {cat.code}
                       </span>
-                    </div>
-                    <div className="space-y-1">
-                      <h3 className="text-[15.5px] font-semibold text-[#171329] dark:text-[#F8FAFC] group-hover:text-[#7655E8] dark:group-hover:text-[#9B6DFF] transition-colors">
+                      <h3 className="text-[15.5px] font-semibold text-[#171329] dark:text-[#F8FAFC] group-hover:text-[#7655E8] dark:group-hover:text-[#9B6DFF] transition-colors line-clamp-1">
                         {cat.name}
                       </h3>
                       <p className="text-[13px] text-[#625B75] dark:text-[#B4ACC9] line-clamp-2 leading-relaxed">
@@ -332,7 +333,7 @@ export function ClientHomePage() {
                     </div>
                   </div>
 
-                  <div className="pt-3 border-t border-[#F1F5F9] dark:border-[#362666] flex items-center justify-between text-[12.5px]">
+                  <div className="px-4 sm:px-5 pb-4 pt-3 border-t border-[#F1F5F9] dark:border-[#362666] flex items-center justify-between text-[12.5px]">
                     <span className="text-[#625B75] dark:text-[#B4ACC9]">
                       {courseCount > 0 ? `${courseCount} khóa học` : 'Khám phá lộ trình'}
                     </span>
@@ -349,7 +350,7 @@ export function ClientHomePage() {
       <section aria-labelledby="home-courses-heading" className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
-            <span className="text-[12px] font-mono font-semibold uppercase tracking-wider text-[#7655E8] dark:text-[#9B6DFF]">
+            <span className="text-[12px] font-semibold uppercase tracking-wider text-[#7655E8] dark:text-[#9B6DFF]">
               Khóa học nổi bật
             </span>
             <h2
@@ -392,7 +393,7 @@ export function ClientHomePage() {
                       title={course.title}
                       className="h-36"
                     />
-                    <div className="p-5 space-y-2.5">
+                    <div className="px-5 pt-3.5 pb-5 space-y-2.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <Badge tone={theme.badgeTone}>{course.categoryName}</Badge>
                         <span className="text-[12px] font-medium text-[#7655E8] dark:text-[#9B6DFF]">
@@ -447,7 +448,7 @@ export function ClientHomePage() {
         <div className="lg:col-span-7 min-w-0 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
             <div>
-              <span className="text-[12px] font-mono font-semibold uppercase tracking-wider text-[#7655E8] dark:text-[#9B6DFF]">
+              <span className="text-[12px] font-semibold uppercase tracking-wider text-[#7655E8] dark:text-[#9B6DFF]">
                 Khu vực luyện tập
               </span>
               <h2
@@ -497,7 +498,7 @@ export function ClientHomePage() {
                     )}
                     <div className="min-w-0">
                       <p className="text-[14px] font-medium text-[#171329] dark:text-[#F8FAFC] truncate">
-                        <span className="font-mono text-[#625B75] dark:text-[#94A3B8] mr-2">
+                        <span className="text-[#625B75] dark:text-[#94A3B8] mr-2">
                           {p.code}
                         </span>
                         {p.title}
@@ -543,7 +544,7 @@ export function ClientHomePage() {
           </div>
 
           <div className="relative z-10 space-y-5">
-            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-[#0B1020]/90 text-[#38BDF8] text-[12px] font-mono uppercase tracking-wider border border-[#38BDF8]/30 shadow-xs">
+            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-[#0B1020]/90 text-[#38BDF8] text-[12px] uppercase tracking-wider border border-[#38BDF8]/30 shadow-xs">
               <Terminal className="h-3.5 w-3.5" />
               <span>Môi trường thực hành</span>
             </div>
@@ -578,7 +579,7 @@ export function ClientHomePage() {
         {user ? (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
             <div className="lg:col-span-5 space-y-2">
-              <div className="inline-flex items-center gap-1.5 text-[12px] font-mono font-semibold uppercase tracking-wider text-[#7655E8] dark:text-[#9B6DFF]">
+              <div className="inline-flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wider text-[#7655E8] dark:text-[#9B6DFF]">
                 <BarChart3 className="h-3.5 w-3.5" />
                 <span>Tiến độ học tập của bạn</span>
               </div>
@@ -637,7 +638,7 @@ export function ClientHomePage() {
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
             <div className="lg:col-span-7 space-y-3">
-              <div className="inline-flex items-center gap-1.5 text-[12px] font-mono font-semibold uppercase tracking-wider text-[#7655E8] dark:text-[#9B6DFF]">
+              <div className="inline-flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wider text-[#7655E8] dark:text-[#9B6DFF]">
                 <BarChart3 className="h-3.5 w-3.5" />
                 <span>Theo dõi hành trình học tập</span>
               </div>
@@ -671,7 +672,7 @@ export function ClientHomePage() {
                 <span className="text-[12.5px] font-semibold text-[#171329] dark:text-[#F8FAFC]">
                   Xem trước bảng theo dõi
                 </span>
-                <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-[#E5E1EF]/70 dark:bg-white/10 text-[#625B75] dark:text-[#94A3B8]">
+                <span className="text-[11px] px-2 py-0.5 rounded bg-[#E5E1EF]/70 dark:bg-white/10 text-[#625B75] dark:text-[#94A3B8]">
                   Hình minh họa
                 </span>
               </div>
@@ -679,7 +680,7 @@ export function ClientHomePage() {
                 <div className="rounded-[8px] border border-[#E5E1EF] dark:border-[#362666] bg-white dark:bg-[#241747] p-3 space-y-1.5">
                   <div className="flex items-center justify-between text-[#171329] dark:text-[#F8FAFC] font-medium">
                     <span>Tiến độ bài học theo chương</span>
-                    <span className="text-[#7655E8] dark:text-[#9B6DFF] font-mono">Tự động lưu</span>
+                    <span className="text-[#7655E8] dark:text-[#9B6DFF]">Tự động lưu</span>
                   </div>
                   <div className="h-1.5 w-full rounded-full bg-[#E5E1EF] dark:bg-white/10 overflow-hidden">
                     <div className="h-full w-2/3 rounded-full bg-[#7655E8]" />
