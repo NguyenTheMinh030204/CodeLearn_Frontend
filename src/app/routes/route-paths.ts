@@ -27,6 +27,7 @@ export const ROUTES = {
     PROFILE: '/app/profile',
     CHANGE_PASSWORD: '/app/change-password',
     CV_BUILDER: '/app/cv-builder',
+    FAQ: '/app/faq',
     NOTIFICATIONS: '/notifications',
   },
 
@@ -39,12 +40,13 @@ export const ROUTES = {
     COURSES: '/admin/courses',
     CHAPTERS: '/admin/chapters',
     LESSONS: '/admin/lessons',
-    LEARNING_RESOURCES: '/admin/learning-resources',
+    REVIEWS: '/admin/reviews',
+    FAQS: '/admin/faqs',
     PROBLEMS: '/admin/problems',
     PROGRAMMING_LANGUAGES: '/admin/programming-languages',
-    TEST_CASES: '/admin/test-cases',
     SUBMISSIONS: '/admin/submissions',
     AI_MONITORING: '/admin/ai-monitoring',
     AI_STATS: '/admin/ai-stats',
+    AUDIT_LOGS: '/admin/audit-logs',
   },
 } as const;

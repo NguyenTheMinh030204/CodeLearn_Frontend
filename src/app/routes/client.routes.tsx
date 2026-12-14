@@ -73,6 +73,11 @@ const CvBuilderPage = lazy(() =>
     default: m.CvBuilderPage,
   }))
 );
+const FaqPage = lazy(() =>
+  import('@/features/client/pages/FaqPage').then((m) => ({
+    default: m.FaqPage,
+  }))
+);
 
 // 6. Tài khoản (account)
 const ProfilePage = lazy(() =>
@@ -101,6 +106,7 @@ export const clientRoutes = (
         <Route path="courses" element={<CourseListPage enrolledOnly={false} />} />
         <Route path="courses/:courseId" element={<CourseDetailPage />} />
         <Route path="cv-builder" element={<CvBuilderPage />} />
+        <Route path="faq" element={<FaqPage />} />
       </Route>
     </Route>
 
