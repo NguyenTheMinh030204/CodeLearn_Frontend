@@ -18,6 +18,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { ROUTES } from '@/app/routes/route-paths';
 import { CourseIllustration } from '@/features/client/components/CourseIllustration';
+import { CourseReviewsSection } from '@/features/client/components/CourseReviewsSection';
 import { learningService, type CourseDetailView } from '@/services';
 import { ProgressBar } from '@/shared/components/data-display/ProgressBar';
 import { EmptyState } from '@/shared/components/feedback/EmptyState';
@@ -480,6 +481,8 @@ export function CourseDetailPage() {
               </div>
             )}
           </section>
+
+          <CourseReviewsSection courseId={course.id} isEnrolled={course.isEnrolled} />
         </div>
 
         {/* Right Column: Sticky Enrollment / Progress Card */}
@@ -524,7 +527,7 @@ export function CourseDetailPage() {
                         navigate(ROUTES.CLIENT.LESSON_LEARNING(nextIncompleteLesson.id))
                       }
                     >
-                      {course.completedLessonsCount > 0 ? 'Tiếp tục học' : 'Bắt đầu học'}
+                      Tiếp tục học
                     </Button>
                   )}
                 </div>

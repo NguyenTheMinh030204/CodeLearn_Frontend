@@ -98,3 +98,11 @@ export function formatUserRole(role: string | null | undefined): string {
   if (role === 'Admin') return 'Quản trị viên';
   return role || '—';
 }
+
+export function formatCourseDuration(minutes: number | null | undefined): string {
+  if (minutes == null || minutes <= 0) return 'Đang cập nhật';
+  if (minutes < 60) return `${minutes} phút`;
+  const hrs = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+  return mins > 0 ? `${hrs} giờ ${mins} phút` : `${hrs} giờ`;
+}

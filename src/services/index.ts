@@ -33,8 +33,18 @@ export type {
   CourseListItem,
   ChapterWithLessons,
   CourseDetailView,
+  CourseReviewItem,
+  CourseReviewsSummary,
+  FaqItem,
+  FeaturedVideoItem,
   LessonDetailView,
+  UpsertCourseReviewPayload,
 } from '@/mocks/services/learning.mock-service';
+export type {
+  AdminCourseReviewItem,
+  AdminFaqItem,
+  UpsertAdminFaqPayload,
+} from '@/services/admin-learning.api-service';
 export type {
   ProblemListItem,
   ProblemWorkspaceData,

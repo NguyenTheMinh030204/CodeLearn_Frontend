@@ -4,8 +4,12 @@ import {
   BarChart3,
   BookOpen,
   BookmarkCheck,
+  Clock,
   Layers,
   RotateCcw,
+  SlidersHorizontal,
+  Star,
+  Users,
 } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/app/providers/AuthProvider';
@@ -18,6 +22,7 @@ import { EmptyState } from '@/shared/components/feedback/EmptyState';
 import { ErrorState } from '@/shared/components/feedback/ErrorState';
 import { CardGridSkeleton } from '@/shared/components/feedback/LoadingState';
 import { Breadcrumb } from '@/shared/components/navigation/Breadcrumb';
+import { Pagination } from '@/shared/components/navigation/Pagination';
 import { Badge } from '@/shared/components/ui/Badge';
 import { Button } from '@/shared/components/ui/Button';
 import { SearchInput } from '@/shared/components/ui/SearchInput';
@@ -29,8 +34,27 @@ import {
   type CourseLevel,
 } from '@/shared/types/learning.types';
 import { cn } from '@/shared/utils/cn';
+import { formatCourseDuration } from '@/shared/utils/format';
 
-type SortKey = 'newest' |'title_asc' |'lessons_desc';
+type SortKey = 'newest' | 'title_asc' | 'lessons_desc' | 'rating_desc' | 'duration_desc';
+type DurationBucket = 'short' | 'medium' | 'long';
+
+const RATING_FILTER_OPTIONS: Array<{ value: number; label: string }> = [
+  { value: 4, label: 'Từ 4 sao trở lên' },
+  { value: 3, label: 'Từ 3 sao trở lên' },
+  { value: 2, label: 'Từ 2 sao trở lên' },
+  { value: 1, label: 'Từ 1 sao trở lên' },
+];
+
+const DURATION_FILTER_OPTIONS: Array<{ value: DurationBucket; label: string }> = [
+  { value: 'short', label: 'Dưới 1 giờ' },
+  { value: 'medium', label: '1 – 3 giờ' },
+  { value: 'long', label: 'Trên 3 giờ' },
+];
+
+function toggleArrayItem<T>(list: T[], value: T): T[] {
+  return list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
+}
 
 export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolean }) {
   const { user } = useAuth();
@@ -43,8 +67,16 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
 
   const [search, setSearch] = useState(searchParams.get('q') ?? '');
   const [categoryId, setCategoryId] = useState(searchParams.get('category') ?? '');
-  const [level, setLevel] = useState<CourseLevel |''>('');
+  const [selectedLevels, setSelectedLevels] = useState<CourseLevel[]>([]);
+  const [selectedRatings, setSelectedRatings] = useState<number[]>([]);
+  const [selectedDurations, setSelectedDurations] = useState<DurationBucket[]>([]);
   const [sortBy, setSortBy] = useState<SortKey>('newest');
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 9;
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, categoryId, selectedLevels, selectedRatings, selectedDurations, sortBy, enrolledOnly]);
 
   useEffect(() => {
     const qParam = searchParams.get('q');
@@ -64,7 +96,6 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
         learningService.getCourses(userId, {
           search,
           categoryId,
-          level,
           enrolledOnly,
         }),
       ]);
@@ -79,15 +110,44 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
 
   useEffect(() => {
     void loadData();
-  }, [user?.id, search, categoryId, level, enrolledOnly]);
+  }, [user?.id, search, categoryId, enrolledOnly]);
 
-  const sortedCourses = [...courses].sort((a, b) => {
+  const filteredCourses = courses.filter((course) => {
+    if (selectedLevels.length > 0 && !selectedLevels.includes(course.level)) {
+      return false;
+    }
+    if (selectedRatings.length > 0) {
+      const minStar = Math.min(...selectedRatings);
+      if (course.averageRating == null || course.averageRating < minStar) return false;
+    }
+    if (selectedDurations.length > 0) {
+      const mins = course.totalDurationMinutes;
+      if (mins <= 0) return false;
+      const matchesAny = selectedDurations.some((bucket) => {
+        if (bucket === 'short') return mins < 60;
+        if (bucket === 'medium') return mins >= 60 && mins <= 180;
+        return mins > 180;
+      });
+      if (!matchesAny) return false;
+    }
+    return true;
+  });
+
+  const sortedCourses = [...filteredCourses].sort((a, b) => {
     if (sortBy === 'title_asc') return a.title.localeCompare(b.title, 'vi');
     if (sortBy === 'lessons_desc') return b.lessonCount - a.lessonCount;
+    if (sortBy === 'rating_desc') return (b.averageRating ?? 0) - (a.averageRating ?? 0);
+    if (sortBy === 'duration_desc') return b.totalDurationMinutes - a.totalDurationMinutes;
     return b.createdAt.localeCompare(a.createdAt);
   });
 
-  const hasActiveFilters = Boolean(search.trim() || categoryId || level);
+  const hasActiveFilters = Boolean(
+    search.trim() ||
+      categoryId ||
+      selectedLevels.length > 0 ||
+      selectedRatings.length > 0 ||
+      selectedDurations.length > 0
+  );
 
   const spotlightCourse =
     !enrolledOnly && !hasActiveFilters && sortedCourses.length > 0
@@ -105,7 +165,9 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
   const handleResetFilters = () => {
     setSearch('');
     handleSelectCategory('');
-    setLevel('');
+    setSelectedLevels([]);
+    setSelectedRatings([]);
+    setSelectedDurations([]);
   };
 
   return (
@@ -239,21 +301,13 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
         aria-label="Tìm kiếm và lọc khóa học"
         className="rounded-[12px] border border-[#E5E7EB] bg-white p-4 space-y-3.5"
       >
-        {/* Tier 1: Search, Level & Sort */}
-        <div className="flex flex-col md:flex-row gap-2.5">
+        {/* Tier 1: Search & Sort */}
+        <div className="flex flex-col sm:flex-row gap-2.5">
           <SearchInput
             value={search}
             onChange={setSearch}
             placeholder="Tìm kiếm khóa học theo tên hoặc mô tả..."
             className="flex-1"
-          />
-          <Select
-            value={level}
-            onChange={(e) => setLevel(e.target.value as CourseLevel |'')}
-            placeholder="Tất cả cấp độ"
-            options={COURSE_LEVELS.map((item) => ({ value: item.value, label: item.label }))}
-            className="md:w-44"
-            aria-label="Lọc theo cấp độ"
           />
           <Select
             value={sortBy}
@@ -262,8 +316,10 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
               { value: 'newest', label: 'Mới nhất' },
               { value: 'title_asc', label: 'Tên A → Z' },
               { value: 'lessons_desc', label: 'Nhiều bài học nhất' },
+              { value: 'rating_desc', label: 'Đánh giá cao nhất' },
+              { value: 'duration_desc', label: 'Thời lượng dài nhất' },
             ]}
-            className="md:w-48"
+            className="sm:w-52"
             aria-label="Sắp xếp khóa học"
           />
         </div>
@@ -296,7 +352,6 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
                 )}
               >
                 <CategoryThumbnail
-                  thumbnailUrl={cat.thumbnailUrl}
                   name={cat.name}
                   variant="chip"
                 />
@@ -318,42 +373,165 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
         </div>
       </section>
 
-      {/* Course Grid & Data States */}
-      {loading ? (
-        <CardGridSkeleton count={6} />
-      ) : error ? (
-        <ErrorState message={error} onRetry={loadData} />
-      ) : sortedCourses.length === 0 ? (
-        <EmptyState
-          title={
-            enrolledOnly
-              ? 'Bạn chưa đăng ký khóa học nào'
-              : hasActiveFilters
-                ? 'Không tìm thấy khóa học phù hợp'
-                : 'Thư viện hiện chưa có khóa học nào'
-          }
-          description={
-            enrolledOnly
-              ? 'Hãy khám phá thư viện khóa học và đăng ký khóa học đầu tiên của bạn.'
-              : hasActiveFilters
-                ? 'Không có khóa học nào khớp với từ khóa hoặc bộ lọc hiện tại. Hãy thử thay đổi tiêu chí tìm kiếm.'
-                : 'Các khóa học đang được cập nhật. Vui lòng quay lại sau.'
-          }
-          action={
-            enrolledOnly ? (
-              <Link to={ROUTES.CLIENT.COURSES}>
-                <Button size="sm">Khám phá khóa học</Button>
-              </Link>
-            ) : hasActiveFilters ? (
-              <Button variant="outline" size="sm" onClick={handleResetFilters}>
-                Xóa bộ lọc
-              </Button>
-            ) : undefined
-          }
-        />
-      ) : (
-        <section aria-label="Danh sách khóa học" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {sortedCourses.map((course) => {
+      {/* Main Layout: Left Sidebar Filters + Right Course Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <aside
+          aria-label="Bộ lọc chi tiết"
+          className="lg:col-span-3 rounded-[12px] border border-[#E5E7EB] bg-white p-4 space-y-5 lg:sticky lg:top-20"
+        >
+          <div className="flex items-center justify-between pb-3 border-b border-[#F1F5F9]">
+            <span className="inline-flex items-center gap-2 text-[14px] font-semibold text-[#0F172A]">
+              <SlidersHorizontal className="h-4 w-4 text-[#6D28D9]" />
+              Bộ lọc
+            </span>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="inline-flex items-center gap-1 text-[12px] font-medium text-[#6D28D9] hover:underline"
+              >
+                <RotateCcw className="h-3 w-3" />
+                Đặt lại
+              </button>
+            )}
+          </div>
+
+          {/* Cấp độ */}
+          <div className="space-y-2.5">
+            <h3 className="text-[12.5px] font-semibold uppercase tracking-wider text-[#64748B]">
+              Cấp độ
+            </h3>
+            <div className="space-y-2">
+              {COURSE_LEVELS.map((item) => {
+                const checked = selectedLevels.includes(item.value);
+                return (
+                  <label
+                    key={item.value}
+                    className="flex items-center gap-2.5 px-2 py-1 rounded-[8px] text-[13.5px] text-[#334155] hover:bg-[#F8FAFC] cursor-pointer select-none"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() =>
+                        setSelectedLevels((prev) => toggleArrayItem(prev, item.value))
+                      }
+                      className="h-4 w-4 rounded-[4px] border border-[#CBD5E1] accent-[#6D28D9] cursor-pointer"
+                    />
+                    <span className={cn(checked && 'font-medium text-[#6D28D9]')}>
+                      {item.label}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Đánh giá */}
+          <div className="space-y-2.5 pt-3 border-t border-[#F1F5F9]">
+            <h3 className="text-[12.5px] font-semibold uppercase tracking-wider text-[#64748B]">
+              Đánh giá
+            </h3>
+            <div className="space-y-2">
+              {RATING_FILTER_OPTIONS.map((opt) => {
+                const checked = selectedRatings.includes(opt.value);
+                return (
+                  <label
+                    key={opt.value}
+                    className="flex items-center gap-2.5 px-2 py-1 rounded-[8px] text-[13.5px] text-[#334155] hover:bg-[#F8FAFC] cursor-pointer select-none"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() =>
+                        setSelectedRatings((prev) => toggleArrayItem(prev, opt.value))
+                      }
+                      className="h-4 w-4 rounded-[4px] border border-[#CBD5E1] accent-[#6D28D9] cursor-pointer"
+                    />
+                    <Star className="h-3.5 w-3.5 text-[#F59E0B] fill-[#F59E0B] shrink-0" />
+                    <span className={cn(checked && 'font-medium text-[#6D28D9]')}>
+                      {opt.label}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Thời lượng */}
+          <div className="space-y-2.5 pt-3 border-t border-[#F1F5F9]">
+            <h3 className="text-[12.5px] font-semibold uppercase tracking-wider text-[#64748B]">
+              Thời lượng
+            </h3>
+            <div className="space-y-2">
+              {DURATION_FILTER_OPTIONS.map((opt) => {
+                const checked = selectedDurations.includes(opt.value);
+                return (
+                  <label
+                    key={opt.value}
+                    className="flex items-center gap-2.5 px-2 py-1 rounded-[8px] text-[13.5px] text-[#334155] hover:bg-[#F8FAFC] cursor-pointer select-none"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() =>
+                        setSelectedDurations((prev) => toggleArrayItem(prev, opt.value))
+                      }
+                      className="h-4 w-4 rounded-[4px] border border-[#CBD5E1] accent-[#6D28D9] cursor-pointer"
+                    />
+                    <Clock className="h-3.5 w-3.5 text-[#6D28D9] shrink-0" />
+                    <span className={cn(checked && 'font-medium text-[#6D28D9]')}>
+                      {opt.label}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+        </aside>
+
+        <div className="lg:col-span-9 min-w-0 space-y-5">
+          {/* Course Grid & Data States */}
+          {loading ? (
+            <CardGridSkeleton count={6} />
+          ) : error ? (
+            <ErrorState message={error} onRetry={loadData} />
+          ) : sortedCourses.length === 0 ? (
+            <EmptyState
+              title={
+                enrolledOnly
+                  ? 'Bạn chưa đăng ký khóa học nào'
+                  : hasActiveFilters
+                    ? 'Không tìm thấy khóa học phù hợp'
+                    : 'Thư viện hiện chưa có khóa học nào'
+              }
+              description={
+                enrolledOnly
+                  ? 'Hãy khám phá thư viện khóa học và đăng ký khóa học đầu tiên của bạn.'
+                  : hasActiveFilters
+                    ? 'Không có khóa học nào khớp với từ khóa hoặc bộ lọc hiện tại. Hãy thử thay đổi tiêu chí tìm kiếm.'
+                    : 'Các khóa học đang được cập nhật. Vui lòng quay lại sau.'
+              }
+              action={
+                enrolledOnly ? (
+                  <Link to={ROUTES.CLIENT.COURSES}>
+                    <Button size="sm">Khám phá khóa học</Button>
+                  </Link>
+                ) : hasActiveFilters ? (
+                  <Button variant="outline" size="sm" onClick={handleResetFilters}>
+                    Xóa bộ lọc
+                  </Button>
+                ) : undefined
+              }
+            />
+          ) : (
+            <>
+              <section aria-label="Danh sách khóa học" className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+            {sortedCourses
+              .slice(
+                (Math.min(page, Math.max(1, Math.ceil(sortedCourses.length / PAGE_SIZE))) - 1) * PAGE_SIZE,
+                Math.min(page, Math.max(1, Math.ceil(sortedCourses.length / PAGE_SIZE))) * PAGE_SIZE
+              )
+              .map((course) => {
             const levelMeta = getCourseLevelMeta(course.level);
 
             return (
@@ -388,6 +566,23 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
                       {course.description}
                     </p>
                   )}
+
+                  <div className="pt-1 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[12px] text-[#64748B] tabular-nums">
+                    <span className="inline-flex items-center gap-1">
+                      <Clock className="h-3.5 w-3.5 text-[#6D28D9]" />
+                      {formatCourseDuration(course.totalDurationMinutes)}
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <Users className="h-3.5 w-3.5 text-[#6D28D9]" />
+                      {course.enrolledCount.toLocaleString('vi-VN')} học viên
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <Star className="h-3.5 w-3.5 text-[#F59E0B] fill-[#F59E0B]" />
+                      {course.averageRating != null
+                        ? `${course.averageRating.toFixed(1)} (${course.ratingCount})`
+                        : 'Chưa có đánh giá'}
+                    </span>
+                  </div>
                 </div>
 
                 <div className="px-5 py-3.5 border-t border-[#F1F5F9] bg-[#FAFAFC]">
@@ -421,8 +616,18 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
               </Link>
             );
           })}
-        </section>
-      )}
+          </section>
+            <Pagination
+              page={Math.min(page, Math.max(1, Math.ceil(sortedCourses.length / PAGE_SIZE)))}
+              totalPages={Math.max(1, Math.ceil(sortedCourses.length / PAGE_SIZE))}
+              totalItems={sortedCourses.length}
+              pageSize={PAGE_SIZE}
+              onPageChange={setPage}
+            />
+          </>
+        )}
+        </div>
+      </div>
     </div>
   );
 }

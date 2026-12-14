@@ -11,7 +11,12 @@ import type {
   ChapterWithLessons,
   CourseDetailView,
   CourseListItem,
+  CourseReviewItem,
+  CourseReviewsSummary,
+  FaqItem,
+  FeaturedVideoItem,
   LessonDetailView,
+  UpsertCourseReviewPayload,
 } from '@/mocks/services/learning.mock-service';
 
 interface BackendCourseListItemDto {
@@ -33,6 +38,10 @@ interface BackendCourseListItemDto {
   isEnrolled: boolean;
   createdAt: string;
   updatedAt: string;
+  totalDurationMinutes?: number;
+  enrolledCount?: number;
+  averageRating?: number | null;
+  ratingCount?: number;
 }
 
 interface BackendLessonOutlineDto {
@@ -147,6 +156,10 @@ function mapCourseListItem(dto: BackendCourseListItemDto): CourseListItem {
     completedLessonsCount: dto.completedLessonsCount,
     progressPercent: dto.progressPercent,
     isEnrolled: dto.isEnrolled,
+    totalDurationMinutes: dto.totalDurationMinutes ?? 0,
+    enrolledCount: dto.enrolledCount ?? 0,
+    averageRating: dto.averageRating ?? null,
+    ratingCount: dto.ratingCount ?? 0,
   };
 }
 
@@ -315,5 +328,32 @@ export const learningApiService = {
       method: 'PUT',
       body: { isCompleted: completed },
     });
+  },
+
+  async getFeaturedVideos(limit = 8): Promise<FeaturedVideoItem[]> {
+    return apiRequest<FeaturedVideoItem[]>(`/v1/featured-videos?limit=${limit}`);
+  },
+
+  async getCourseReviews(courseId: string): Promise<CourseReviewsSummary> {
+    return apiRequest<CourseReviewsSummary>(
+      `/v1/courses/${encodeURIComponent(courseId)}/reviews`
+    );
+  },
+
+  async upsertCourseReview(
+    courseId: string,
+    payload: UpsertCourseReviewPayload
+  ): Promise<CourseReviewItem> {
+    return apiRequest<CourseReviewItem>(
+      `/v1/courses/${encodeURIComponent(courseId)}/reviews`,
+      {
+        method: 'PUT',
+        body: payload,
+      }
+    );
+  },
+
+  async getFaqs(): Promise<FaqItem[]> {
+    return apiRequest<FaqItem[]>('/v1/faqs');
   },
 };
