@@ -16,6 +16,10 @@ export interface CourseListItem extends Course {
   completedLessonsCount: number;
   progressPercent: number;
   isEnrolled: boolean;
+  totalDurationMinutes: number;
+  enrolledCount: number;
+  averageRating: number | null;
+  ratingCount: number;
 }
 
 export interface ChapterWithLessons extends Chapter {
@@ -29,6 +33,40 @@ export interface ChapterWithLessons extends Chapter {
 
 export interface CourseDetailView extends CourseListItem {
   chapters: ChapterWithLessons[];
+}
+
+export interface CourseReviewItem {
+  id: string;
+  courseId: string;
+  userId: string;
+  userFullName: string;
+  userAvatarUrl: string | null;
+  rating: number;
+  comment: string | null;
+  createdAt: string;
+  updatedAt: string;
+  adminReply?: string | null;
+  adminRepliedAt?: string | null;
+}
+
+export interface FaqItem {
+  id: string;
+  question: string;
+  answer: string;
+  category: string;
+  displayOrder: number;
+}
+
+export interface CourseReviewsSummary {
+  averageRating: number | null;
+  ratingCount: number;
+  myReview: CourseReviewItem | null;
+  reviews: CourseReviewItem[];
+}
+
+export interface UpsertCourseReviewPayload {
+  rating: number;
+  comment: string | null;
 }
 
 export interface LessonDetailView {
@@ -61,6 +99,8 @@ function buildCourseListItem(course: Course, userId: string): CourseListItem {
   );
   const progressPercent =
     lessons.length > 0 ? Math.round((completedLessonsCount / lessons.length) * 100) : 0;
+  const totalDurationMinutes = lessons.reduce((sum, l) => sum + (l.durationMinutes ?? 0), 0);
+  const enrolledCount = mockStore.enrollments.filter((e) => e.courseId === course.id).length;
 
   return {
     ...course,
@@ -71,7 +111,29 @@ function buildCourseListItem(course: Course, userId: string): CourseListItem {
     completedLessonsCount,
     progressPercent,
     isEnrolled,
+    totalDurationMinutes,
+    enrolledCount,
+    averageRating: null,
+    ratingCount: 0,
   };
+}
+
+export interface FeaturedVideoItem {
+  lessonId: string;
+  courseId: string;
+  title: string;
+  courseTitle: string;
+  videoUrl: string;
+  thumbnailUrl: string | null;
+  durationText: string;
+  viewCount: number | null;
+  likeCount: number | null;
+  commentCount: number | null;
+}
+
+function extractYouTubeId(url: string): string | null {
+  const match = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/i);
+  return match ? match[1] : null;
 }
 
 export const learningMockService = {
@@ -256,5 +318,72 @@ export const learningMockService = {
         lastAccessedAt: now,
       });
     }
+  },
+
+  async getFeaturedVideos(limit = 8): Promise<FeaturedVideoItem[]> {
+    await simulateDelay();
+    const publishedCourses = new Map(
+      mockStore.courses.filter((c) => c.isPublished).map((c) => [c.id, c])
+    );
+    const chapterCourseMap = new Map(
+      mockStore.chapters.map((ch) => [ch.id, ch.courseId])
+    );
+
+    const results: FeaturedVideoItem[] = [];
+    for (const lesson of mockStore.lessons) {
+      if (!lesson.isPublished || !lesson.videoUrl) continue;
+      const courseId = chapterCourseMap.get(lesson.chapterId);
+      const course = courseId ? publishedCourses.get(courseId) : undefined;
+      if (!course) continue;
+      const ytId = extractYouTubeId(lesson.videoUrl);
+      results.push({
+        lessonId: lesson.id,
+        courseId: course.id,
+        title: lesson.title,
+        courseTitle: course.title,
+        videoUrl: lesson.videoUrl,
+        thumbnailUrl: ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : null,
+        durationText: lesson.durationMinutes > 0 ? `${String(lesson.durationMinutes).padStart(2, '0')}:00` : '00:00',
+        viewCount: null,
+        likeCount: null,
+        commentCount: null,
+      });
+      if (results.length >= limit) break;
+    }
+    return results;
+  },
+
+  async getCourseReviews(_courseId: string): Promise<CourseReviewsSummary> {
+    await simulateDelay();
+    return {
+      averageRating: null,
+      ratingCount: 0,
+      myReview: null,
+      reviews: [],
+    };
+  },
+
+  async upsertCourseReview(
+    courseId: string,
+    payload: UpsertCourseReviewPayload
+  ): Promise<CourseReviewItem> {
+    await simulateDelay();
+    const now = new Date().toISOString();
+    return {
+      id: `rev-${Date.now()}`,
+      courseId,
+      userId: 'mock-user',
+      userFullName: 'Học viên',
+      userAvatarUrl: null,
+      rating: payload.rating,
+      comment: payload.comment,
+      createdAt: now,
+      updatedAt: now,
+    };
+  },
+
+  async getFaqs(): Promise<FaqItem[]> {
+    await simulateDelay();
+    return [];
   },
 };

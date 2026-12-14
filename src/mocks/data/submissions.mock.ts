@@ -157,7 +157,7 @@ export const MOCK_SUBMISSIONS: Submission[] = SUBMISSION_SEEDS.map((seed, idx) =
   const id = `sub-${String(idx + 1).padStart(3, '0')}`;
   const problem = MOCK_PROBLEMS.find((p) => p.id === seed.problemId);
   const allowedLangs = MOCK_PROBLEM_LANGUAGES.filter((pl) => pl.problemId === seed.problemId);
-  const languageId = allowedLangs[0]?.languageId ?? 'lang-cpp';
+  const languageId = allowedLangs[0]?.languageId ?? 'lang-python';
   const submittedMs = BASE_TIME - seed.daysAgo * 86400000 - (24 - seed.hourOffset) * 3600000;
   const submittedAt = new Date(submittedMs).toISOString();
   const judgedAt = new Date(submittedMs + 1400).toISOString();

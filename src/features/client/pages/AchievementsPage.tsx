@@ -9,6 +9,7 @@ import { StatCard } from '@/shared/components/data-display/StatCard';
 import { ErrorState } from '@/shared/components/feedback/ErrorState';
 import { PageSkeleton } from '@/shared/components/feedback/LoadingState';
 import { Breadcrumb } from '@/shared/components/navigation/Breadcrumb';
+import { Pagination } from '@/shared/components/navigation/Pagination';
 import { Badge } from '@/shared/components/ui/Badge';
 import { Card } from '@/shared/components/ui/Card';
 import { formatDate } from '@/shared/utils/format';
@@ -16,6 +17,8 @@ import { formatDate } from '@/shared/utils/format';
 export function AchievementsPage() {
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 9;
   const [error, setError] = useState('');
   const [summary, setSummary] = useState<{
     totalPoints: number;
@@ -70,7 +73,7 @@ export function AchievementsPage() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {summary.badges.map((badge) => (
+        {summary.badges.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((badge) => (
           <Card
             key={badge.id}
             padding="md"
@@ -124,6 +127,14 @@ export function AchievementsPage() {
           </Card>
         ))}
       </div>
+
+      <Pagination
+        page={page}
+        totalPages={Math.max(1, Math.ceil(summary.badges.length / PAGE_SIZE))}
+        totalItems={summary.badges.length}
+        pageSize={PAGE_SIZE}
+        onPageChange={setPage}
+      />
     </div>
   );
 }

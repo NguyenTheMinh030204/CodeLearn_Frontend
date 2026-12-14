@@ -69,7 +69,7 @@ export const judgeMockService = {
     await simulateDelay();
     const search = filters?.search?.trim().toLowerCase() ?? '';
     let list = mockStore.problems
-      .filter((p) => p.isPublished)
+      .filter((p) => p.isPublished && !p.lessonId)
       .map((p) => {
         const cat = mockStore.categories.find((c) => c.id === p.categoryId);
         const isSolved = mockStore.userSolvedProblems.some(

@@ -139,7 +139,6 @@ export const adminMockService = {
     code?: string;
     name: string;
     description: string;
-    thumbnailUrl?: string | null;
     displayOrder: number;
   }): Promise<Category> {
     await simulateDelay();
@@ -160,7 +159,6 @@ export const adminMockService = {
       if (!cat) throw new Error('Không tìm thấy danh mục.');
       cat.name = trimmedName;
       cat.description = payload.description.trim() || null;
-      cat.thumbnailUrl = payload.thumbnailUrl?.trim() || null;
       cat.displayOrder = payload.displayOrder;
       return structuredClone(cat);
     }
@@ -178,7 +176,6 @@ export const adminMockService = {
       code: normalizedCode,
       name: trimmedName,
       description: payload.description.trim() || null,
-      thumbnailUrl: payload.thumbnailUrl?.trim() || null,
       displayOrder: payload.displayOrder,
     };
     mockStore.categories.push(created);
@@ -557,7 +554,7 @@ export const adminMockService = {
     return structuredClone(created);
   },
 
-  async deleteResource(id: string): Promise<void> {
+  async deleteResource(id: string, _lessonId?: string): Promise<void> {
     await simulateDelay();
     mockStore.learningResources = mockStore.learningResources.filter((r) => r.id !== id);
   },
@@ -595,6 +592,7 @@ export const adminMockService = {
     code?: string;
     title: string;
     categoryId: string;
+    lessonId?: string | null;
     difficulty: ProblemDifficulty;
     problemType: ProblemType;
     timeLimitMs: number;
@@ -616,6 +614,7 @@ export const adminMockService = {
       existing.title = payload.title.trim();
       existing.slug = slugify(`${existing.code}-${payload.title}`) || existing.code.toLowerCase();
       existing.categoryId = payload.categoryId;
+      existing.lessonId = payload.lessonId || null;
       existing.difficulty = payload.difficulty;
       existing.problemType = payload.problemType;
       existing.timeLimitMs = payload.timeLimitMs;
@@ -636,7 +635,7 @@ export const adminMockService = {
       problem = {
         id: generateId('prb'),
         categoryId: payload.categoryId,
-        lessonId: null,
+        lessonId: payload.lessonId || null,
         code: normalizedCode,
         title: payload.title.trim(),
         slug: slugify(`${normalizedCode}-${payload.title}`) || normalizedCode.toLowerCase(),
@@ -981,5 +980,31 @@ export const adminMockService = {
     await simulateDelay();
     mockStore.badges = mockStore.badges.filter((b) => b.id !== id);
     mockStore.userBadges = mockStore.userBadges.filter((ub) => ub.badgeId !== id);
+  },
+
+  async getCourseReviews(): Promise<[]> {
+    await simulateDelay();
+    return [];
+  },
+
+  async replyCourseReview(): Promise<never> {
+    throw new Error('Không hỗ trợ trong mock mode.');
+  },
+
+  async deleteCourseReview(): Promise<void> {
+    await simulateDelay();
+  },
+
+  async getFaqs(): Promise<[]> {
+    await simulateDelay();
+    return [];
+  },
+
+  async saveFaq(): Promise<never> {
+    throw new Error('Không hỗ trợ trong mock mode.');
+  },
+
+  async deleteFaq(): Promise<void> {
+    await simulateDelay();
   },
 };

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   CheckCircle2,
@@ -8,6 +8,7 @@ import {
   Code2,
   Copy,
   Cpu,
+  Eye,
   GripHorizontal,
   GripVertical,
   Minus,
@@ -47,7 +48,56 @@ import { formatMemoryKb } from '@/shared/utils/format';
 // Lazy-load Monaco Editor only inside Coding Workspace.
 const MonacoEditor = lazy(() => import('@monaco-editor/react'));
 
-type ConsoleTab = 'input' |'run' |'submit';
+type ConsoleTab = 'preview' | 'input' | 'run' | 'submit';
+
+function buildPreviewSrcDoc(sourceCode: string, langCode?: string): string {
+  if (langCode === 'react') {
+    const safeCode = sourceCode.replace(/<\/script>/gi, '<\\/script>');
+    return `<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #ffffff; color: #0f172a; }
+    .preview-error { margin: 16px; padding: 12px 14px; border-radius: 8px; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; font-size: 13px; white-space: pre-wrap; }
+  </style>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+  <div id="root"></div>
+  <script>
+    window.addEventListener('error', function (e) {
+      var root = document.getElementById('root');
+      if (root) {
+        root.innerHTML = '<div class="preview-error">Lỗi thực thi: ' + (e.message || 'Không thể render') + '</div>';
+      }
+    });
+  </script>
+  <script type="text/babel">
+    ${safeCode}
+    const rootEl = document.getElementById('root');
+    if (typeof App === 'function' && window.ReactDOM && window.React) {
+      ReactDOM.createRoot(rootEl).render(<App />);
+    } else if (!window.React || !window.Babel) {
+      rootEl.innerHTML = '<div class="preview-error">Không tải được React/Babel CDN (kiểm tra kết nối mạng).</div>';
+    }
+  </script>
+</body>
+</html>`;
+  }
+
+  if (/<html[\s>]/i.test(sourceCode) || /<!doctype\s+html/i.test(sourceCode)) {
+    return sourceCode;
+  }
+
+  return `<!DOCTYPE html>
+<html lang="vi">
+<head><meta charset="UTF-8" /></head>
+<body>${sourceCode}</body>
+</html>`;
+}
 
 export function ProblemWorkspacePage() {
   const { problemId = '' } = useParams();
@@ -72,6 +122,7 @@ export function ProblemWorkspacePage() {
 
   // Console panel state (desktop) & mobile tab state
   const [consoleTab, setConsoleTab] = useState<ConsoleTab>('input');
+  const [previewKey, setPreviewKey] = useState(0);
   const [consoleCollapsed, setConsoleCollapsed] = useState(false);
   const [mobileTab, setMobileTab] = useState<'description' |'editor' |'result'>('description');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -232,6 +283,24 @@ export function ProblemWorkspacePage() {
   useEffect(() => {
     return () => clearAiContext();
   }, [clearAiContext]);
+
+  const selectedLang = workspace?.allowedLanguages.find((l) => l.id === selectedLangId);
+  const isFrontendUi =
+    workspace?.problem.problemType === 'FrontendUI' ||
+    selectedLang?.code === 'html' ||
+    selectedLang?.code === 'react';
+
+  useEffect(() => {
+    if (isFrontendUi) {
+      setConsoleTab('preview');
+      setConsoleCollapsed(false);
+    }
+  }, [isFrontendUi, workspace?.problem.id]);
+
+  const previewSrcDoc = useMemo(
+    () => (isFrontendUi ? buildPreviewSrcDoc(code, selectedLang?.code) : ''),
+    [isFrontendUi, code, selectedLang?.code]
+  );
 
   if (loading) return <PageSkeleton />;
   if (error || !workspace) {
@@ -522,6 +591,24 @@ export function ProblemWorkspacePage() {
       {/* Console Tab Bar */}
       <div className="flex items-center justify-between gap-2 px-3 border-b border-[#E5E7EB] bg-[#FAFAFC]">
         <div className="flex items-center gap-1 overflow-x-auto">
+          {isFrontendUi && (
+            <button
+              type="button"
+              onClick={() => {
+                setConsoleTab('preview');
+                setConsoleCollapsed(false);
+              }}
+              className={cn(
+                'inline-flex items-center gap-1.5 px-3 py-2.5 text-[12.5px] font-medium border-b-2 whitespace-nowrap transition-colors',
+                consoleTab === 'preview' && !consoleCollapsed
+                  ? 'border-[#6D28D9] text-[#6D28D9]'
+                  : 'border-transparent text-[#64748B] hover:text-[#0F172A]'
+              )}
+            >
+              <Eye className="h-3.5 w-3.5" />
+              Xem trước giao diện
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
@@ -613,6 +700,31 @@ export function ProblemWorkspacePage() {
       {/* Console Body */}
       {!consoleCollapsed && (
         <div className="p-4">
+          {consoleTab === 'preview' && isFrontendUi && (
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[12.5px] text-[#475569]">
+                  Khung <strong>Live Preview (iframe sandbox)</strong> — cập nhật trực tiếp khi chỉnh sửa HTML, CSS hoặc React JSX.
+                </p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  leftIcon={<RotateCcw className="h-3.5 w-3.5" />}
+                  onClick={() => setPreviewKey((k) => k + 1)}
+                >
+                  Tải lại Preview
+                </Button>
+              </div>
+              <iframe
+                key={previewKey}
+                title="Frontend Live Preview"
+                sandbox="allow-scripts"
+                srcDoc={previewSrcDoc}
+                className="w-full h-[340px] rounded-[8px] border border-[#E5E7EB] bg-white"
+              />
+            </div>
+          )}
+
           {consoleTab === 'input' && (
             <div className="space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">

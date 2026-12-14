@@ -1,5 +1,5 @@
 export type ProblemDifficulty = 'Easy' | 'Medium' | 'Hard';
-export type ProblemType = 'Algorithm' | 'DatabaseSQL' | 'ShellScript' | 'FrontendLogic';
+export type ProblemType = 'Algorithm' | 'DatabaseSQL' | 'ShellScript' | 'FrontendLogic' | 'FrontendUI';
 
 export type SubmissionStatus =
   | 'Pending'

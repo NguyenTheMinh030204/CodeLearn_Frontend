@@ -119,6 +119,8 @@ export const analyticsMockService = {
           (lp) => lp.userId === userId && lp.lessonId === l.id && lp.isCompleted
         )
       ).length;
+      const totalDurationMinutes = lessons.reduce((sum, l) => sum + (l.durationMinutes ?? 0), 0);
+      const enrolledCount = mockStore.enrollments.filter((e) => e.courseId === course.id).length;
       return {
         ...course,
         categoryName: cat?.name ?? 'Khác',
@@ -128,6 +130,10 @@ export const analyticsMockService = {
         completedLessonsCount: completed,
         progressPercent: lessons.length > 0 ? Math.round((completed / lessons.length) * 100) : 0,
         isEnrolled: true,
+        totalDurationMinutes,
+        enrolledCount,
+        averageRating: null,
+        ratingCount: 0,
       };
     });
 
