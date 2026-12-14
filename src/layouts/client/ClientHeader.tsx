@@ -5,6 +5,7 @@ import {
   Bell,
   BookOpen,
   ChevronDown,
+  FileText,
   History,
   KeyRound,
   LayoutDashboard,
@@ -26,19 +27,26 @@ import { IconButton } from '@/shared/components/ui/IconButton';
 import { ThemeToggle } from '@/shared/components/ui/ThemeToggle';
 import { cn } from '@/shared/utils/cn';
 import { formatRelativeTime } from '@/shared/utils/format';
+import {
+  HeaderCategoryMenu,
+  MobileCategoryMenu,
+  useHeaderCategories,
+} from '@/layouts/client/HeaderCategoryMenu';
 
 const MAIN_NAV = [
-  { to: ROUTES.CLIENT.HOME, label: 'Khám phá' },
-  { to: ROUTES.CLIENT.COURSES, label: 'Khóa học' },
   { to: ROUTES.CLIENT.PROBLEMS, label: 'Luyện tập' },
   { to: ROUTES.CLIENT.LEADERBOARD, label: 'Bảng xếp hạng' },
-  { to: ROUTES.CLIENT.CV_BUILDER, label: 'Tạo CV' },
 ];
 
 export function ClientHeader() {
   const { user, logout } = useAuth();
   const { notifications, unreadCount, markAsRead, markAllAsRead } = useNotifications();
   const navigate = useNavigate();
+  const {
+    categories,
+    coursesByCategory,
+    loading: categoriesLoading,
+  } = useHeaderCategories(user?.id ?? '');
 
   const [searchQuery, setSearchQuery] = useState('');
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -92,6 +100,11 @@ export function ClientHeader() {
           </Link>
 
           <nav aria-label="Điều hướng chính" className="hidden lg:flex items-center gap-0.5 xl:gap-1">
+            <HeaderCategoryMenu
+              categories={categories}
+              coursesByCategory={coursesByCategory}
+              loading={categoriesLoading}
+            />
             {MAIN_NAV.map((item) => (
               <NavLink
                 key={item.to}
@@ -113,15 +126,15 @@ export function ClientHeader() {
 
         {/* Right: Search, Notifications, User Menu */}
         <div className="flex items-center gap-2 shrink-0">
-          <form onSubmit={handleSearch} className="hidden xl:flex items-center relative">
-            <Search className="h-4 w-4 text-[#888888] absolute left-3 pointer-events-none" />
+          <form onSubmit={handleSearch} className="hidden md:flex items-center relative">
+            <Search className="h-4 w-4 text-[#888888] absolute left-3.5 pointer-events-none" />
             <input
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Tìm khóa học..."
+              placeholder="Tìm kiếm khóa học..."
               aria-label="Tìm kiếm khóa học"
-              className="h-9 w-48 xl:w-56 pl-9 pr-3 rounded-[8px] border border-[#E5E1EF] bg-[#F8FAFC] text-[13px] text-[#171329] placeholder:text-[#94A3B8] focus:bg-white focus:border-[#6D28D9] focus:outline-none transition-colors dark:border-[#362666] dark:bg-[#1A1033] dark:text-[#F8FAFC] dark:focus:border-[#A855F7]"
+              className="h-10 w-64 lg:w-80 xl:w-96 pl-10 pr-3.5 rounded-[10px] border border-[#E5E1EF] bg-[#F8FAFC] text-[14px] text-[#171329] placeholder:text-[#94A3B8] focus:bg-white focus:border-[#6D28D9] focus:outline-none transition-colors dark:border-[#362666] dark:bg-[#1A1033] dark:text-[#F8FAFC] dark:focus:border-[#A855F7]"
             />
           </form>
 
@@ -329,6 +342,14 @@ export function ClientHeader() {
                           <span>Thành tích</span>
                         </Link>
                         <Link
+                          to={ROUTES.CLIENT.CV_BUILDER}
+                          onClick={() => setMenuOpen(false)}
+                          className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#1C1C1E] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
+                        >
+                          <FileText className="h-4 w-4 text-[#5A5A5C] dark:text-[#94A3B8]" />
+                          <span>Tạo CV</span>
+                        </Link>
+                        <Link
                           to={ROUTES.CLIENT.PROFILE}
                           onClick={() => setMenuOpen(false)}
                           className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#1C1C1E] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
@@ -399,6 +420,11 @@ export function ClientHeader() {
                 </form>
 
                 <nav className="space-y-1">
+                  <MobileCategoryMenu
+                    categories={categories}
+                    coursesByCategory={coursesByCategory}
+                    onNavigate={() => setMobileOpen(false)}
+                  />
                   {MAIN_NAV.map((item) => (
                     <NavLink
                       key={item.to}
@@ -476,6 +502,13 @@ export function ClientHeader() {
                           className="block px-3 py-2 rounded-[6px] text-[14px] text-[#334155] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
                         >
                           Thành tích
+                        </Link>
+                        <Link
+                          to={ROUTES.CLIENT.CV_BUILDER}
+                          onClick={() => setMobileOpen(false)}
+                          className="block px-3 py-2 rounded-[6px] text-[14px] text-[#334155] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
+                        >
+                          Tạo CV
                         </Link>
                         <Link
                           to={ROUTES.CLIENT.PROFILE}
