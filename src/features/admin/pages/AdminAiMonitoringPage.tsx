@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
+import { AdminRefreshButton } from '@/features/admin/components/AdminRefreshButton';
 import { adminService } from '@/services';
 import { PageHeader } from '@/shared/components/data-display/PageHeader';
 import { StatCard } from '@/shared/components/data-display/StatCard';
@@ -128,6 +129,7 @@ export function AdminAiMonitoringPage() {
       <PageHeader
         title="Theo dõi đồng bộ AI / RAG"
         description="Giám sát trạng thái tạo vector embedding (pgvector) cho nội dung bài học Markdown."
+        actions={<AdminRefreshButton onRefresh={loadData} loading={loading} />}
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

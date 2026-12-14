@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AdminRefreshButton } from '@/features/admin/components/AdminRefreshButton';
 import {
   ArrowLeft,
   Bold,
@@ -103,7 +104,7 @@ const RAG_META: Record<EmbeddingStatus, { label: string; tone: BadgeTone }> = {
 function isValidHttpUrl(raw: string): boolean {
   try {
     const parsed = new URL(raw);
-    return parsed.protocol === 'http: ' || parsed.protocol === 'https: ';
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
   } catch {
     return false;
   }
@@ -531,7 +532,7 @@ export function AdminLessonsPage() {
 
   const handleDeleteResource = async (resId: string) => {
     try {
-      await adminService.deleteResource(resId);
+      await adminService.deleteResource(resId, editing?.id);
       showToast('Đã xóa tài nguyên.', 'success');
       await loadData();
     } catch (err) {
@@ -1434,9 +1435,12 @@ export function AdminLessonsPage() {
         title="Quản lý bài học"
         description="Soạn thảo nội dung bài học Markdown, quản lý video, tài nguyên và theo dõi trạng thái đồng bộ tri thức RAG."
         actions={
-          <Button size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={openCreateStudio}>
-            Tạo bài học trong Studio
-          </Button>
+          <div className="flex items-center gap-2">
+            <AdminRefreshButton onRefresh={loadData} loading={loading} />
+            <Button size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={openCreateStudio}>
+              Tạo bài học trong Studio
+            </Button>
+          </div>
         }
       />
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AdminRefreshButton } from '@/features/admin/components/AdminRefreshButton';
 import { Eye } from 'lucide-react';
 import { adminService } from '@/services';
 import { CodeBlock } from '@/shared/components/data-display/CodeBlock';
@@ -147,6 +148,7 @@ export function AdminSubmissionsPage() {
       <PageHeader
         title="Theo dõi bài nộp & kết quả chấm"
         description="Kiểm tra chi tiết các lượt Submit chính thức, mã nguồn đã nộp và kết quả từng test case (bao gồm Hidden Test Case theo quyền Admin)."
+        actions={<AdminRefreshButton onRefresh={loadData} loading={loading} />}
       />
 
       <FilterBar>

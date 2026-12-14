@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { AdminRefreshButton } from '@/features/admin/components/AdminRefreshButton';
 import { Award, Pencil, Plus, Trash2 } from 'lucide-react';
 import { adminService } from '@/services';
 import { ThumbnailField } from '@/features/admin/components/ThumbnailField';
@@ -8,6 +9,7 @@ import { StatCard } from '@/shared/components/data-display/StatCard';
 import { Table, type ColumnDef } from '@/shared/components/data-display/Table';
 import { ErrorState } from '@/shared/components/feedback/ErrorState';
 import { useToast } from '@/shared/components/feedback/Toast';
+import { Pagination } from '@/shared/components/navigation/Pagination';
 import { Badge, type BadgeTone } from '@/shared/components/ui/Badge';
 import { Button } from '@/shared/components/ui/Button';
 import { ConfirmDialog } from '@/shared/components/ui/ConfirmDialog';
@@ -51,6 +53,8 @@ export function AdminBadgesPage() {
 
   const [search, setSearch] = useState('');
   const [criteriaFilter, setCriteriaFilter] = useState<'ALL' | BadgeCriteriaType>('ALL');
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 10;
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<BadgeRow | null>(null);
@@ -254,15 +258,26 @@ export function AdminBadgesPage() {
     },
   ];
 
+  useEffect(() => {
+    setPage(1);
+  }, [search, criteriaFilter]);
+
+  const totalBadgePages = Math.max(1, Math.ceil(filteredBadges.length / PAGE_SIZE));
+  const safeBadgePage = Math.min(page, totalBadgePages);
+  const pagedBadges = filteredBadges.slice((safeBadgePage - 1) * PAGE_SIZE, safeBadgePage * PAGE_SIZE);
+
   return (
     <div className="space-y-5">
       <PageHeader
         title="Quản lý thành tích & huy hiệu"
         description="Thiết lập danh mục huy hiệu, tiêu chí mở khóa và ngưỡng đạt được hiển thị trên trang Thành tích của học viên."
         actions={
-          <Button size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={openCreate}>
-            Thêm huy hiệu
-          </Button>
+          <div className="flex items-center gap-2">
+            <AdminRefreshButton onRefresh={loadData} loading={loading} />
+            <Button size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={openCreate}>
+              Thêm huy hiệu
+            </Button>
+          </div>
         }
       />
 
@@ -304,13 +319,22 @@ export function AdminBadgesPage() {
       {error ? (
         <ErrorState message={error} onRetry={loadData} />
       ) : (
-        <Table
-          columns={columns}
-          data={filteredBadges}
-          rowKey={(r) => r.id}
-          loading={loading}
-          emptyTitle="Chưa có huy hiệu nào khớp điều kiện lọc."
-        />
+        <>
+          <Table
+            columns={columns}
+            data={pagedBadges}
+            rowKey={(r) => r.id}
+            loading={loading}
+            emptyTitle="Chưa có huy hiệu nào khớp điều kiện lọc."
+          />
+          <Pagination
+            page={safeBadgePage}
+            totalPages={totalBadgePages}
+            totalItems={filteredBadges.length}
+            pageSize={PAGE_SIZE}
+            onPageChange={setPage}
+          />
+        </>
       )}
 
       <Modal

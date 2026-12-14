@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { AdminRefreshButton } from '@/features/admin/components/AdminRefreshButton';
 import {
   BookOpen,
   FileText,
@@ -328,9 +329,12 @@ export function AdminChaptersPage() {
         title="Quản lý chương học"
         description="Quản lý cấu trúc chương học, sắp xếp nội dung và điều hướng bài học trong từng khóa học."
         actions={
-          <Button size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={openCreate}>
-            Thêm chương học
-          </Button>
+          <div className="flex items-center gap-2">
+            <AdminRefreshButton onRefresh={loadData} loading={loading} />
+            <Button size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={openCreate}>
+              Thêm chương học
+            </Button>
+          </div>
         }
       />
 

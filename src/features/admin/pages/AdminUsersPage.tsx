@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AdminRefreshButton } from '@/features/admin/components/AdminRefreshButton';
 import { Lock, Unlock, UserCheck, Users } from 'lucide-react';
 import { adminService } from '@/services';
 import { FilterBar } from '@/shared/components/data-display/FilterBar';
@@ -168,6 +169,7 @@ export function AdminUsersPage() {
       <PageHeader
         title="Quản lý người dùng"
         description="Xem danh sách tài khoản, lọc theo vai trò/trạng thái và khóa hoặc mở khóa tài khoản học viên."
+        actions={<AdminRefreshButton onRefresh={loadUsers} loading={loading} />}
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

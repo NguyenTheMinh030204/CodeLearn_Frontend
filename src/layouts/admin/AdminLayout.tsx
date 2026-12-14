@@ -8,14 +8,14 @@ import {
   ExternalLink,
   FileCode2,
   FileText,
-  FlaskConical,
   FolderTree,
+  HelpCircle,
   History,
   Layers,
   LayoutDashboard,
   LogOut,
   Menu,
-  Paperclip,
+  MessageSquareText,
   ShieldCheck,
   Users,
   X,
@@ -56,7 +56,6 @@ const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       { to: ROUTES.ADMIN.COURSES, label: 'Khóa học', icon: <BookOpen className="h-4 w-4" /> },
       { to: ROUTES.ADMIN.CHAPTERS, label: 'Chương học', icon: <Layers className="h-4 w-4" /> },
       { to: ROUTES.ADMIN.LESSONS, label: 'Bài học', icon: <FileText className="h-4 w-4" /> },
-      { to: ROUTES.ADMIN.LEARNING_RESOURCES, label: 'Tài nguyên học tập', icon: <Paperclip className="h-4 w-4" /> },
     ],
   },
   {
@@ -64,15 +63,22 @@ const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     items: [
       { to: ROUTES.ADMIN.PROBLEMS, label: 'Bài tập lập trình', icon: <FileCode2 className="h-4 w-4" /> },
       { to: ROUTES.ADMIN.PROGRAMMING_LANGUAGES, label: 'Ngôn ngữ lập trình', icon: <Cpu className="h-4 w-4" /> },
-      { to: ROUTES.ADMIN.TEST_CASES, label: 'Bộ kiểm thử', icon: <FlaskConical className="h-4 w-4" /> },
       { to: ROUTES.ADMIN.SUBMISSIONS, label: 'Bài nộp & Kết quả chấm', icon: <History className="h-4 w-4" /> },
     ],
   },
   {
-    label: 'AI và hệ thống',
+    label: 'Quản lý AI',
     items: [
       { to: ROUTES.ADMIN.AI_MONITORING, label: 'Theo dõi AI/RAG', icon: <Activity className="h-4 w-4" /> },
       { to: ROUTES.ADMIN.AI_STATS, label: 'Thống kê sử dụng AI', icon: <BarChart3 className="h-4 w-4" /> },
+    ],
+  },
+  {
+    label: 'Hệ thống',
+    items: [
+      { to: ROUTES.ADMIN.REVIEWS, label: 'Đánh giá khóa học', icon: <MessageSquareText className="h-4 w-4" /> },
+      { to: ROUTES.ADMIN.FAQS, label: 'Câu hỏi FAQ', icon: <HelpCircle className="h-4 w-4" /> },
+      { to: ROUTES.ADMIN.AUDIT_LOGS, label: 'Nhật ký hệ thống', icon: <ShieldCheck className="h-4 w-4" /> },
     ],
   },
 ];
@@ -85,13 +91,14 @@ const ADMIN_ROUTE_TITLES: Record<string, string> = {
   [ROUTES.ADMIN.COURSES]: 'Quản lý khóa học',
   [ROUTES.ADMIN.CHAPTERS]: 'Quản lý chương học',
   [ROUTES.ADMIN.LESSONS]: 'Quản lý bài học',
-  [ROUTES.ADMIN.LEARNING_RESOURCES]: 'Quản lý tài nguyên học tập',
+  [ROUTES.ADMIN.REVIEWS]: 'Quản lý đánh giá khóa học',
+  [ROUTES.ADMIN.FAQS]: 'Quản lý FAQ',
   [ROUTES.ADMIN.PROBLEMS]: 'Quản lý bài tập lập trình',
   [ROUTES.ADMIN.PROGRAMMING_LANGUAGES]: 'Quản lý ngôn ngữ lập trình',
-  [ROUTES.ADMIN.TEST_CASES]: 'Quản lý bộ kiểm thử',
   [ROUTES.ADMIN.SUBMISSIONS]: 'Theo dõi bài nộp & kết quả chấm',
   [ROUTES.ADMIN.AI_MONITORING]: 'Theo dõi AI và RAG',
   [ROUTES.ADMIN.AI_STATS]: 'Thống kê sử dụng AI',
+  [ROUTES.ADMIN.AUDIT_LOGS]: 'Nhật ký hệ thống',
 };
 
 export function AdminLayout() {

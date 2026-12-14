@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AdminRefreshButton } from '@/features/admin/components/AdminRefreshButton';
 import {
   ArrowRight,
   BookOpen,
@@ -97,6 +98,7 @@ export function AdminDashboardPage() {
       <PageHeader
         title="Tổng quan quản trị"
         description="Số liệu tổng hợp từ kho dữ liệu học tập, bài tập lập trình và hoạt động AI. Nhấn vào từng thẻ để đi tới trang quản lý tương ứng."
+        actions={<AdminRefreshButton onRefresh={loadStats} loading={loading} />}
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">

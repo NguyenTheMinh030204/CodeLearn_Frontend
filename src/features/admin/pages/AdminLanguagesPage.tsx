@@ -1,24 +1,65 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { AdminRefreshButton } from '@/features/admin/components/AdminRefreshButton';
 import { Pencil, Plus } from 'lucide-react';
+import { MOCK_PROGRAMMING_LANGUAGES } from '@/mocks/data/programming-languages.mock';
 import { adminService } from '@/services';
 import { PageHeader } from '@/shared/components/data-display/PageHeader';
 import { Table, type ColumnDef } from '@/shared/components/data-display/Table';
 import { ErrorState } from '@/shared/components/feedback/ErrorState';
 import { useToast } from '@/shared/components/feedback/Toast';
+import { Pagination } from '@/shared/components/navigation/Pagination';
 import { Badge } from '@/shared/components/ui/Badge';
 import { Button } from '@/shared/components/ui/Button';
 import { FormField } from '@/shared/components/ui/FormField';
 import { Input } from '@/shared/components/ui/Input';
 import { Modal } from '@/shared/components/ui/Modal';
+import { Select } from '@/shared/components/ui/Select';
 import { Switch } from '@/shared/components/ui/Switch';
 import { Textarea } from '@/shared/components/ui/Textarea';
 import type { ProgrammingLanguage } from '@/shared/types/judge.types';
+
+const EXTRA_PRESETS = [
+  {
+    code: 'ruby',
+    name: 'Ruby',
+    judge0LanguageId: 72,
+    monacoLanguage: 'ruby',
+    defaultTemplate: `# Viết mã giải của bạn tại đây\nputs "Hello, CodeLearn!"\n`,
+  },
+  {
+    code: 'dart',
+    name: 'Dart',
+    judge0LanguageId: 90,
+    monacoLanguage: 'dart',
+    defaultTemplate: `void main() {\n  // Viết mã giải của bạn tại đây\n}\n`,
+  },
+  {
+    code: 'scala',
+    name: 'Scala',
+    judge0LanguageId: 81,
+    monacoLanguage: 'scala',
+    defaultTemplate: `object Main extends App {\n  // Viết mã giải của bạn tại đây\n}\n`,
+  },
+];
+
+const LANGUAGE_PRESETS = [
+  ...MOCK_PROGRAMMING_LANGUAGES.map((l) => ({
+    code: l.code,
+    name: l.name,
+    judge0LanguageId: l.judge0LanguageId,
+    monacoLanguage: l.monacoLanguage,
+    defaultTemplate: l.defaultTemplate,
+  })),
+  ...EXTRA_PRESETS,
+];
 
 export function AdminLanguagesPage() {
   const { showToast } = useToast();
   const [languages, setLanguages] = useState<ProgrammingLanguage[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 10;
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<ProgrammingLanguage | null>(null);
@@ -28,6 +69,7 @@ export function AdminLanguagesPage() {
   const [monacoLanguage, setMonacoLanguage] = useState('');
   const [defaultTemplate, setDefaultTemplate] = useState('');
   const [isActive, setIsActive] = useState(true);
+  const [selectedPreset, setSelectedPreset] = useState('python');
   const [saving, setSaving] = useState(false);
 
   const loadData = async () => {
@@ -46,19 +88,29 @@ export function AdminLanguagesPage() {
     void loadData();
   }, []);
 
+  const applyPreset = (presetCode: string) => {
+    setSelectedPreset(presetCode);
+    if (presetCode === 'custom') return;
+    const preset = LANGUAGE_PRESETS.find((p) => p.code === presetCode);
+    if (!preset) return;
+    setCode(preset.code);
+    setName(preset.name);
+    setJudge0LanguageId(preset.judge0LanguageId);
+    setMonacoLanguage(preset.monacoLanguage);
+    setDefaultTemplate(preset.defaultTemplate);
+  };
+
   const openCreate = () => {
     setEditing(null);
-    setCode('');
-    setName('');
-    setJudge0LanguageId(71);
-    setMonacoLanguage('python');
-    setDefaultTemplate('');
     setIsActive(true);
+    applyPreset('python');
     setModalOpen(true);
   };
 
   const openEdit = (row: ProgrammingLanguage) => {
     setEditing(row);
+    const matched = LANGUAGE_PRESETS.find((p) => p.code === row.code);
+    setSelectedPreset(matched ? matched.code : 'custom');
     setCode(row.code);
     setName(row.name);
     setJudge0LanguageId(row.judge0LanguageId);
@@ -154,16 +206,33 @@ export function AdminLanguagesPage() {
         title="Quản lý ngôn ngữ lập trình"
         description="Cấu hình ánh xạ Monaco Editor và mã ngôn ngữ Judge0."
         actions={
-          <Button size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={openCreate}>
-            Thêm ngôn ngữ
-          </Button>
+          <div className="flex items-center gap-2">
+            <AdminRefreshButton onRefresh={loadData} loading={loading} />
+            <Button size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={openCreate}>
+              Thêm ngôn ngữ
+            </Button>
+          </div>
         }
       />
 
       {error ? (
         <ErrorState message={error} onRetry={loadData} />
       ) : (
-        <Table columns={columns} data={languages} rowKey={(r) => r.id} loading={loading} />
+        <>
+          <Table
+            columns={columns}
+            data={languages.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)}
+            rowKey={(r) => r.id}
+            loading={loading}
+          />
+          <Pagination
+            page={page}
+            totalPages={Math.max(1, Math.ceil(languages.length / PAGE_SIZE))}
+            totalItems={languages.length}
+            pageSize={PAGE_SIZE}
+            onPageChange={setPage}
+          />
+        </>
       )}
 
       <Modal
@@ -172,6 +241,24 @@ export function AdminLanguagesPage() {
         title={editing ? 'Chỉnh sửa ngôn ngữ' : 'Thêm ngôn ngữ lập trình'}
       >
         <form onSubmit={handleSave} className="space-y-4">
+          <FormField
+            label="Chọn nhanh từ danh sách ngôn ngữ chuẩn"
+            htmlFor="lang-preset"
+            hint="Chọn ngôn ngữ để tự động nạp mã, Monaco Mode, Judge0 ID và mã nguồn mẫu."
+          >
+            <Select
+              id="lang-preset"
+              value={selectedPreset}
+              onChange={(e) => applyPreset(e.target.value)}
+              options={[
+                ...LANGUAGE_PRESETS.map((p) => ({
+                  value: p.code,
+                  label: `${p.name} (${p.code})`,
+                })),
+                { value: 'custom', label: 'Tùy chỉnh thủ công...' },
+              ]}
+            />
+          </FormField>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <FormField label="Mã ngôn ngữ" htmlFor="lang-code" required>
               <Input id="lang-code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="python" />

@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { AdminRefreshButton } from '@/features/admin/components/AdminRefreshButton';
 import {
   BookOpen,
   FolderOpen,
@@ -9,12 +10,12 @@ import {
   Trash2,
 } from 'lucide-react';
 import { adminService } from '@/services';
-import { ThumbnailField } from '@/features/admin/components/ThumbnailField';
 import { PageHeader } from '@/shared/components/data-display/PageHeader';
 import { Table, type ColumnDef } from '@/shared/components/data-display/Table';
 import { EmptyState } from '@/shared/components/feedback/EmptyState';
 import { ErrorState } from '@/shared/components/feedback/ErrorState';
 import { useToast } from '@/shared/components/feedback/Toast';
+import { Pagination } from '@/shared/components/navigation/Pagination';
 import { Button } from '@/shared/components/ui/Button';
 import { Card } from '@/shared/components/ui/Card';
 import { ConfirmDialog } from '@/shared/components/ui/ConfirmDialog';
@@ -43,13 +44,14 @@ export function AdminCategoriesPage() {
 
   const [search, setSearch] = useState('');
   const [usageFilter, setUsageFilter] = useState<UsageFilter>('');
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 10;
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<CategoryRow | null>(null);
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [thumbnailUrl, setThumbnailUrl] = useState('');
   const [fieldErrors, setFieldErrors] = useState<FormErrors>({});
   const [saving, setSaving] = useState(false);
 
@@ -100,7 +102,6 @@ export function AdminCategoriesPage() {
     setCode('');
     setName('');
     setDescription('');
-    setThumbnailUrl('');
     setFieldErrors({});
     setModalOpen(true);
   };
@@ -110,7 +111,6 @@ export function AdminCategoriesPage() {
     setCode(row.code);
     setName(row.name);
     setDescription(row.description ?? '');
-    setThumbnailUrl(row.thumbnailUrl ?? '');
     setFieldErrors({});
     setModalOpen(true);
   };
@@ -148,7 +148,6 @@ export function AdminCategoriesPage() {
         code: editing ? editing.code : code.trim(),
         name: name.trim(),
         description,
-        thumbnailUrl: thumbnailUrl || null,
         displayOrder: nextDisplayOrder,
       });
       showToast(editing ? 'Đã cập nhật danh mục.' : 'Đã thêm danh mục mới.', 'success');
@@ -185,27 +184,6 @@ export function AdminCategoriesPage() {
         <span className="inline-flex items-center rounded-[5px] border border-[#E5E7EB] bg-[#F8FAFC] px-2 py-0.5 text-[12px] font-medium text-[#475569]">
           {row.code}
         </span>
-      ),
-    },
-    {
-      key: 'thumbnail',
-      header: 'Ảnh đại diện',
-      width: '120px',
-      align: 'center',
-      render: (row) => (
-        <div className="flex items-center justify-center">
-          {row.thumbnailUrl ? (
-            <img
-              src={row.thumbnailUrl}
-              alt={row.name}
-              className="h-10 w-16 rounded-[7px] object-cover border border-[#E5E7EB] shrink-0"
-            />
-          ) : (
-            <div className="h-10 w-16 rounded-[7px] border border-dashed border-[#E5E7EB] bg-[#F8FAFC] flex items-center justify-center text-[11px] font-medium text-[#94A3B8] shrink-0">
-              Chưa có
-            </div>
-          )}
-        </div>
       ),
     },
     {
@@ -271,9 +249,12 @@ export function AdminCategoriesPage() {
         title="Quản lý danh mục"
         description="Quản lý danh mục môn học (7 danh mục khởi tạo mặc định, cho phép mở rộng thêm mới, chỉnh sửa và xóa khi chưa có khóa học tham chiếu)."
         actions={
-          <Button size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={openCreate}>
-            Thêm danh mục
-          </Button>
+          <div className="flex items-center gap-2">
+            <AdminRefreshButton onRefresh={loadData} loading={loading} />
+            <Button size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={openCreate}>
+              Thêm danh mục
+            </Button>
+          </div>
         }
       />
 
@@ -394,13 +375,25 @@ export function AdminCategoriesPage() {
           }
         />
       ) : (
-        <Table
-          columns={columns}
-          data={filteredItems}
-          rowKey={(r) => r.id}
-          loading={loading}
-          className="rounded-[10px] border-[#E5E7EB]"
-        />
+        <>
+          <Table
+            columns={columns}
+            data={filteredItems.slice(
+              (Math.min(page, Math.max(1, Math.ceil(filteredItems.length / PAGE_SIZE))) - 1) * PAGE_SIZE,
+              Math.min(page, Math.max(1, Math.ceil(filteredItems.length / PAGE_SIZE))) * PAGE_SIZE
+            )}
+            rowKey={(r) => r.id}
+            loading={loading}
+            className="rounded-[10px] border-[#E5E7EB]"
+          />
+          <Pagination
+            page={Math.min(page, Math.max(1, Math.ceil(filteredItems.length / PAGE_SIZE)))}
+            totalPages={Math.max(1, Math.ceil(filteredItems.length / PAGE_SIZE))}
+            totalItems={filteredItems.length}
+            pageSize={PAGE_SIZE}
+            onPageChange={setPage}
+          />
+        </>
       )}
 
       {/* Create / Edit Modal */}
@@ -443,13 +436,6 @@ export function AdminCategoriesPage() {
               placeholder="Mô tả ngắn gọn nội dung của danh mục..."
             />
           </FormField>
-          <ThumbnailField
-            id="cat-thumb"
-            label="Ảnh đại diện danh mục"
-            value={thumbnailUrl}
-            onChange={setThumbnailUrl}
-            aspect="landscape"
-          />
           <div className="flex justify-end gap-2 pt-2 border-t border-[#F1F5F9]">
             <Button variant="outline" onClick={handleCloseModal} disabled={saving}>
               Hủy

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AdminRefreshButton } from '@/features/admin/components/AdminRefreshButton';
 import {
   Bar,
   BarChart,
@@ -15,6 +16,7 @@ import { StatCard } from '@/shared/components/data-display/StatCard';
 import { Table, type ColumnDef } from '@/shared/components/data-display/Table';
 import { ErrorState } from '@/shared/components/feedback/ErrorState';
 import { PageSkeleton } from '@/shared/components/feedback/LoadingState';
+import { Pagination } from '@/shared/components/navigation/Pagination';
 import { Badge } from '@/shared/components/ui/Badge';
 import { Card } from '@/shared/components/ui/Card';
 import type { AiMode, AiUsageLog } from '@/shared/types/ai-badge.types';
@@ -22,9 +24,12 @@ import { formatDateTime } from '@/shared/utils/format';
 
 type UsageRow = AiUsageLog & { userName: string };
 
+const AI_STATS_PAGE_SIZE = 10;
+
 export function AdminAiStatsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [page, setPage] = useState(1);
   const [data, setData] = useState<{
     totalConversations: number;
     usageLogs: UsageRow[];
@@ -98,6 +103,7 @@ export function AdminAiStatsPage() {
       <PageHeader
         title="Thống kê sử dụng AI"
         description="Theo dõi số lượt gọi AI, phân bố theo chế độ và mức tiêu thụ token phục vụ kiểm soát chi phí (BR-12)."
+        actions={<AdminRefreshButton onRefresh={loadData} loading={loading} />}
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -128,7 +134,18 @@ export function AdminAiStatsPage() {
 
       <div className="space-y-3">
         <SectionHeader title="Nhật ký gọi AI gần đây" />
-        <Table columns={columns} data={data.usageLogs.slice(0, 15)} rowKey={(r) => r.id} />
+        <Table
+          columns={columns}
+          data={data.usageLogs.slice((page - 1) * AI_STATS_PAGE_SIZE, page * AI_STATS_PAGE_SIZE)}
+          rowKey={(r) => r.id}
+        />
+        <Pagination
+          page={page}
+          totalPages={Math.max(1, Math.ceil(data.usageLogs.length / AI_STATS_PAGE_SIZE))}
+          totalItems={data.usageLogs.length}
+          pageSize={AI_STATS_PAGE_SIZE}
+          onPageChange={setPage}
+        />
       </div>
     </div>
   );

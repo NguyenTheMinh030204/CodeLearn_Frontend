@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { AdminRefreshButton } from '@/features/admin/components/AdminRefreshButton';
+import { ProblemTestCasesModal } from '@/features/admin/components/ProblemTestCasesModal';
 import { Eye, EyeOff, FlaskConical, Pencil, Plus, Trash2 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-import { ROUTES } from '@/app/routes/route-paths';
 import { adminService } from '@/services';
 import { FilterBar } from '@/shared/components/data-display/FilterBar';
 import { PageHeader } from '@/shared/components/data-display/PageHeader';
@@ -21,7 +21,7 @@ import { Select } from '@/shared/components/ui/Select';
 import { Switch } from '@/shared/components/ui/Switch';
 import { Textarea } from '@/shared/components/ui/Textarea';
 import type { Problem, ProblemDifficulty, ProblemType, ProgrammingLanguage } from '@/shared/types/judge.types';
-import type { Category } from '@/shared/types/learning.types';
+import type { Category, Lesson } from '@/shared/types/learning.types';
 
 type ProblemRow = Problem & {
   categoryName: string;
@@ -34,11 +34,12 @@ type ProblemRow = Problem & {
 const PAGE_SIZE = 10;
 
 export function AdminProblemsPage() {
-  const navigate = useNavigate();
   const { showToast } = useToast();
+  const [testCaseProblem, setTestCaseProblem] = useState<ProblemRow | null>(null);
 
   const [problems, setProblems] = useState<ProblemRow[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [lessons, setLessons] = useState<Array<Lesson & { chapterTitle: string; courseTitle?: string }>>([]);
   const [languages, setLanguages] = useState<ProgrammingLanguage[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -52,6 +53,7 @@ export function AdminProblemsPage() {
   const [code, setCode] = useState('');
   const [title, setTitle] = useState('');
   const [categoryId, setCategoryId] = useState('');
+  const [lessonId, setLessonId] = useState('');
   const [difficulty, setDifficulty] = useState<ProblemDifficulty>('Easy');
   const [problemType, setProblemType] = useState<ProblemType>('Algorithm');
   const [timeLimitMs, setTimeLimitMs] = useState(2000);
@@ -68,14 +70,16 @@ export function AdminProblemsPage() {
     setLoading(true);
     setError('');
     try {
-      const [prbs, cats, langs] = await Promise.all([
+      const [prbs, cats, langs, lsns] = await Promise.all([
         adminService.getProblems(),
         adminService.getCategories(),
         adminService.getLanguages(),
+        adminService.getLessons(),
       ]);
       setProblems(prbs);
       setCategories(cats);
       setLanguages(langs);
+      setLessons(lsns);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể tải danh sách bài tập.');
     } finally {
@@ -109,6 +113,7 @@ export function AdminProblemsPage() {
     setCode(`CL-${String(maxNum + 1).padStart(3, '0')}`);
     setTitle('');
     setCategoryId(categories[0]?.id ?? '');
+    setLessonId('');
     setDifficulty('Easy');
     setProblemType('Algorithm');
     setTimeLimitMs(2000);
@@ -124,6 +129,7 @@ export function AdminProblemsPage() {
     setCode(row.code);
     setTitle(row.title);
     setCategoryId(row.categoryId);
+    setLessonId(row.lessonId ?? '');
     setDifficulty(row.difficulty);
     setProblemType(row.problemType);
     setTimeLimitMs(row.timeLimitMs);
@@ -165,6 +171,7 @@ export function AdminProblemsPage() {
         code: editing ? editing.code : code,
         title,
         categoryId,
+        lessonId: lessonId || null,
         difficulty,
         problemType,
         timeLimitMs,
@@ -272,7 +279,7 @@ export function AdminProblemsPage() {
             variant="outline"
             size="sm"
             leftIcon={<FlaskConical className="h-3.5 w-3.5" />}
-            onClick={() => navigate(`${ROUTES.ADMIN.TEST_CASES}?problemId=${row.id}`)}
+            onClick={() => setTestCaseProblem(row)}
           >
             Test
           </Button>
@@ -307,9 +314,12 @@ export function AdminProblemsPage() {
         title="Quản lý bài tập lập trình"
         description="Quản lý đề bài, độ khó, giới hạn tài nguyên và ngôn ngữ lập trình được phép nộp."
         actions={
-          <Button size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={openCreate}>
-            Thêm bài tập
-          </Button>
+          <div className="flex items-center gap-2">
+            <AdminRefreshButton onRefresh={loadData} loading={loading} />
+            <Button size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={openCreate}>
+              Thêm bài tập
+            </Button>
+          </div>
         }
       />
 
@@ -384,6 +394,20 @@ export function AdminProblemsPage() {
                 options={categories.map((c) => ({ value: c.id, label: c.name }))}
               />
             </FormField>
+            <FormField label="Gắn vào bài học (tùy chọn)" htmlFor="prb-lesson">
+              <Select
+                id="prb-lesson"
+                value={lessonId}
+                onChange={(e) => setLessonId(e.target.value)}
+                options={[
+                  { value: '', label: 'Không gắn (Thư viện bài tập)' },
+                  ...lessons.map((l) => ({
+                    value: l.id,
+                    label: `${l.title} (${l.chapterTitle})`,
+                  })),
+                ]}
+              />
+            </FormField>
             <FormField label="Loại bài tập" htmlFor="prb-type" required>
               <Select
                 id="prb-type"
@@ -394,6 +418,7 @@ export function AdminProblemsPage() {
                   { value: 'DatabaseSQL', label: 'DatabaseSQL' },
                   { value: 'ShellScript', label: 'ShellScript' },
                   { value: 'FrontendLogic', label: 'FrontendLogic' },
+                  { value: 'FrontendUI', label: 'FrontendUI (Live Preview)' },
                 ]}
               />
             </FormField>
@@ -482,6 +507,12 @@ export function AdminProblemsPage() {
             : `Bạn có chắc muốn xóa bài tập "${deleteTarget?.title}"?`
         }
         confirmLabel="Xóa bài tập"
+      />
+
+      <ProblemTestCasesModal
+        problem={testCaseProblem}
+        onClose={() => setTestCaseProblem(null)}
+        onChanged={() => void loadData()}
       />
     </div>
   );

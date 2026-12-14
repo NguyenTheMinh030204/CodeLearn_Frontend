@@ -16,7 +16,6 @@ interface BackendAdminCategoryDto {
   code: string;
   name: string;
   description: string | null;
-  thumbnailUrl: string | null;
   displayOrder: number;
   courseCount: number;
 }
@@ -167,7 +166,6 @@ export const adminLearningApiService = {
     code?: string;
     name: string;
     description: string;
-    thumbnailUrl?: string | null;
     displayOrder: number;
   }): Promise<Category> {
     if (payload.id) {
@@ -178,7 +176,6 @@ export const adminLearningApiService = {
           body: {
             name: payload.name.trim(),
             description: payload.description.trim() || null,
-            thumbnailUrl: payload.thumbnailUrl?.trim() || null,
             displayOrder: payload.displayOrder,
           },
         }
@@ -191,7 +188,6 @@ export const adminLearningApiService = {
         code: (payload.code ?? '').trim().toUpperCase(),
         name: payload.name.trim(),
         description: payload.description.trim() || null,
-        thumbnailUrl: payload.thumbnailUrl?.trim() || null,
         displayOrder: payload.displayOrder,
       },
     });
@@ -441,14 +437,14 @@ export const adminLearningApiService = {
     };
   },
 
-  // 2.13 Learning Resources
+  // 2.13 Learning Resources (thuộc Bài học)
   async getResources(
     lessonId?: string
   ): Promise<Array<LearningResource & { lessonTitle: string }>> {
-    const qs = lessonId ? `?lessonId=${encodeURIComponent(lessonId)}` : '';
-    return apiRequest<Array<LearningResource & { lessonTitle: string }>>(
-      `/v1/admin/resources${qs}`
-    );
+    const endpoint = lessonId
+      ? `/v1/admin/lessons/${encodeURIComponent(lessonId)}/resources`
+      : '/v1/admin/lessons/resources';
+    return apiRequest<Array<LearningResource & { lessonTitle: string }>>(endpoint);
   },
 
   async saveResource(payload: {
@@ -466,21 +462,119 @@ export const adminLearningApiService = {
       url: payload.url.trim(),
       fileSizeBytes: payload.fileSizeBytes,
     };
+    const base = `/v1/admin/lessons/${encodeURIComponent(payload.lessonId)}/resources`;
 
     return payload.id
       ? apiRequest<LearningResource>(
-          `/v1/admin/resources/${encodeURIComponent(payload.id)}`,
+          `${base}/${encodeURIComponent(payload.id)}`,
           { method: 'PUT', body }
         )
-      : apiRequest<LearningResource>('/v1/admin/resources', {
+      : apiRequest<LearningResource>(base, {
           method: 'POST',
           body,
         });
   },
 
-  async deleteResource(id: string): Promise<void> {
-    await apiRequest(`/v1/admin/resources/${encodeURIComponent(id)}`, {
+  async deleteResource(id: string, lessonId?: string): Promise<void> {
+    const endpoint = lessonId
+      ? `/v1/admin/lessons/${encodeURIComponent(lessonId)}/resources/${encodeURIComponent(id)}`
+      : `/v1/admin/lessons/resources/${encodeURIComponent(id)}`;
+    await apiRequest(endpoint, {
+      method: 'DELETE',
+    });
+  },
+
+  async getCourseReviews(filters?: {
+    courseId?: string;
+    rating?: number;
+    replyStatus?: 'replied' | 'unreplied';
+    search?: string;
+  }): Promise<AdminCourseReviewItem[]> {
+    const params = new URLSearchParams();
+    if (filters?.courseId) params.set('courseId', filters.courseId);
+    if (filters?.rating) params.set('rating', String(filters.rating));
+    if (filters?.replyStatus) params.set('replyStatus', filters.replyStatus);
+    if (filters?.search?.trim()) params.set('search', filters.search.trim());
+    const qs = params.toString();
+    return apiRequest<AdminCourseReviewItem[]>(`/v1/admin/reviews${qs ? `?${qs}` : ''}`);
+  },
+
+  async replyCourseReview(
+    reviewId: string,
+    reply: string | null
+  ): Promise<AdminCourseReviewItem> {
+    return apiRequest<AdminCourseReviewItem>(
+      `/v1/admin/reviews/${encodeURIComponent(reviewId)}/reply`,
+      {
+        method: 'PUT',
+        body: { reply },
+      }
+    );
+  },
+
+  async deleteCourseReview(reviewId: string): Promise<void> {
+    await apiRequest(`/v1/admin/reviews/${encodeURIComponent(reviewId)}`, {
+      method: 'DELETE',
+    });
+  },
+
+  async getFaqs(): Promise<AdminFaqItem[]> {
+    return apiRequest<AdminFaqItem[]>('/v1/admin/faqs');
+  },
+
+  async saveFaq(
+    payload: UpsertAdminFaqPayload,
+    faqId?: string
+  ): Promise<AdminFaqItem> {
+    return faqId
+      ? apiRequest<AdminFaqItem>(`/v1/admin/faqs/${encodeURIComponent(faqId)}`, {
+          method: 'PUT',
+          body: payload,
+        })
+      : apiRequest<AdminFaqItem>('/v1/admin/faqs', {
+          method: 'POST',
+          body: payload,
+        });
+  },
+
+  async deleteFaq(faqId: string): Promise<void> {
+    await apiRequest(`/v1/admin/faqs/${encodeURIComponent(faqId)}`, {
       method: 'DELETE',
     });
   },
 };
+
+export interface AdminCourseReviewItem {
+  id: string;
+  courseId: string;
+  courseTitle: string;
+  userId: string;
+  userFullName: string;
+  userEmail: string;
+  userAvatarUrl: string | null;
+  rating: number;
+  comment: string | null;
+  adminReply: string | null;
+  adminRepliedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminFaqItem {
+  id: string;
+  question: string;
+  answer: string;
+  category: string;
+  displayOrder: number;
+  isPublished: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UpsertAdminFaqPayload {
+  question: string;
+  answer: string;
+  category: string;
+  displayOrder: number;
+  isPublished: boolean;
+}
