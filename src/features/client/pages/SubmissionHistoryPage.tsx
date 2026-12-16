@@ -4,7 +4,10 @@ import { useAuth } from '@/app/providers/AuthProvider';
 import { ROUTES } from '@/app/routes/route-paths';
 import { adminService, judgeService, type SubmissionListItem } from '@/services';
 import { FilterBar } from '@/shared/components/data-display/FilterBar';
-import { SubmissionStatusBadge } from '@/shared/components/data-display/SubmissionStatusBadge';
+import {
+  SUBMISSION_STATUS_OPTIONS,
+  SubmissionStatusBadge,
+} from '@/shared/components/data-display/SubmissionStatusBadge';
 import { Table, type ColumnDef } from '@/shared/components/data-display/Table';
 import { ErrorState } from '@/shared/components/feedback/ErrorState';
 import { Breadcrumb } from '@/shared/components/navigation/Breadcrumb';
@@ -138,7 +141,7 @@ export function SubmissionHistoryPage() {
           <span className="text-[12px] font-medium uppercase tracking-wider text-[#008C6B]">
             Nhật ký thực hành
           </span>
-          <h1 className="text-[28px] font-bold tracking-tight text-[#0A0A0A]">Lịch sử nộp bài</h1>
+          <h1 className="text-[28px] font-bold tracking-tight text-[#0A0A0A] uppercase">Lịch sử nộp bài</h1>
           <p className="text-[14px] text-[#5A5A5C]">
             Tra cứu các lần nộp bài chính thức (Submit Code), trạng thái chấm và mã nguồn đã nộp.
           </p>
@@ -175,13 +178,7 @@ export function SubmissionHistoryPage() {
           value={status}
           onChange={(e) => setStatus(e.target.value as SubmissionStatus | '')}
           placeholder="Tất cả trạng thái"
-          options={[
-            { value: 'Accepted', label: 'Accepted' },
-            { value: 'Wrong Answer', label: 'Wrong Answer' },
-            { value: 'Compilation Error', label: 'Compilation Error' },
-            { value: 'Runtime Error', label: 'Runtime Error' },
-            { value: 'Time Limit Exceeded', label: 'Time Limit Exceeded' },
-          ]}
+          options={SUBMISSION_STATUS_OPTIONS}
           className="md:w-52"
           aria-label="Lọc theo trạng thái"
         />

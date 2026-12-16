@@ -2,7 +2,7 @@ import { Badge, type BadgeTone } from '@/shared/components/ui/Badge';
 import type { SubmissionStatus } from '@/shared/types/judge.types';
 
 const STATUS_CONFIG: Record<string, { label: string; tone: BadgeTone }> = {
-  Accepted: { label: 'Accepted', tone: 'success' },
+  Accepted: { label: 'Đạt', tone: 'success' },
   'Wrong Answer': { label: 'Sai kết quả', tone: 'error' },
   'Compilation Error': { label: 'Lỗi biên dịch', tone: 'warning' },
   'Runtime Error': { label: 'Lỗi khi chạy', tone: 'error' },
@@ -12,6 +12,16 @@ const STATUS_CONFIG: Record<string, { label: string; tone: BadgeTone }> = {
   Pending: { label: 'Đang chờ', tone: 'neutral' },
   Running: { label: 'Đang chấm', tone: 'info' },
 };
+
+export const SUBMISSION_STATUS_OPTIONS: Array<{ value: SubmissionStatus; label: string }> = [
+  { value: 'Accepted', label: STATUS_CONFIG.Accepted.label },
+  { value: 'Wrong Answer', label: STATUS_CONFIG['Wrong Answer'].label },
+  { value: 'Compilation Error', label: STATUS_CONFIG['Compilation Error'].label },
+  { value: 'Runtime Error', label: STATUS_CONFIG['Runtime Error'].label },
+  { value: 'Time Limit Exceeded', label: STATUS_CONFIG['Time Limit Exceeded'].label },
+  { value: 'Memory Limit Exceeded', label: STATUS_CONFIG['Memory Limit Exceeded'].label },
+  { value: 'System Error', label: STATUS_CONFIG['System Error'].label },
+];
 
 export function SubmissionStatusBadge({ status }: { status: SubmissionStatus | string }) {
   const cfg = STATUS_CONFIG[status] ?? { label: status, tone: 'neutral' as BadgeTone };

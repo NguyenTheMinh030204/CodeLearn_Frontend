@@ -5,7 +5,10 @@ import { adminService } from '@/services';
 import { CodeBlock } from '@/shared/components/data-display/CodeBlock';
 import { FilterBar } from '@/shared/components/data-display/FilterBar';
 import { PageHeader } from '@/shared/components/data-display/PageHeader';
-import { SubmissionStatusBadge } from '@/shared/components/data-display/SubmissionStatusBadge';
+import {
+  SUBMISSION_STATUS_OPTIONS,
+  SubmissionStatusBadge,
+} from '@/shared/components/data-display/SubmissionStatusBadge';
 import { Table, type ColumnDef } from '@/shared/components/data-display/Table';
 import { ErrorState } from '@/shared/components/feedback/ErrorState';
 import { InlineLoadingSkeleton } from '@/shared/components/feedback/LoadingState';
@@ -168,13 +171,7 @@ export function AdminSubmissionsPage() {
             setPage(1);
           }}
           placeholder="Tất cả trạng thái"
-          options={[
-            { value: 'Accepted', label: 'Accepted' },
-            { value: 'Wrong Answer', label: 'Wrong Answer' },
-            { value: 'Compilation Error', label: 'Compilation Error' },
-            { value: 'Runtime Error', label: 'Runtime Error' },
-            { value: 'Time Limit Exceeded', label: 'Time Limit Exceeded' },
-          ]}
+          options={SUBMISSION_STATUS_OPTIONS}
           className="md:w-56"
         />
       </FilterBar>
