@@ -207,7 +207,7 @@ export function NotificationsPage() {
           <span className="inline-block text-[11.5px] font-semibold uppercase tracking-wider text-[#6D28D9]">
             Hoạt động & cập nhật
           </span>
-          <h1 className="text-[26px] sm:text-[30px] font-bold tracking-tight text-[#0F172A] leading-tight">
+          <h1 className="text-[26px] sm:text-[30px] font-bold tracking-tight text-[#0F172A] leading-tight uppercase">
             Trung tâm thông báo
           </h1>
           <p className="text-[14px] text-[#475569]">

@@ -185,7 +185,7 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
           <span className="inline-block text-[11.5px] font-semibold uppercase tracking-wider text-[#6D28D9]">
             {enrolledOnly ? 'Tiến độ cá nhân' : 'Thư viện khóa học'}
           </span>
-          <h1 className="text-[26px] sm:text-[32px] font-bold tracking-tight text-[#0F172A] leading-tight">
+          <h1 className="text-[26px] sm:text-[32px] font-bold tracking-tight text-[#0F172A] leading-tight uppercase">
             {enrolledOnly ? 'Khóa học của tôi' : 'Khám phá khóa học lập trình'}
           </h1>
           <p className="text-[14.5px] text-[#475569] leading-relaxed">

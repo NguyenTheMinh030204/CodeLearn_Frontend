@@ -228,7 +228,7 @@ export function LeaderboardPage() {
               <Trophy className="h-3.5 w-3.5" />
               <span>Vinh danh học tập</span>
             </div>
-            <h1 className="text-[28px] sm:text-[32px] font-bold tracking-tight text-[#171329] dark:text-[#F8FAFC] leading-tight">
+            <h1 className="text-[28px] sm:text-[32px] font-bold tracking-tight text-[#171329] dark:text-[#F8FAFC] leading-tight uppercase">
               Bảng xếp hạng
             </h1>
             <p className="text-[15px] leading-relaxed text-[#625B75] dark:text-[#B4ACC9] max-w-2xl">

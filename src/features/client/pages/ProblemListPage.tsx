@@ -258,7 +258,7 @@ export function ProblemListPage() {
           <span className="inline-block text-[11.5px] font-semibold uppercase tracking-wider text-[#6D28D9]">
             Luyện tập lập trình
           </span>
-          <h1 className="text-[26px] sm:text-[30px] font-bold tracking-tight text-[#0F172A] leading-tight">
+          <h1 className="text-[26px] sm:text-[30px] font-bold tracking-tight text-[#0F172A] leading-tight uppercase">
             Ngân hàng bài tập thực hành
           </h1>
           <p className="text-[14.5px] text-[#475569] leading-relaxed">

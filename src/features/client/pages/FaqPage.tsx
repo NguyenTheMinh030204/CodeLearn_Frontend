@@ -75,7 +75,7 @@ export function FaqPage() {
           <HelpCircle className="h-3.5 w-3.5" />
           Trung tâm trợ giúp
         </span>
-        <h1 className="text-[26px] sm:text-[32px] font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
+        <h1 className="text-[26px] sm:text-[32px] font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC] uppercase">
           Câu hỏi thường gặp (FAQ)
         </h1>
         <p className="text-[14.5px] text-[#475569] dark:text-[#94A3B8]">

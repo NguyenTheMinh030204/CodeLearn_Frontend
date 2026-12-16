@@ -17,7 +17,7 @@ export function PageHeader({ title, description, actions, className }: PageHeade
       )}
     >
       <div className="min-w-0">
-        <h1 className="text-[22px] sm:text-[24px] font-semibold tracking-tight text-[#0A0A0A]">
+        <h1 className="text-[22px] sm:text-[24px] font-semibold tracking-tight text-[#0A0A0A] uppercase">
           {title}
         </h1>
         {description && <p className="text-[14px] text-[#5A5A5C] mt-1">{description}</p>}

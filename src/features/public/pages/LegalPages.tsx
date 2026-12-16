@@ -41,7 +41,7 @@ function LegalShell({
               {icon}
               <span>Tài liệu pháp lý & vận hành CodeLearn</span>
             </div>
-            <h1 className="text-[24px] sm:text-[28px] font-bold tracking-tight">{title}</h1>
+            <h1 className="text-[24px] sm:text-[28px] font-bold tracking-tight uppercase">{title}</h1>
             <p className="text-[13px] text-[#64748B]">Cập nhật lần cuối: {updatedAt}</p>
           </header>
 
