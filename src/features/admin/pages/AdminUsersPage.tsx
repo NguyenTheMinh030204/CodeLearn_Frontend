@@ -181,7 +181,7 @@ export function AdminUsersPage() {
             setPage(1);
           }}
           className={`cursor-pointer flex items-center justify-between gap-3 ${
-            statusFilter === '' ? 'ring-2 ring-[#6D28D9]/30 border-[#6D28D9]' : ''
+            statusFilter === '' ? '!bg-[#EDE9FE] dark:!bg-[#3B2673] border-[#6D28D9] dark:border-[#A78BFA] ring-2 ring-[#6D28D9]/35 dark:ring-[#A78BFA]/35 shadow-sm' : ''
           }`}
         >
           <div>
@@ -201,7 +201,7 @@ export function AdminUsersPage() {
             setPage(1);
           }}
           className={`cursor-pointer flex items-center justify-between gap-3 ${
-            statusFilter === 'active' ? 'ring-2 ring-[#16A34A]/30 border-[#16A34A]' : ''
+            statusFilter === 'active' ? '!bg-[#DCFCE7] dark:!bg-[#14532D]/70 border-[#16A34A] dark:border-[#4ADE80] ring-2 ring-[#16A34A]/35 dark:ring-[#4ADE80]/30 shadow-sm' : ''
           }`}
         >
           <div>
@@ -221,7 +221,7 @@ export function AdminUsersPage() {
             setPage(1);
           }}
           className={`cursor-pointer flex items-center justify-between gap-3 ${
-            statusFilter === 'locked' ? 'ring-2 ring-[#DC2626]/30 border-[#DC2626]' : ''
+            statusFilter === 'locked' ? '!bg-[#FEE2E2] dark:!bg-[#7F1D1D]/65 border-[#DC2626] dark:border-[#F87171] ring-2 ring-[#DC2626]/35 dark:ring-[#F87171]/30 shadow-sm' : ''
           }`}
         >
           <div>

@@ -104,7 +104,7 @@ export function AdminReviewsPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-[20px] font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+          <h1 className="text-[20px] font-bold text-[#0F172A] dark:text-[#F8FAFC] uppercase">
             Quản lý đánh giá khóa học
           </h1>
           <p className="text-[13px] text-[#64748B] dark:text-[#94A3B8]">

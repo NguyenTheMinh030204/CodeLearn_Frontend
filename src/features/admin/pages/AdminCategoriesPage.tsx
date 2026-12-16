@@ -266,7 +266,7 @@ export function AdminCategoriesPage() {
           onClick={() => setUsageFilter('')}
           className={cn(
 'cursor-pointer select-none flex items-center justify-between gap-3',
-            usageFilter === '' && 'ring-2 ring-[#6D28D9]/25 border-[#6D28D9]'
+            usageFilter === '' && '!bg-[#EDE9FE] dark:!bg-[#3B2673] border-[#6D28D9] dark:border-[#A78BFA] ring-2 ring-[#6D28D9]/35 dark:ring-[#A78BFA]/35 shadow-sm'
           )}
         >
           <div>
@@ -284,7 +284,7 @@ export function AdminCategoriesPage() {
           onClick={() => setUsageFilter((prev) => (prev === 'has_courses' ? '' : 'has_courses'))}
           className={cn(
 'cursor-pointer select-none flex items-center justify-between gap-3',
-            usageFilter === 'has_courses' && 'ring-2 ring-[#16A34A]/25 border-[#16A34A]'
+            usageFilter === 'has_courses' && '!bg-[#DCFCE7] dark:!bg-[#14532D]/70 border-[#16A34A] dark:border-[#4ADE80] ring-2 ring-[#16A34A]/35 dark:ring-[#4ADE80]/30 shadow-sm'
           )}
         >
           <div>
@@ -304,7 +304,7 @@ export function AdminCategoriesPage() {
           onClick={() => setUsageFilter((prev) => (prev === 'empty' ? '' : 'empty'))}
           className={cn(
 'cursor-pointer select-none flex items-center justify-between gap-3',
-            usageFilter === 'empty' && 'ring-2 ring-[#64748B]/25 border-[#64748B]'
+            usageFilter === 'empty' && '!bg-[#E2E8F0] dark:!bg-[#334155]/75 border-[#475569] dark:border-[#94A3B8] ring-2 ring-[#475569]/35 dark:ring-[#94A3B8]/30 shadow-sm'
           )}
         >
           <div>

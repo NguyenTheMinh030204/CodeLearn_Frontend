@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { AdminRefreshButton } from '@/features/admin/components/AdminRefreshButton';
 import { ProblemTestCasesModal } from '@/features/admin/components/ProblemTestCasesModal';
-import { Eye, EyeOff, FlaskConical, Pencil, Plus, Trash2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Eye, EyeOff, FileCode2, FlaskConical, Gauge, Pencil, Plus, Trash2 } from 'lucide-react';
 import { adminService } from '@/services';
 import { FilterBar } from '@/shared/components/data-display/FilterBar';
 import { PageHeader } from '@/shared/components/data-display/PageHeader';
@@ -11,6 +11,8 @@ import { useToast } from '@/shared/components/feedback/Toast';
 import { Pagination } from '@/shared/components/navigation/Pagination';
 import { Badge } from '@/shared/components/ui/Badge';
 import { Button } from '@/shared/components/ui/Button';
+import { Card } from '@/shared/components/ui/Card';
+import { cn } from '@/shared/utils/cn';
 import { Checkbox } from '@/shared/components/ui/Checkbox';
 import { ConfirmDialog } from '@/shared/components/ui/ConfirmDialog';
 import { FormField } from '@/shared/components/ui/FormField';
@@ -100,6 +102,10 @@ export function AdminProblemsPage() {
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+  const easyCount = problems.filter((p) => p.difficulty === 'Easy').length;
+  const mediumCount = problems.filter((p) => p.difficulty === 'Medium').length;
+  const hardCount = problems.filter((p) => p.difficulty === 'Hard').length;
 
   const openCreate = () => {
     let maxNum = 0;
@@ -323,6 +329,108 @@ export function AdminProblemsPage() {
         }
       />
 
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <Card
+          padding="md"
+          hoverable
+          onClick={() => {
+            setDifficultyFilter('');
+            setPage(1);
+          }}
+          className={cn(
+            'cursor-pointer select-none flex items-center justify-between gap-3',
+            difficultyFilter === '' &&
+              '!bg-[#EDE9FE] dark:!bg-[#3B2673] border-[#6D28D9] dark:border-[#A78BFA] ring-2 ring-[#6D28D9]/35 dark:ring-[#A78BFA]/35 shadow-sm'
+          )}
+        >
+          <div>
+            <p className="text-[12px] font-medium text-[#64748B] dark:text-[#94A3B8]">
+              Tổng bài tập
+            </p>
+            <p className="text-[22px] font-bold text-[#0F172A] dark:text-[#F8FAFC] tabular-nums mt-0.5">
+              {problems.length}
+            </p>
+          </div>
+          <span className="h-9 w-9 rounded-[9px] bg-[#F5F3FF] text-[#6D28D9] flex items-center justify-center shrink-0">
+            <FileCode2 className="h-4 w-4" />
+          </span>
+        </Card>
+
+        <Card
+          padding="md"
+          hoverable
+          onClick={() => {
+            setDifficultyFilter((prev) => (prev === 'Easy' ? '' : 'Easy'));
+            setPage(1);
+          }}
+          className={cn(
+            'cursor-pointer select-none flex items-center justify-between gap-3',
+            difficultyFilter === 'Easy' &&
+              '!bg-[#DCFCE7] dark:!bg-[#14532D]/70 border-[#16A34A] dark:border-[#4ADE80] ring-2 ring-[#16A34A]/35 dark:ring-[#4ADE80]/30 shadow-sm'
+          )}
+        >
+          <div>
+            <p className="text-[12px] font-medium text-[#64748B] dark:text-[#94A3B8]">Dễ (Easy)</p>
+            <p className="text-[22px] font-bold text-[#15803D] dark:text-[#4ADE80] tabular-nums mt-0.5">
+              {easyCount}
+            </p>
+          </div>
+          <span className="h-9 w-9 rounded-[9px] bg-[#F0FDF4] text-[#15803D] flex items-center justify-center shrink-0">
+            <CheckCircle2 className="h-4 w-4" />
+          </span>
+        </Card>
+
+        <Card
+          padding="md"
+          hoverable
+          onClick={() => {
+            setDifficultyFilter((prev) => (prev === 'Medium' ? '' : 'Medium'));
+            setPage(1);
+          }}
+          className={cn(
+            'cursor-pointer select-none flex items-center justify-between gap-3',
+            difficultyFilter === 'Medium' &&
+              '!bg-[#FEF3C7] dark:!bg-[#78350F]/65 border-[#D97706] dark:border-[#FBBF24] ring-2 ring-[#D97706]/35 dark:ring-[#FBBF24]/30 shadow-sm'
+          )}
+        >
+          <div>
+            <p className="text-[12px] font-medium text-[#64748B] dark:text-[#94A3B8]">
+              Trung bình (Medium)
+            </p>
+            <p className="text-[22px] font-bold text-[#B45309] dark:text-[#FBBF24] tabular-nums mt-0.5">
+              {mediumCount}
+            </p>
+          </div>
+          <span className="h-9 w-9 rounded-[9px] bg-[#FFFBEB] text-[#B45309] flex items-center justify-center shrink-0">
+            <Gauge className="h-4 w-4" />
+          </span>
+        </Card>
+
+        <Card
+          padding="md"
+          hoverable
+          onClick={() => {
+            setDifficultyFilter((prev) => (prev === 'Hard' ? '' : 'Hard'));
+            setPage(1);
+          }}
+          className={cn(
+            'cursor-pointer select-none flex items-center justify-between gap-3',
+            difficultyFilter === 'Hard' &&
+              '!bg-[#FEE2E2] dark:!bg-[#7F1D1D]/65 border-[#DC2626] dark:border-[#F87171] ring-2 ring-[#DC2626]/35 dark:ring-[#F87171]/30 shadow-sm'
+          )}
+        >
+          <div>
+            <p className="text-[12px] font-medium text-[#64748B] dark:text-[#94A3B8]">Khó (Hard)</p>
+            <p className="text-[22px] font-bold text-[#DC2626] dark:text-[#F87171] tabular-nums mt-0.5">
+              {hardCount}
+            </p>
+          </div>
+          <span className="h-9 w-9 rounded-[9px] bg-[#FEF2F2] text-[#DC2626] flex items-center justify-center shrink-0">
+            <AlertTriangle className="h-4 w-4" />
+          </span>
+        </Card>
+      </div>
+
       <FilterBar>
         <SearchInput
           value={search}
@@ -376,8 +484,8 @@ export function AdminProblemsPage() {
               <Input
                 id="prb-code"
                 value={code}
-                readOnly
-                className="bg-[#F8FAFC] text-[#64748B]"
+                disabled
+                className="bg-[#F8FAFC] text-[#64748B] cursor-not-allowed select-none"
               />
             </FormField>
             <FormField label="Tên bài tập" htmlFor="prb-title" required className="sm:col-span-2">

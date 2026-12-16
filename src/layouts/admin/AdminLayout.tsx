@@ -233,7 +233,7 @@ export function AdminLayout() {
           <div className="flex items-center gap-2 shrink-0">
             <Link
               to={ROUTES.CLIENT.HOME}
-              className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[6px] border border-[#E5E1EF] bg-white hover:bg-[#F5F3FF] hover:border-[#C4B5FD] hover:text-[#6D28D9] text-[12.5px] font-medium text-[#3B3254] transition-colors"
+              className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[6px] border border-[#E5E1EF] bg-white hover:bg-[#F5F3FF] hover:border-[#C4B5FD] hover:text-[#6D28D9] text-[12.5px] font-medium text-[#3B3254] dark:border-[#4C3488] dark:bg-[#241747] dark:text-[#E9D5FF] dark:hover:bg-[#2E1F59] dark:hover:border-[#7C3AED] dark:hover:text-white transition-colors"
             >
               <ExternalLink className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Trang học viên</span>
