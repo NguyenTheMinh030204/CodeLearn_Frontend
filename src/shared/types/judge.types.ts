@@ -1,5 +1,13 @@
 export type ProblemDifficulty = 'Easy' | 'Medium' | 'Hard';
-export type ProblemType = 'Algorithm' | 'DatabaseSQL' | 'ShellScript' | 'FrontendLogic' | 'FrontendUI';
+export type ProblemType =
+  | 'Algorithm'
+  | 'DatabaseSQL'
+  | 'ShellScript'
+  | 'FrontendLogic'
+  | 'FrontendUI'
+  | 'OOP'
+  | 'DebugFix'
+  | 'ApiBackend';
 
 export type SubmissionStatus =
   | 'Pending'
@@ -40,6 +48,7 @@ export interface Problem {
   memoryLimitKb: number;
   problemType: ProblemType;
   sqlInitScript: string | null;
+  attemptDurationMinutes?: number | null;
   isPublished: boolean;
   createdBy: string | null;
   createdAt: string;
@@ -83,6 +92,7 @@ export interface Submission {
   memoryUsedKb: number | null;
   compileOutput: string | null;
   errorMessage: string | null;
+  isOvertime?: boolean;
   submittedAt: string;
   judgedAt: string | null;
 }

@@ -52,6 +52,7 @@ export function getCourseLevelMeta(level: string | null | undefined): {
 }
 export type EmbeddingStatus = 'Pending' | 'Processing' | 'Synced' | 'Failed';
 export type LearningResourceType = 'File' | 'Link' | 'Slide' | 'SourceCode';
+export type LessonType = 'Theory' | 'Practice';
 
 export interface Category {
   id: string;
@@ -96,6 +97,8 @@ export interface Lesson {
   videoUrl: string | null;
   durationMinutes: number;
   orderIndex: number;
+  lessonType?: LessonType;
+  problemId?: string | null;
   isPublished: boolean;
   embeddingStatus: EmbeddingStatus;
   lastEmbeddedAt: string | null;

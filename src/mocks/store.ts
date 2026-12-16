@@ -28,14 +28,6 @@ import { MOCK_COURSES } from './data/courses.mock';
 import { MOCK_ENROLLMENTS, MOCK_LESSON_PROGRESSES } from './data/enrollments.mock';
 import { MOCK_LEARNING_RESOURCES } from './data/learning-resources.mock';
 import { MOCK_LESSONS } from './data/lessons.mock';
-import { MOCK_PROBLEMS, MOCK_PROBLEM_LANGUAGES } from './data/problems.mock';
-import { MOCK_CATEGORY_LANGUAGES, MOCK_PROGRAMMING_LANGUAGES } from './data/programming-languages.mock';
-import {
-  MOCK_SUBMISSIONS,
-  MOCK_SUBMISSION_TEST_RESULTS,
-  MOCK_USER_SOLVED_PROBLEMS,
-} from './data/submissions.mock';
-import { MOCK_TEST_CASES } from './data/test-cases.mock';
 import { MOCK_USERS } from './data/users.mock';
 
 export const SESSION_STORAGE_KEY = 'codelearn_demo_session_user_id';
@@ -77,14 +69,14 @@ export const mockStore: MockDatabaseState = {
   learningResources: clone(MOCK_LEARNING_RESOURCES),
   enrollments: clone(MOCK_ENROLLMENTS),
   lessonProgresses: clone(MOCK_LESSON_PROGRESSES),
-  programmingLanguages: clone(MOCK_PROGRAMMING_LANGUAGES),
-  categoryLanguages: clone(MOCK_CATEGORY_LANGUAGES),
-  problems: clone(MOCK_PROBLEMS),
-  problemLanguages: clone(MOCK_PROBLEM_LANGUAGES),
-  testCases: clone(MOCK_TEST_CASES),
-  submissions: clone(MOCK_SUBMISSIONS),
-  submissionTestResults: clone(MOCK_SUBMISSION_TEST_RESULTS),
-  userSolvedProblems: clone(MOCK_USER_SOLVED_PROBLEMS),
+  programmingLanguages: [],
+  categoryLanguages: [],
+  problems: [],
+  problemLanguages: [],
+  testCases: [],
+  submissions: [],
+  submissionTestResults: [],
+  userSolvedProblems: [],
   badges: clone(MOCK_BADGES),
   userBadges: clone(MOCK_USER_BADGES),
   aiConversations: clone(MOCK_AI_CONVERSATIONS),

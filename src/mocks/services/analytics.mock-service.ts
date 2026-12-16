@@ -2,7 +2,7 @@ import { APP_CONFIG } from '@/config/app-config';
 import { mockStore, simulateDelay } from '@/mocks/store';
 import type { BadgeEntity } from '@/shared/types/ai-badge.types';
 import type { CourseListItem } from './learning.mock-service';
-import type { ProblemListItem } from './judge.mock-service';
+import type { ProblemListItem } from '@/services/judge.api-service';
 
 export interface ActivityChartPoint {
   dateLabel: string;

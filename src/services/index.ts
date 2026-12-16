@@ -2,19 +2,22 @@ import { env } from '@/config/env';
 import { authApiService } from '@/services/auth.api-service';
 import { adminUsersApiService } from '@/services/admin.api-service';
 import { adminLearningApiService } from '@/services/admin-learning.api-service';
+import { adminJudgeApiService } from '@/services/admin-judge.api-service';
+import { adminAnalyticsApiService } from '@/services/admin-analytics.api-service';
+import { analyticsApiService } from '@/services/analytics.api-service';
+import { judgeApiService } from '@/services/judge.api-service';
 import { learningApiService } from '@/services/learning.api-service';
 import { authMockService } from '@/mocks/services/auth.mock-service';
 import { learningMockService } from '@/mocks/services/learning.mock-service';
-import { judgeMockService } from '@/mocks/services/judge.mock-service';
 import { aiMockService } from '@/mocks/services/ai.mock-service';
 import { analyticsMockService } from '@/mocks/services/analytics.mock-service';
 import { adminMockService } from '@/mocks/services/admin.mock-service';
 
 export const authService = env.useMock ? authMockService : authApiService;
 export const learningService = env.useMock ? learningMockService : learningApiService;
-export const judgeService = judgeMockService;
+export const judgeService = judgeApiService;
 export const aiService = aiMockService;
-export const analyticsService = analyticsMockService;
+export const analyticsService = env.useMock ? analyticsMockService : analyticsApiService;
 export const adminService = env.useMock
   ? adminMockService
   : {
@@ -22,6 +25,8 @@ export const adminService = env.useMock
       getUsers: adminUsersApiService.getUsers,
       toggleUserLock: adminUsersApiService.toggleUserLock,
       ...adminLearningApiService,
+      ...adminJudgeApiService,
+      ...adminAnalyticsApiService,
     };
 
 export type {
@@ -51,7 +56,7 @@ export type {
   RunCodeResult,
   SubmissionListItem,
   SubmissionDetailView,
-} from '@/mocks/services/judge.mock-service';
+} from '@/services/judge.api-service';
 export type { SendAiMessagePayload } from '@/mocks/services/ai.mock-service';
 export type {
   ActivityChartPoint,

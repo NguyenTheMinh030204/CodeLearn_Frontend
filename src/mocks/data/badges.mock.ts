@@ -3,10 +3,7 @@ import { MOCK_COURSES } from './courses.mock';
 import { MOCK_CHAPTERS } from './chapters.mock';
 import { MOCK_LESSONS } from './lessons.mock';
 import { MOCK_ENROLLMENTS, MOCK_LESSON_PROGRESSES } from './enrollments.mock';
-import { MOCK_PROBLEMS } from './problems.mock';
-import { MOCK_USER_SOLVED_PROBLEMS } from './submissions.mock';
 import { MOCK_USERS } from './users.mock';
-import { APP_CONFIG } from '@/config/app-config';
 
 export const MOCK_BADGES: BadgeEntity[] = [
   {
@@ -75,13 +72,10 @@ export const MOCK_BADGES: BadgeEntity[] = [
   },
 ];
 
-// Tính user_badges nhất quán từ dữ liệu học tập và bài giải
+// Tính user_badges nhất quán từ dữ liệu học tập
 export const MOCK_USER_BADGES: UserBadge[] = MOCK_USERS.filter((u) => u.role === 'Client').flatMap((user) => {
-  const solved = MOCK_USER_SOLVED_PROBLEMS.filter((sp) => sp.userId === user.id);
-  const totalPoints = solved.reduce((sum, sp) => {
-    const p = MOCK_PROBLEMS.find((pr) => pr.id === sp.problemId);
-    return sum + (p ? APP_CONFIG.pointsByDifficulty[p.difficulty] : 0);
-  }, 0);
+  const solvedCount = 0;
+  const totalPoints = 0;
   const lessonsCompleted = MOCK_LESSON_PROGRESSES.filter((lp) => lp.userId === user.id && lp.isCompleted).length;
 
   const coursesCompleted = MOCK_ENROLLMENTS.filter((enr) => {
@@ -97,7 +91,7 @@ export const MOCK_USER_BADGES: UserBadge[] = MOCK_USERS.filter((u) => u.role ===
   }).length;
 
   return MOCK_BADGES.filter((badge) => {
-    if (badge.criteriaType === 'SolvedCount') return solved.length >= badge.criteriaThreshold;
+    if (badge.criteriaType === 'SolvedCount') return solvedCount >= badge.criteriaThreshold;
     if (badge.criteriaType === 'TotalPoints') return totalPoints >= badge.criteriaThreshold;
     if (badge.criteriaType === 'LessonsCompleted') return lessonsCompleted >= badge.criteriaThreshold;
     if (badge.criteriaType === 'CoursesCompleted') return coursesCompleted >= badge.criteriaThreshold;

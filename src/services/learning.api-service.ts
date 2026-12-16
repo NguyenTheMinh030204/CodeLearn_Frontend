@@ -6,6 +6,7 @@ import type {
   EmbeddingStatus,
   LearningResource,
   LearningResourceType,
+  LessonType,
 } from '@/shared/types/learning.types';
 import type {
   ChapterWithLessons,
@@ -52,6 +53,8 @@ interface BackendLessonOutlineDto {
   orderIndex: number;
   isCompleted: boolean;
   isLocked?: boolean;
+  lessonType?: LessonType;
+  problemId?: string | null;
 }
 
 interface BackendChapterOutlineDto {
@@ -79,6 +82,8 @@ interface BackendLessonContentDto {
   isPublished: boolean;
   embeddingStatus: EmbeddingStatus;
   lastEmbeddedAt: string | null;
+  lessonType?: LessonType;
+  problemId?: string | null;
 }
 
 interface BackendLessonChapterSummaryDto {
@@ -181,6 +186,8 @@ function mapChapterOutlines(chapters: BackendChapterOutlineDto[]): ChapterWithLe
       videoUrl: null,
       durationMinutes: l.durationMinutes ?? 0,
       orderIndex: l.orderIndex,
+      lessonType: l.lessonType ?? 'Theory',
+      problemId: l.problemId ?? null,
       isPublished: true,
       embeddingStatus: 'Pending',
       lastEmbeddedAt: null,
@@ -266,6 +273,8 @@ export const learningApiService = {
         videoUrl: dto.lesson.videoUrl,
         durationMinutes: dto.lesson.durationMinutes ?? 0,
         orderIndex: dto.lesson.orderIndex,
+        lessonType: dto.lesson.lessonType ?? 'Theory',
+        problemId: dto.lesson.problemId ?? null,
         isPublished: dto.lesson.isPublished,
         embeddingStatus: dto.lesson.embeddingStatus,
         lastEmbeddedAt: dto.lesson.lastEmbeddedAt,

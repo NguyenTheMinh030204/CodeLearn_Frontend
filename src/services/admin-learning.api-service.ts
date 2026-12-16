@@ -8,6 +8,7 @@ import type {
   LearningResource,
   LearningResourceType,
   Lesson,
+  LessonType,
 } from '@/shared/types/learning.types';
 import { slugify } from '@/shared/utils/format';
 
@@ -75,6 +76,8 @@ interface BackendAdminLessonDto {
   videoUrl: string | null;
   durationMinutes: number | null;
   orderIndex: number;
+  lessonType?: LessonType;
+  problemId?: string | null;
   isPublished: boolean;
   embeddingStatus: EmbeddingStatus;
   lastEmbeddedAt: string | null;
@@ -135,6 +138,8 @@ function mapAdminLesson(
     videoUrl: dto.videoUrl,
     durationMinutes: dto.durationMinutes ?? 0,
     orderIndex: dto.orderIndex,
+    lessonType: dto.lessonType ?? 'Theory',
+    problemId: dto.problemId ?? null,
     isPublished: dto.isPublished,
     embeddingStatus: dto.embeddingStatus,
     lastEmbeddedAt: dto.lastEmbeddedAt,
@@ -362,6 +367,9 @@ export const adminLearningApiService = {
     durationMinutes: number;
     orderIndex: number;
     isPublished: boolean;
+    lessonType?: LessonType;
+    problemId?: string | null;
+    insertAfterLessonId?: string | null;
   }): Promise<Lesson> {
     const resolvedSlug = payload.slug?.trim() || slugify(payload.title);
     const body = {
@@ -373,6 +381,9 @@ export const adminLearningApiService = {
       durationMinutes: payload.durationMinutes > 0 ? payload.durationMinutes : null,
       orderIndex: payload.orderIndex,
       isPublished: payload.isPublished,
+      lessonType: payload.lessonType ?? 'Theory',
+      problemId: payload.lessonType === 'Practice' ? payload.problemId ?? null : null,
+      insertAfterLessonId: payload.insertAfterLessonId ?? null,
     };
 
     const dto = payload.id
