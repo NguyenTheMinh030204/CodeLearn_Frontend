@@ -24,7 +24,6 @@ import {
   RefreshCw,
   RotateCcw,
   Save,
-  Send,
   Sparkles,
   Table as TableIcon,
   Trash2,
@@ -137,7 +136,6 @@ export function AdminLessonsPage() {
   const [formChapterId, setFormChapterId] = useState('');
   const [title, setTitle] = useState('');
   const [slug, setSlug] = useState('');
-  const [slugTouched, setSlugTouched] = useState(false);
   const [contentMarkdown, setContentMarkdown] = useState('');
   const [videoUrl, setVideoUrl] = useState('');
   const [durationMinutes, setDurationMinutes] = useState(20);
@@ -158,6 +156,14 @@ export function AdminLessonsPage() {
   const [resType, setResType] = useState<LearningResourceType>('Link');
   const [resUrl, setResUrl] = useState('');
   const [savingResource, setSavingResource] = useState(false);
+  const [pendingResources, setPendingResources] = useState<
+    Array<{
+      tempId: string;
+      title: string;
+      resourceType: LearningResourceType;
+      url: string;
+    }>
+  >([]);
 
   const [saving, setSaving] = useState(false);
   const [syncingRag, setSyncingRag] = useState(false);
@@ -226,8 +232,19 @@ export function AdminLessonsPage() {
   const headings = useMemo(() => extractMarkdownHeadings(contentMarkdown), [contentMarkdown]);
 
   const lessonResources = useMemo(
-    () => (editing ? resources.filter((r) => r.lessonId === editing.id) : []),
-    [editing, resources]
+    () =>
+      editing
+        ? resources.filter((r) => r.lessonId === editing.id)
+        : pendingResources.map((pr) => ({
+            id: pr.tempId,
+            lessonId: '',
+            title: pr.title,
+            resourceType: pr.resourceType,
+            url: pr.url,
+            fileSizeBytes: null,
+            createdAt: '',
+          })),
+    [editing, resources, pendingResources]
   );
 
   const relatedProblems = useMemo(
@@ -314,7 +331,6 @@ export function AdminLessonsPage() {
     setFormChapterId(targetChId);
     setTitle('');
     setSlug('');
-    setSlugTouched(false);
     setContentMarkdown(starterMd);
     setVideoUrl('');
     setDurationMinutes(20);
@@ -323,6 +339,9 @@ export function AdminLessonsPage() {
     setObjectivesText('');
     setPrerequisitesText('');
     setSummaryText('');
+    setResTitle('');
+    setResUrl('');
+    setPendingResources([]);
     setFieldErrors({});
     setSaveIndicator('idle');
     setSavedSnapshot(
@@ -349,7 +368,6 @@ export function AdminLessonsPage() {
     setFormChapterId(row.chapterId);
     setTitle(row.title);
     setSlug(row.slug);
-    setSlugTouched(true);
     setContentMarkdown(row.contentMarkdown);
     setVideoUrl(rowVideo);
     setDurationMinutes(row.durationMinutes);
@@ -358,6 +376,9 @@ export function AdminLessonsPage() {
     setObjectivesText(meta?.objectives.join('\n') ?? '');
     setPrerequisitesText(meta?.prerequisites.join('\n') ?? '');
     setSummaryText(meta?.summary ?? '');
+    setResTitle('');
+    setResUrl('');
+    setPendingResources([]);
     setFieldErrors({});
     setSaveIndicator('saved');
     setSavedSnapshot(
@@ -385,7 +406,7 @@ export function AdminLessonsPage() {
 
   const handleTitleChange = (nextTitle: string) => {
     setTitle(nextTitle);
-    if (!slugTouched) {
+    if (!editing) {
       setSlug(slugify(nextTitle));
     }
     if (fieldErrors.title) setFieldErrors((prev) => ({ ...prev, title: undefined }));
@@ -446,9 +467,23 @@ export function AdminLessonsPage() {
         isPublished: nextPublished,
       });
 
+      if (!editing && pendingResources.length > 0) {
+        await Promise.all(
+          pendingResources.map((pr) =>
+            adminService.saveResource({
+              lessonId: saved.id,
+              title: pr.title,
+              resourceType: pr.resourceType,
+              url: pr.url,
+              fileSizeBytes: null,
+            })
+          )
+        );
+        setPendingResources([]);
+      }
+
       setIsPublished(saved.isPublished);
       setSlug(saved.slug);
-      setSlugTouched(true);
 
       const ch = chapters.find((c) => c.id === saved.chapterId);
       setEditing({
@@ -473,8 +508,8 @@ export function AdminLessonsPage() {
       showToast(
         nextPublished
           ? 'Đã lưu và xuất bản bài học.'
-          : 'Đã lưu bản nháp bài học (chưa xuất bản).',
-'success'
+          : 'Đã lưu bài học (đang ẩn).',
+        'success'
       );
       await loadData();
     } catch (err) {
@@ -501,13 +536,28 @@ export function AdminLessonsPage() {
   };
 
   const handleAddResource = async () => {
-    if (!editing || savingResource) return;
+    if (savingResource) return;
     if (!resTitle.trim() || !resUrl.trim()) {
       showToast('Vui lòng nhập tiêu đề và URL tài nguyên.', 'error');
       return;
     }
     if (!isValidHttpUrl(resUrl.trim())) {
       showToast('URL tài nguyên phải bắt đầu bằng http:// hoặc https://.', 'error');
+      return;
+    }
+    if (!editing) {
+      setPendingResources((prev) => [
+        ...prev,
+        {
+          tempId: `pending-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          title: resTitle.trim(),
+          resourceType: resType,
+          url: resUrl.trim(),
+        },
+      ]);
+      setResTitle('');
+      setResUrl('');
+      showToast('Đã thêm tài nguyên (sẽ lưu cùng bài học).', 'success');
       return;
     }
     setSavingResource(true);
@@ -531,8 +581,13 @@ export function AdminLessonsPage() {
   };
 
   const handleDeleteResource = async (resId: string) => {
+    if (!editing) {
+      setPendingResources((prev) => prev.filter((pr) => pr.tempId !== resId));
+      showToast('Đã xóa tài nguyên khỏi danh sách.', 'success');
+      return;
+    }
     try {
-      await adminService.deleteResource(resId, editing?.id);
+      await adminService.deleteResource(resId, editing.id);
       showToast('Đã xóa tài nguyên.', 'success');
       await loadData();
     } catch (err) {
@@ -703,7 +758,7 @@ export function AdminLessonsPage() {
               Quay lại
             </Button>
             <div className="min-w-0">
-              <h1 className="text-[19px] sm:text-[21px] font-bold text-[#0F172A] truncate">
+              <h1 className="text-[19px] sm:text-[21px] font-bold text-[#0F172A] truncate uppercase">
                 {editing ? `Chỉnh sửa bài học — Lesson Studio` : 'Tạo bài học mới — Lesson Studio'}
               </h1>
               <p className="text-[12.5px] text-[#64748B] truncate">
@@ -749,22 +804,12 @@ export function AdminLessonsPage() {
             </Button>
 
             <Button
-              variant="outline"
               size="sm"
               loading={saving}
               leftIcon={<Save className="h-3.5 w-3.5" />}
-              onClick={() => void handleSave(false)}
+              onClick={() => void handleSave()}
             >
-              Lưu bản nháp
-            </Button>
-
-            <Button
-              size="sm"
-              loading={saving}
-              leftIcon={<Send className="h-3.5 w-3.5" />}
-              onClick={() => void handleSave(true)}
-            >
-              Xuất bản
+              Lưu bài học
             </Button>
           </div>
         </div>
@@ -778,7 +823,7 @@ export function AdminLessonsPage() {
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-[15px] font-semibold text-[#0F172A]">1. Thông tin cơ bản</h2>
                 <Badge tone={isPublished ? 'success' : 'neutral'}>
-                  {isPublished ? 'Đang hiển thị' : 'Bản nháp (Ẩn)'}
+                  {isPublished ? 'Đang hiển thị' : 'Đang ẩn'}
                 </Badge>
               </div>
 
@@ -823,39 +868,18 @@ export function AdminLessonsPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-3.5 items-start">
                 <FormField
-                  label="Slug"
+                  label="Slug (tự sinh)"
                   htmlFor="studio-slug"
-                  required
                   error={fieldErrors.slug}
                   className="sm:col-span-2"
                 >
-                  <div className="flex items-center gap-1.5">
-                    <Input
-                      id="studio-slug"
-                      value={slug}
-                      onChange={(e) => {
-                        setSlug(e.target.value);
-                        setSlugTouched(true);
-                        if (fieldErrors.slug) setFieldErrors((p) => ({ ...p, slug: undefined }));
-                      }}
-                      placeholder="tu-dong-sinh-tu-ten-bai-hoc"
-                      className="text-[13px]"
-                    />
-                    {slugTouched && title.trim() && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSlug(slugify(title));
-                          setSlugTouched(false);
-                        }}
-                        title="Tạo lại slug từ tên bài học"
-                        aria-label="Tạo lại slug từ tên bài học"
-                        className="h-9 w-9 shrink-0 rounded-[7px] border border-[#E5E7EB] text-[#64748B] hover:text-[#6D28D9] hover:border-[#DDD6FE] inline-flex items-center justify-center transition-colors"
-                      >
-                        <RotateCcw className="h-3.5 w-3.5" />
-                      </button>
-                    )}
-                  </div>
+                  <Input
+                    id="studio-slug"
+                    value={slug}
+                    disabled
+                    placeholder="tu-dong-sinh-tu-ten-bai-hoc"
+                    className="text-[13px] bg-[#F8FAFC] text-[#64748B] cursor-not-allowed select-none"
+                  />
                 </FormField>
 
                 <FormField
@@ -892,7 +916,7 @@ export function AdminLessonsPage() {
                 <Switch
                   checked={isPublished}
                   onChange={setIsPublished}
-                  label="Xuất bản bài học cho học viên (tắt để giữ ở trạng thái bản nháp / ẩn)"
+                  label="Xuất bản bài học cho học viên (tắt để giữ ở trạng thái ẩn)"
                 />
               </div>
             </div>
@@ -1127,91 +1151,83 @@ export function AdminLessonsPage() {
 
               {studioTab === 'resources' && (
                 <div className="space-y-4">
-                  {!editing ? (
-                    <div className="rounded-[8px] border border-[#E5E7EB] bg-[#F8FAFC] p-4 text-[13px] text-[#475569]">
-                      Hãy nhấn <strong>Lưu bản nháp</strong> trước để tạo bài học, sau đó bạn có thể gắn tài nguyên học tập (File, Link, Slide, SourceCode).
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end p-3.5 rounded-[8px] bg-[#F8FAFC] border border-[#E5E7EB]">
+                    <FormField label="Tên tài nguyên" htmlFor="res-t" className="sm:col-span-4">
+                      <Input
+                        id="res-t"
+                        value={resTitle}
+                        onChange={(e) => setResTitle(e.target.value)}
+                        placeholder="Slide chương 1..."
+                      />
+                    </FormField>
+                    <FormField label="Loại" htmlFor="res-type" className="sm:col-span-3">
+                      <Select
+                        id="res-type"
+                        value={resType}
+                        onChange={(e) => setResType(e.target.value as LearningResourceType)}
+                        options={[
+                          { value: 'Link', label: 'Link' },
+                          { value: 'Slide', label: 'Slide' },
+                          { value: 'SourceCode', label: 'SourceCode' },
+                          { value: 'File', label: 'File' },
+                        ]}
+                      />
+                    </FormField>
+                    <FormField label="URL" htmlFor="res-u" className="sm:col-span-3">
+                      <Input
+                        id="res-u"
+                        value={resUrl}
+                        onChange={(e) => setResUrl(e.target.value)}
+                        placeholder="https://..."
+                      />
+                    </FormField>
+                    <div className="sm:col-span-2">
+                      <Button
+                        size="sm"
+                        className="w-full"
+                        loading={savingResource}
+                        onClick={handleAddResource}
+                      >
+                        Thêm
+                      </Button>
                     </div>
+                  </div>
+
+                  {lessonResources.length === 0 ? (
+                    <p className="text-[13px] text-[#64748B]">
+                      Chưa có tài nguyên nào gắn với bài học này.
+                    </p>
                   ) : (
-                    <>
-                      <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end p-3.5 rounded-[8px] bg-[#F8FAFC] border border-[#E5E7EB]">
-                        <FormField label="Tên tài nguyên" htmlFor="res-t" className="sm:col-span-4">
-                          <Input
-                            id="res-t"
-                            value={resTitle}
-                            onChange={(e) => setResTitle(e.target.value)}
-                            placeholder="Slide chương 1..."
-                          />
-                        </FormField>
-                        <FormField label="Loại" htmlFor="res-type" className="sm:col-span-3">
-                          <Select
-                            id="res-type"
-                            value={resType}
-                            onChange={(e) => setResType(e.target.value as LearningResourceType)}
-                            options={[
-                              { value: 'Link', label: 'Link' },
-                              { value: 'Slide', label: 'Slide' },
-                              { value: 'SourceCode', label: 'SourceCode' },
-                              { value: 'File', label: 'File' },
-                            ]}
-                          />
-                        </FormField>
-                        <FormField label="URL" htmlFor="res-u" className="sm:col-span-3">
-                          <Input
-                            id="res-u"
-                            value={resUrl}
-                            onChange={(e) => setResUrl(e.target.value)}
-                            placeholder="https://..."
-                          />
-                        </FormField>
-                        <div className="sm:col-span-2">
+                    <ul className="divide-y divide-[#F1F5F9] rounded-[8px] border border-[#E5E7EB] overflow-hidden">
+                      {lessonResources.map((r) => (
+                        <li
+                          key={r.id}
+                          className="px-4 py-3 bg-white flex items-center justify-between gap-3"
+                        >
+                          <div className="min-w-0">
+                            <p className="text-[13.5px] font-medium text-[#0F172A] truncate">
+                              {r.title}
+                            </p>
+                            <a
+                              href={r.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-[12px] text-[#6D28D9] hover:underline truncate block"
+                            >
+                              {r.resourceType} · {r.url}
+                            </a>
+                          </div>
                           <Button
                             size="sm"
-                            className="w-full"
-                            loading={savingResource}
-                            onClick={handleAddResource}
+                            variant="ghost"
+                            className="text-[#DC2626] hover:bg-[#FEF2F2]"
+                            onClick={() => void handleDeleteResource(r.id)}
                           >
-                            Thêm
+                            Xóa
                           </Button>
-                        </div>
-                      </div>
-
-                      {lessonResources.length === 0 ? (
-                        <p className="text-[13px] text-[#64748B]">
-                          Chưa có tài nguyên nào gắn với bài học này.
-                        </p>
-                      ) : (
-                        <ul className="divide-y divide-[#F1F5F9] rounded-[8px] border border-[#E5E7EB] overflow-hidden">
-                          {lessonResources.map((r) => (
-                            <li
-                              key={r.id}
-                              className="px-4 py-3 bg-white flex items-center justify-between gap-3"
-                            >
-                              <div className="min-w-0">
-                                <p className="text-[13.5px] font-medium text-[#0F172A] truncate">
-                                  {r.title}
-                                </p>
-                                <a
-                                  href={r.url}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="text-[12px] text-[#6D28D9] hover:underline truncate block"
-                                >
-                                  {r.resourceType} · {r.url}
-                                </a>
-                              </div>
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                className="text-[#DC2626] hover:bg-[#FEF2F2]"
-                                onClick={() => void handleDeleteResource(r.id)}
-                              >
-                                Xóa
-                              </Button>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </>
+                        </li>
+                      ))}
+                    </ul>
                   )}
                 </div>
               )}
@@ -1457,7 +1473,7 @@ export function AdminLessonsPage() {
           }}
           className={cn(
 'cursor-pointer select-none flex items-center justify-between gap-3',
-            !publishFilter && !videoFilter && !ragFilter && 'ring-2 ring-[#6D28D9]/25 border-[#6D28D9]'
+            !publishFilter && !videoFilter && !ragFilter && '!bg-[#EDE9FE] dark:!bg-[#3B2673] border-[#6D28D9] dark:border-[#A78BFA] ring-2 ring-[#6D28D9]/35 dark:ring-[#A78BFA]/35 shadow-sm'
           )}
         >
           <div>
@@ -1475,12 +1491,16 @@ export function AdminLessonsPage() {
           padding="md"
           hoverable
           onClick={() => {
-            setPublishFilter((prev) => (prev === 'published' ? '' : 'published'));
+            const next =
+              publishFilter === 'published' && !videoFilter && !ragFilter ? '' : 'published';
+            setPublishFilter(next);
+            setVideoFilter('');
+            setRagFilter('');
             setPage(1);
           }}
           className={cn(
 'cursor-pointer select-none flex items-center justify-between gap-3',
-            publishFilter === 'published' && 'ring-2 ring-[#16A34A]/25 border-[#16A34A]'
+            publishFilter === 'published' && '!bg-[#DCFCE7] dark:!bg-[#14532D]/70 border-[#16A34A] dark:border-[#4ADE80] ring-2 ring-[#16A34A]/35 dark:ring-[#4ADE80]/30 shadow-sm'
           )}
         >
           <div>
@@ -1498,12 +1518,16 @@ export function AdminLessonsPage() {
           padding="md"
           hoverable
           onClick={() => {
-            setVideoFilter((prev) => (prev === 'has_video' ? '' : 'has_video'));
+            const next =
+              videoFilter === 'has_video' && !publishFilter && !ragFilter ? '' : 'has_video';
+            setPublishFilter('');
+            setVideoFilter(next);
+            setRagFilter('');
             setPage(1);
           }}
           className={cn(
 'cursor-pointer select-none flex items-center justify-between gap-3',
-            videoFilter === 'has_video' && 'ring-2 ring-[#0EA5E9]/25 border-[#0EA5E9]'
+            videoFilter === 'has_video' && '!bg-[#E0F2FE] dark:!bg-[#0C4A6E]/70 border-[#0284C7] dark:border-[#38BDF8] ring-2 ring-[#0284C7]/35 dark:ring-[#38BDF8]/30 shadow-sm'
           )}
         >
           <div>
@@ -1521,12 +1545,16 @@ export function AdminLessonsPage() {
           padding="md"
           hoverable
           onClick={() => {
-            setRagFilter((prev) => (prev === 'Pending' ? '' : 'Pending'));
+            const next =
+              ragFilter === 'Pending' && !publishFilter && !videoFilter ? '' : 'Pending';
+            setPublishFilter('');
+            setVideoFilter('');
+            setRagFilter(next);
             setPage(1);
           }}
           className={cn(
 'cursor-pointer select-none flex items-center justify-between gap-3',
-            ragFilter === 'Pending' && 'ring-2 ring-[#D97706]/25 border-[#D97706]'
+            ragFilter === 'Pending' && '!bg-[#FEF3C7] dark:!bg-[#78350F]/65 border-[#D97706] dark:border-[#FBBF24] ring-2 ring-[#D97706]/35 dark:ring-[#FBBF24]/30 shadow-sm'
           )}
         >
           <div>
