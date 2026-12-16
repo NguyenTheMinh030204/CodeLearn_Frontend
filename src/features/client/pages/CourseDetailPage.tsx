@@ -7,6 +7,7 @@ import {
   ChevronDown,
   ChevronRight,
   Clock,
+  Code2,
   Compass,
   FileText,
   Layers,
@@ -417,6 +418,8 @@ export function CourseDetailPage() {
                                       <CheckCircle2 className="h-4 w-4 text-[#16A34A] shrink-0" />
                                     ) : isNextLesson ? (
                                       <PlayCircle className="h-4 w-4 text-[#6D28D9] shrink-0" />
+                                    ) : lesson.lessonType === 'Practice' ? (
+                                      <Code2 className="h-4 w-4 text-[#087F8C] shrink-0" />
                                     ) : (
                                       <FileText className="h-4 w-4 text-[#94A3B8] shrink-0" />
                                     )}
@@ -452,6 +455,11 @@ export function CourseDetailPage() {
                                   </div>
 
                                   <div className="flex items-center gap-2.5 shrink-0">
+                                    {lesson.lessonType === 'Practice' && (
+                                      <span className="hidden sm:inline-flex items-center rounded-full bg-[#E0F2FE] px-2 py-0.5 text-[11px] font-medium text-[#0369A1]">
+                                        Bài tập
+                                      </span>
+                                    )}
                                     {course.isEnrolled && lesson.isCompleted && (
                                       <span className="hidden sm:inline-flex items-center rounded-full bg-[#DCFCE7] px-2 py-0.5 text-[11px] font-medium text-[#15803D]">
                                         Đã học
@@ -514,8 +522,8 @@ export function CourseDetailPage() {
                     showPercent
                   />
                   <p className="text-[13px] text-[#475569]">
-                    Đã hoàn thành{''}
-                    <strong className="text-[#0F172A]">{course.completedLessonsCount}</strong> /{''}
+                    Đã hoàn thành{' '}
+                    <strong className="text-[#0F172A]">{course.completedLessonsCount}</strong>/
                     <strong className="text-[#0F172A]">{course.lessonCount}</strong> bài học.
                   </p>
                   {nextIncompleteLesson && (

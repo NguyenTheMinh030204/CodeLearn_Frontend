@@ -61,6 +61,11 @@ export function SubmissionDetailPage() {
           </div>
           <div className="flex items-center gap-2.5">
             <SubmissionStatusBadge status={detail.status} />
+            {detail.isOvertime && (
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[12px] font-medium bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626]">
+                Quá thời gian (0 điểm)
+              </span>
+            )}
             <Link to={ROUTES.CLIENT.PROBLEM_WORKSPACE(detail.problemId)}>
               <Button variant="outline" size="sm">
                 Mở lại bài tập

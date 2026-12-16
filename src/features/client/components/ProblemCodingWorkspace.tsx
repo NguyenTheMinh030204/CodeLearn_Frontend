@@ -1,0 +1,1219 @@
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  Code2,
+  Copy,
+  Cpu,
+  ExternalLink,
+  Eye,
+  FileText,
+  GripHorizontal,
+  GripVertical,
+  Lock,
+  Minus,
+  Play,
+  Plus,
+  RotateCcw,
+  Send,
+  Terminal,
+  Timer,
+  Trash2,
+  XCircle,
+} from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { useAiContext } from '@/app/providers/AiContextProvider';
+import { useAuth } from '@/app/providers/AuthProvider';
+import { ROUTES } from '@/app/routes/route-paths';
+import {
+  judgeService,
+  type LessonDetailView,
+  type ProblemWorkspaceData,
+  type RunCodeResult,
+  type SubmissionDetailView,
+} from '@/services';
+import { CodeBlock } from '@/shared/components/data-display/CodeBlock';
+import { MarkdownRenderer } from '@/shared/components/data-display/MarkdownRenderer';
+import { SubmissionStatusBadge } from '@/shared/components/data-display/SubmissionStatusBadge';
+import { ErrorState } from '@/shared/components/feedback/ErrorState';
+import { InlineLoadingSkeleton, PageSkeleton } from '@/shared/components/feedback/LoadingState';
+import { useToast } from '@/shared/components/feedback/Toast';
+import { Badge } from '@/shared/components/ui/Badge';
+import { Button } from '@/shared/components/ui/Button';
+import { ConfirmDialog } from '@/shared/components/ui/ConfirmDialog';
+import { Tabs } from '@/shared/components/ui/Tabs';
+import { Textarea } from '@/shared/components/ui/Textarea';
+import { cn } from '@/shared/utils/cn';
+import { formatFileSize, formatMemoryKb } from '@/shared/utils/format';
+
+// Lazy-load Monaco Editor only inside Coding Workspace.
+const MonacoEditor = lazy(() => import('@monaco-editor/react'));
+
+type ConsoleTab = 'preview' | 'input' | 'run' | 'submit';
+
+export interface ProblemCodingWorkspaceProps {
+  problemId: string;
+  onAccepted?: () => void | Promise<void>;
+  onWorkspaceLoaded?: (workspace: ProblemWorkspaceData) => void;
+  lessonContext?: {
+    chapterTitle: string;
+    lessonTitle: string;
+    lessonContentMarkdown?: string;
+    resources?: LessonDetailView['resources'];
+  };
+}
+
+function buildPreviewSrcDoc(sourceCode: string, langCode?: string): string {
+  if (langCode === 'react') {
+    const safeCode = sourceCode.replace(/<\/script>/gi, '<\\/script>');
+    return `<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #ffffff; color: #0f172a; }
+    .preview-error { margin: 16px; padding: 12px 14px; border-radius: 8px; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; font-size: 13px; white-space: pre-wrap; }
+  </style>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+  <div id="root"></div>
+  <script>
+    window.addEventListener('error', function (e) {
+      var root = document.getElementById('root');
+      if (root) {
+        root.innerHTML = '<div class="preview-error">Lỗi thực thi: ' + (e.message || 'Không thể render') + '</div>';
+      }
+    });
+  </script>
+  <script type="text/babel">
+    ${safeCode}
+    const rootEl = document.getElementById('root');
+    if (typeof App === 'function' && window.ReactDOM && window.React) {
+      ReactDOM.createRoot(rootEl).render(<App />);
+    } else if (!window.React || !window.Babel) {
+      rootEl.innerHTML = '<div class="preview-error">Không tải được React/Babel CDN (kiểm tra kết nối mạng).</div>';
+    }
+  </script>
+</body>
+</html>`;
+  }
+
+  if (/<html[\s>]/i.test(sourceCode) || /<!doctype\s+html/i.test(sourceCode)) {
+    return sourceCode;
+  }
+
+  return `<!DOCTYPE html>
+<html lang="vi">
+<head><meta charset="UTF-8" /></head>
+<body>${sourceCode}</body>
+</html>`;
+}
+
+export function ProblemCodingWorkspace({
+  problemId,
+  onAccepted,
+  onWorkspaceLoaded,
+  lessonContext,
+}: ProblemCodingWorkspaceProps) {
+  const { user } = useAuth();
+  const { setAiContext, clearAiContext } = useAiContext();
+  const { showToast } = useToast();
+
+  const [workspace, setWorkspace] = useState<ProblemWorkspaceData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const [selectedLangId, setSelectedLangId] = useState('');
+  const [code, setCode] = useState('');
+  const [customInput, setCustomInput] = useState('');
+  const [editorFontSize, setEditorFontSize] = useState(14);
+  const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
+
+  const [running, setRunning] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [runResult, setRunResult] = useState<RunCodeResult | null>(null);
+  const [submitResult, setSubmitResult] = useState<SubmissionDetailView | null>(null);
+
+  const [statementTab, setStatementTab] = useState<'problem' | 'guide'>('problem');
+  const [consoleTab, setConsoleTab] = useState<ConsoleTab>('input');
+  const [previewKey, setPreviewKey] = useState(0);
+  const [consoleCollapsed, setConsoleCollapsed] = useState(false);
+  const [mobileTab, setMobileTab] = useState<'description' | 'editor' | 'result'>('description');
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  // Resizable desktop horizontal split (%) & vertical editor height (px)
+  const [leftWidthPercent, setLeftWidthPercent] = useState(44);
+  const [editorHeight, setEditorHeight] = useState(430);
+  const [startingAttempt, setStartingAttempt] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const containerRef = useRef<HTMLDivElement>(null);
+  const draggingHorizontalRef = useRef(false);
+  const draggingVerticalRef = useRef(false);
+  const verticalStartYRef = useRef(0);
+  const verticalStartHeightRef = useRef(430);
+
+  useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      if (draggingHorizontalRef.current && containerRef.current) {
+        const rect = containerRef.current.getBoundingClientRect();
+        const rawPercent = ((e.clientX - rect.left) / rect.width) * 100;
+        setLeftWidthPercent(Math.min(60, Math.max(28, rawPercent)));
+      }
+      if (draggingVerticalRef.current) {
+        const delta = e.clientY - verticalStartYRef.current;
+        const nextHeight = Math.min(640, Math.max(240, verticalStartHeightRef.current + delta));
+        setEditorHeight(nextHeight);
+      }
+    };
+    const handleMouseUp = () => {
+      draggingHorizontalRef.current = false;
+      draggingVerticalRef.current = false;
+      document.body.style.userSelect = '';
+    };
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+      document.body.style.userSelect = '';
+    };
+  }, []);
+
+  const loadWorkspace = async () => {
+    if (!user || !problemId) return;
+    setLoading(true);
+    setError('');
+    setRunResult(null);
+    setSubmitResult(null);
+    setStatementTab('problem');
+    setConsoleTab('input');
+    setConsoleCollapsed(false);
+    setMobileTab('description');
+
+    try {
+      const res = await judgeService.getProblemWorkspace(problemId, user.id);
+      setWorkspace(res);
+      onWorkspaceLoaded?.(res);
+      if (res.allowedLanguages.length > 0) {
+        const first = res.allowedLanguages[0];
+        setSelectedLangId(first.id);
+        setCode(first.starterCode);
+      } else {
+        setSelectedLangId('');
+        setCode('');
+      }
+      setCustomInput(res.sampleTestCases[0]?.input ?? '');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không thể tải bài tập.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadWorkspace();
+  }, [problemId, user?.id]);
+
+  const activeLang = workspace?.allowedLanguages.find((l) => l.id === selectedLangId);
+
+  const handleLanguageChange = (newLangId: string) => {
+    setSelectedLangId(newLangId);
+    const langObj = workspace?.allowedLanguages.find((l) => l.id === newLangId);
+    if (langObj) {
+      setCode(langObj.starterCode);
+    }
+  };
+
+  const handleRequestResetCode = () => {
+    if (!activeLang) return;
+    if (code.trim() === activeLang.starterCode.trim()) {
+      setCode(activeLang.starterCode);
+      showToast('Mã nguồn hiện tại đã giống mã mẫu.', 'info');
+      return;
+    }
+    setResetConfirmOpen(true);
+  };
+
+  const handleConfirmResetCode = () => {
+    if (activeLang) {
+      setCode(activeLang.starterCode);
+      showToast('Đã khôi phục mã nguồn mẫu.', 'info');
+    }
+    setResetConfirmOpen(false);
+  };
+
+  const hasTimedAttempt = Boolean(
+    workspace &&
+      !lessonContext &&
+      !workspace.problem.lessonId &&
+      workspace.problem.attemptDurationMinutes &&
+      workspace.problem.attemptDurationMinutes > 0 &&
+      !workspace.isSolved
+  );
+  const isEditorLocked = hasTimedAttempt && !workspace?.attemptStartedAt;
+  const deadlineMs = workspace?.attemptDeadlineAt
+    ? new Date(workspace.attemptDeadlineAt).getTime()
+    : null;
+  const remainingSeconds =
+    deadlineMs !== null ? Math.max(0, Math.floor((deadlineMs - nowMs) / 1000)) : null;
+  const isAttemptOvertime =
+    hasTimedAttempt &&
+    Boolean(workspace?.attemptStartedAt) &&
+    (Boolean(workspace?.isOvertime) || (remainingSeconds !== null && remainingSeconds <= 0));
+
+  useEffect(() => {
+    if (!hasTimedAttempt || !deadlineMs || remainingSeconds === 0) return;
+    const timer = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [hasTimedAttempt, deadlineMs, remainingSeconds]);
+
+  const handleStartAttempt = async () => {
+    if (!workspace || startingAttempt) return;
+    setStartingAttempt(true);
+    try {
+      const attempt = await judgeService.startProblemAttempt(workspace.problem.id);
+      setNowMs(Date.now());
+      setWorkspace((prev) =>
+        prev
+          ? {
+              ...prev,
+              attemptStartedAt: attempt.startedAt,
+              attemptDeadlineAt: attempt.deadlineAt,
+              isOvertime: attempt.isOvertime,
+            }
+          : prev
+      );
+      showToast('Đã mở khóa trình soạn thảo và bắt đầu tính giờ.', 'info');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Không thể bắt đầu làm bài.', 'error');
+    } finally {
+      setStartingAttempt(false);
+    }
+  };
+
+  const formatCountdown = (totalSec: number) => {
+    const hrs = Math.floor(totalSec / 3600);
+    const mins = Math.floor((totalSec % 3600) / 60);
+    const secs = totalSec % 60;
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return hrs > 0 ? `${hrs}:${pad(mins)}:${pad(secs)}` : `${pad(mins)}:${pad(secs)}`;
+  };
+
+  const handleCopyText = async (text: string, key: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      window.setTimeout(() => setCopiedKey((prev) => (prev === key ? null : prev)), 1500);
+    } catch {
+      showToast('Không thể sao chép nội dung.', 'error');
+    }
+  };
+
+  const handleRunCode = async () => {
+    if (!workspace || !selectedLangId || running || submitting) return;
+    setRunning(true);
+    setConsoleCollapsed(false);
+    setConsoleTab('run');
+    try {
+      const res = await judgeService.runCode(workspace.problem.id, selectedLangId, code, customInput);
+      setRunResult(res);
+      setMobileTab('result');
+      showToast('Chạy thử hoàn tất.', 'info');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Lỗi khi chạy thử.', 'error');
+    } finally {
+      setRunning(false);
+    }
+  };
+
+  const handleSubmitCode = async () => {
+    if (!user || !workspace || !selectedLangId || running || submitting) return;
+    setSubmitting(true);
+    setConsoleCollapsed(false);
+    setConsoleTab('submit');
+    try {
+      const res = await judgeService.submitCode(user.id, workspace.problem.id, selectedLangId, code);
+      setSubmitResult(res);
+      setMobileTab('result');
+      if (res.status === 'Accepted') {
+        showToast('Chúc mừng! Bài nộp đạt Accepted.', 'success');
+        setWorkspace((prev) => (prev ? { ...prev, isSolved: true } : prev));
+        await onAccepted?.();
+      } else {
+        showToast(`Kết quả chấm: ${res.status}`, 'warning');
+      }
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Nộp bài thất bại.', 'error');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!workspace) return;
+    const lang = workspace.allowedLanguages.find((l) => l.id === selectedLangId);
+    setAiContext({
+      problemId: workspace.problem.id,
+      problemCode: workspace.problem.code,
+      problemTitle: workspace.problem.title,
+      languageId: selectedLangId || undefined,
+      languageName: lang?.name,
+      codeSnapshot: code,
+      submitStatus: submitResult?.status,
+    });
+  }, [workspace, selectedLangId, code, submitResult?.status, setAiContext]);
+
+  useEffect(() => {
+    return () => clearAiContext();
+  }, [clearAiContext]);
+
+  const selectedLang = workspace?.allowedLanguages.find((l) => l.id === selectedLangId);
+  const isFrontendUi =
+    workspace?.problem.problemType === 'FrontendUI' ||
+    selectedLang?.code === 'html' ||
+    selectedLang?.code === 'react';
+
+  useEffect(() => {
+    if (isFrontendUi) {
+      setConsoleTab('preview');
+      setConsoleCollapsed(false);
+    }
+  }, [isFrontendUi, workspace?.problem.id]);
+
+  const previewSrcDoc = useMemo(
+    () => (isFrontendUi ? buildPreviewSrcDoc(code, selectedLang?.code) : ''),
+    [isFrontendUi, code, selectedLang?.code]
+  );
+
+  if (loading) return <PageSkeleton />;
+  if (error || !workspace) {
+    return <ErrorState message={error || 'Không tìm thấy bài tập.'} onRetry={loadWorkspace} />;
+  }
+
+  const { problem, categoryName, allowedLanguages, sampleTestCases, isSolved } = workspace;
+  const hasLessonGuide = Boolean(
+    lessonContext &&
+      (lessonContext.lessonContentMarkdown?.trim() || (lessonContext.resources?.length ?? 0) > 0)
+  );
+
+  const statementPanel = (
+    <div className="space-y-5">
+      {hasLessonGuide && (
+        <Tabs
+          activeKey={statementTab}
+          onChange={(k) => setStatementTab(k as 'problem' | 'guide')}
+          items={[
+            { key: 'problem', label: 'Đề bài thực hành' },
+            { key: 'guide', label: 'Hướng dẫn & Tài nguyên' },
+          ]}
+        />
+      )}
+
+      {statementTab === 'guide' && lessonContext ? (
+        <div className="space-y-5">
+          {lessonContext.lessonContentMarkdown?.trim() ? (
+            <MarkdownRenderer content={lessonContext.lessonContentMarkdown} />
+          ) : (
+            <p className="text-[13.5px] text-[#64748B]">Bài thực hành này không có hướng dẫn bổ sung.</p>
+          )}
+
+          {lessonContext.resources && lessonContext.resources.length > 0 && (
+            <div className="space-y-2.5 pt-3 border-t border-[#F1F5F9]">
+              <h3 className="text-[13.5px] font-semibold text-[#0F172A]">Tài liệu đính kèm</h3>
+              <ul className="space-y-2">
+                {lessonContext.resources.map((res) => (
+                  <li key={res.id}>
+                    <a
+                      href={res.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block p-3 rounded-[8px] border border-[#E5E1EF] hover:border-[#6D28D9] hover:bg-[#F8FAFC] transition-colors space-y-1"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#17243A]">
+                          <FileText className="h-3.5 w-3.5 text-[#6D28D9] shrink-0" />
+                          {res.title}
+                        </span>
+                        <ExternalLink className="h-3.5 w-3.5 text-[#637189] shrink-0" />
+                      </div>
+                      <div className="flex items-center gap-2 text-[11px] text-[#637189]">
+                        <span>{res.resourceType}</span>
+                        {res.fileSizeBytes != null && <span>• {formatFileSize(res.fileSizeBytes)}</span>}
+                      </div>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      ) : (
+        <>
+          {/* Compact Problem Header */}
+          <div className="space-y-3 pb-4 border-b border-[#F1F5F9]">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center rounded-[5px] border border-[#E5E7EB] bg-[#F8FAFC] px-2 py-0.5 text-[12px] font-semibold text-[#475569]">
+                {problem.code}
+              </span>
+              <Badge
+                tone={
+                  problem.difficulty === 'Easy'
+                    ? 'success'
+                    : problem.difficulty === 'Medium'
+                      ? 'warning'
+                      : 'error'
+                }
+              >
+                {problem.difficulty}
+              </Badge>
+              <Badge tone="neutral">{categoryName}</Badge>
+              {isSolved && (
+                <Badge tone="success" icon={<CheckCircle2 className="h-3 w-3" />}>
+                  Đã giải
+                </Badge>
+              )}
+            </div>
+
+            <h1 className="text-[20px] sm:text-[22px] font-bold text-[#0F172A] tracking-tight leading-snug">
+              {problem.title}
+            </h1>
+
+            <div className="flex flex-wrap items-center gap-4 text-[12px] text-[#64748B]">
+              <span
+                className="inline-flex items-center gap-1.5"
+                title="Thời gian thực thi tối đa cho mỗi test case khi hệ thống chấm bài (Time Limit)"
+              >
+                <Clock className="h-3.5 w-3.5 text-[#94A3B8]" />
+                Giới hạn chạy code: <strong className="font-medium text-[#334155]">{problem.timeLimitMs} ms</strong>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Cpu className="h-3.5 w-3.5 text-[#94A3B8]" />
+                Giới hạn bộ nhớ: <strong className="font-medium text-[#334155]">{formatMemoryKb(problem.memoryLimitKb)}</strong>
+              </span>
+              {!lessonContext &&
+                !problem.lessonId &&
+                problem.attemptDurationMinutes != null &&
+                problem.attemptDurationMinutes > 0 && (
+                  <span
+                    className="inline-flex items-center gap-1.5 text-[#6D28D9]"
+                    title="Thời gian làm bài để được tính điểm, bắt đầu đếm khi nhấn Bắt đầu làm bài"
+                  >
+                    <Timer className="h-3.5 w-3.5 text-[#6D28D9]" />
+                    Thời gian làm bài:{' '}
+                    <strong className="font-semibold">{problem.attemptDurationMinutes} phút</strong>
+                  </span>
+                )}
+            </div>
+          </div>
+
+          {/* Statement Markdown */}
+          <div className="text-[14px] leading-relaxed text-[#1E293B]">
+            <MarkdownRenderer content={problem.descriptionMarkdown} />
+          </div>
+
+          {/* SQL Init Script if applicable */}
+          {problem.sqlInitScript && (
+            <div className="space-y-2 pt-1">
+              <h3 className="text-[13.5px] font-semibold text-[#0F172A]">
+                Kịch bản bảng dữ liệu mẫu (SQL)
+              </h3>
+              <CodeBlock code={problem.sqlInitScript} language="sql" />
+            </div>
+          )}
+
+          {/* Sample Test Cases */}
+          {sampleTestCases.length > 0 && (
+            <div className="space-y-3 pt-2 border-t border-[#F1F5F9]">
+              <h3 className="text-[14px] font-semibold text-[#0F172A]">
+                Ví dụ kiểm thử công khai
+              </h3>
+              {sampleTestCases.map((tc, idx) => {
+                const inputKey = `in-${tc.id}`;
+                const outputKey = `out-${tc.id}`;
+                return (
+                  <div
+                    key={tc.id}
+                    className="rounded-[10px] border border-[#E5E7EB] bg-[#FAFAFC] p-3.5 space-y-2.5 text-[13px]"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[12.5px] font-semibold text-[#0F172A]">
+                        Ví dụ {idx + 1}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCustomInput(tc.input);
+                          setConsoleCollapsed(false);
+                          setConsoleTab('input');
+                          showToast(`Đã nạp đầu vào Ví dụ ${idx + 1} vào ô chạy thử.`, 'info');
+                        }}
+                        className="inline-flex items-center gap-1 text-[11.5px] font-medium text-[#6D28D9] hover:text-[#5B21B6] transition-colors"
+                      >
+                        <Terminal className="h-3 w-3" />
+                        Dùng làm input
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-medium uppercase tracking-wider text-[#64748B]">
+                            Đầu vào
+                          </span>
+                          {tc.input && (
+                            <button
+                              type="button"
+                              onClick={() => void handleCopyText(tc.input, inputKey)}
+                              className="inline-flex items-center gap-1 text-[11px] text-[#64748B] hover:text-[#0F172A] transition-colors"
+                              aria-label={`Sao chép đầu vào ví dụ ${idx + 1}`}
+                            >
+                              {copiedKey === inputKey ? (
+                                <Check className="h-3 w-3 text-[#16A34A]" />
+                              ) : (
+                                <Copy className="h-3 w-3" />
+                              )}
+                              <span>{copiedKey === inputKey ? 'Đã chép' : 'Chép'}</span>
+                            </button>
+                          )}
+                        </div>
+                        <pre className="p-2.5 rounded-[7px] bg-white border border-[#E5E7EB] text-[12px] text-[#0F172A] overflow-x-auto whitespace-pre-wrap">
+                          {tc.input || '(trống)'}
+                        </pre>
+                      </div>
+
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-medium uppercase tracking-wider text-[#64748B]">
+                            Đầu ra mong đợi
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => void handleCopyText(tc.expectedOutput, outputKey)}
+                            className="inline-flex items-center gap-1 text-[11px] text-[#64748B] hover:text-[#0F172A] transition-colors"
+                            aria-label={`Sao chép đầu ra ví dụ ${idx + 1}`}
+                          >
+                            {copiedKey === outputKey ? (
+                              <Check className="h-3 w-3 text-[#16A34A]" />
+                            ) : (
+                              <Copy className="h-3 w-3" />
+                            )}
+                            <span>{copiedKey === outputKey ? 'Đã chép' : 'Chép'}</span>
+                          </button>
+                        </div>
+                        <pre className="p-2.5 rounded-[7px] bg-white border border-[#E5E7EB] text-[12px] text-[#0F172A] overflow-x-auto whitespace-pre-wrap">
+                          {tc.expectedOutput}
+                        </pre>
+                      </div>
+                    </div>
+
+                    {tc.explanation && (
+                      <p className="text-[12.5px] text-[#475569] leading-relaxed pt-0.5">
+                        <strong className="font-medium text-[#334155]">Giải thích:</strong>{' '}
+                        {tc.explanation}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+
+  const editorPanel = (
+    <div className="flex flex-col rounded-[12px] border border-[#2D2D30] bg-[#1E1E1E] overflow-hidden">
+      {/* Dark IDE Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 border-b border-[#333336] bg-[#252526]">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative inline-flex items-center">
+            <Code2 className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[#A1A1AA]" />
+            <select
+              value={selectedLangId}
+              onChange={(e) => handleLanguageChange(e.target.value)}
+              aria-label="Chọn ngôn ngữ lập trình"
+              className="h-8 rounded-[6px] border border-[#3F3F46] bg-[#1E1E1E] pl-8 pr-7 text-[12.5px] font-medium text-[#F4F4F5] focus:border-[#8B5CF6] focus:outline-none cursor-pointer"
+            >
+              {allowedLanguages.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div
+            className="hidden sm:inline-flex items-center rounded-[6px] border border-[#3F3F46] bg-[#1E1E1E] text-[#D4D4D8]"
+            aria-label="Kích thước chữ trình soạn thảo"
+          >
+            <button
+              type="button"
+              onClick={() => setEditorFontSize((s) => Math.max(12, s - 1))}
+              className="px-2 py-1 hover:bg-[#333336] rounded-l-[5px] transition-colors"
+              title="Giảm cỡ chữ"
+              aria-label="Giảm cỡ chữ"
+            >
+              <Minus className="h-3 w-3" />
+            </button>
+            <span className="px-1.5 text-[11px] tabular-nums select-none">
+              {editorFontSize}px
+            </span>
+            <button
+              type="button"
+              onClick={() => setEditorFontSize((s) => Math.min(18, s + 1))}
+              className="px-2 py-1 hover:bg-[#333336] rounded-r-[5px] transition-colors"
+              title="Tăng cỡ chữ"
+              aria-label="Tăng cỡ chữ"
+            >
+              <Plus className="h-3 w-3" />
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleRequestResetCode}
+            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[6px] text-[12px] font-medium text-[#D4D4D8] hover:text-white hover:bg-[#333336] transition-colors"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Khôi phục mẫu</span>
+          </button>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {hasTimedAttempt && workspace?.attemptStartedAt && (
+            <div
+              className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[6px] text-[12px] font-medium border ${
+                isAttemptOvertime
+                  ? 'bg-[#7F1D1D]/40 border-[#EF4444]/50 text-[#FCA5A5]'
+                  : 'bg-[#2D2D30] border-[#3F3F46] text-[#E4E4E7]'
+              }`}
+              title={
+                isAttemptOvertime
+                  ? 'Đã quá thời gian quy định: vẫn có thể nộp bài nhưng không được cộng điểm'
+                  : 'Thời gian còn lại để được tính điểm'
+              }
+            >
+              {isAttemptOvertime ? (
+                <>
+                  <AlertTriangle className="h-3.5 w-3.5 text-[#F87171]" />
+                  <span>Quá thời gian (0 điểm)</span>
+                </>
+              ) : (
+                <>
+                  <Clock className="h-3.5 w-3.5 text-[#A78BFA]" />
+                  <span className="tabular-nums">
+                    {remainingSeconds !== null ? formatCountdown(remainingSeconds) : '--:--'}
+                  </span>
+                </>
+              )}
+            </div>
+          )}
+          <button
+            type="button"
+            disabled={running || submitting || isEditorLocked}
+            onClick={handleRunCode}
+            className="inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-[7px] border border-[#3F3F46] bg-[#2D2D30] text-[13px] font-medium text-[#F4F4F5] hover:bg-[#3F3F46] hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
+          >
+            <Play className="h-3.5 w-3.5" />
+            <span>{running ? 'Đang chạy...' : 'Chạy thử'}</span>
+          </button>
+          <Button
+            variant="primary"
+            size="sm"
+            leftIcon={<Send className="h-3.5 w-3.5" />}
+            loading={submitting}
+            disabled={running || isEditorLocked}
+            onClick={handleSubmitCode}
+          >
+            Nộp bài
+          </Button>
+        </div>
+      </div>
+
+      {/* Monaco Editor */}
+      <div style={{ height: `${editorHeight}px` }} className="relative bg-[#1E1E1E] w-full">
+        {isEditorLocked && (
+          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-[#111827]/85 backdrop-blur-[2px] px-6 text-center">
+            <div className="h-11 w-11 rounded-full bg-[#6D28D9]/20 border border-[#8B5CF6]/40 flex items-center justify-center text-[#C4B5FD]">
+              <Lock className="h-5 w-5" />
+            </div>
+            <div className="space-y-1 max-w-md">
+              <h3 className="text-[15px] font-semibold text-white">
+                Bài tập có tính giờ ({workspace?.problem.attemptDurationMinutes} phút)
+              </h3>
+              <p className="text-[13px] text-[#CBD5E1]">
+                Nhấn bắt đầu để mở khóa trình soạn thảo và khởi động đồng hồ. Nếu nộp quá thời gian,
+                hệ thống vẫn chấm bài nhưng không cộng điểm tích lũy.
+              </p>
+            </div>
+            <Button
+              variant="primary"
+              size="sm"
+              loading={startingAttempt}
+              onClick={handleStartAttempt}
+            >
+              Bắt đầu làm bài
+            </Button>
+          </div>
+        )}
+        <Suspense
+          fallback={
+            <InlineLoadingSkeleton
+              dark
+              label="Đang tải trình soạn thảo mã nguồn..."
+              className="h-full rounded-none border-0"
+            />
+          }
+        >
+          <MonacoEditor
+            height="100%"
+            theme="vs-dark"
+            language={activeLang?.monacoLanguage ?? 'cpp'}
+            value={code}
+            onChange={(val) => setCode(val ?? '')}
+            options={{
+              minimap: { enabled: false },
+              fontSize: editorFontSize,
+              lineHeight: Math.round(editorFontSize * 1.55),
+              fontFamily: 'JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+              scrollBeyondLastLine: false,
+              automaticLayout: true,
+              renderLineHighlight: 'all',
+              cursorBlinking: 'smooth',
+              readOnly: isEditorLocked,
+              tabSize: 4,
+              padding: { top: 12, bottom: 12 },
+              scrollbar: {
+                verticalScrollbarSize: 8,
+                horizontalScrollbarSize: 8,
+              },
+            }}
+          />
+        </Suspense>
+      </div>
+    </div>
+  );
+
+  const consolePanel = (
+    <div className="rounded-[12px] border border-[#E5E7EB] bg-white overflow-hidden">
+      {/* Console Tab Bar */}
+      <div className="flex items-center justify-between gap-2 px-3 border-b border-[#E5E7EB] bg-[#FAFAFC]">
+        <div className="flex items-center gap-1 overflow-x-auto">
+          {isFrontendUi && (
+            <button
+              type="button"
+              onClick={() => {
+                setConsoleTab('preview');
+                setConsoleCollapsed(false);
+              }}
+              className={cn(
+                'inline-flex items-center gap-1.5 px-3 py-2.5 text-[12.5px] font-medium border-b-2 whitespace-nowrap transition-colors',
+                consoleTab === 'preview' && !consoleCollapsed
+                  ? 'border-[#6D28D9] text-[#6D28D9]'
+                  : 'border-transparent text-[#64748B] hover:text-[#0F172A]'
+              )}
+            >
+              <Eye className="h-3.5 w-3.5" />
+              Xem trước giao diện
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              setConsoleTab('input');
+              setConsoleCollapsed(false);
+            }}
+            className={cn(
+              'inline-flex items-center gap-1.5 px-3 py-2.5 text-[12.5px] font-medium border-b-2 whitespace-nowrap transition-colors',
+              consoleTab === 'input' && !consoleCollapsed
+                ? 'border-[#6D28D9] text-[#6D28D9]'
+                : 'border-transparent text-[#64748B] hover:text-[#0F172A]'
+            )}
+          >
+            <Terminal className="h-3.5 w-3.5" />
+            Đầu vào chạy thử
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setConsoleTab('run');
+              setConsoleCollapsed(false);
+            }}
+            className={cn(
+              'inline-flex items-center gap-1.5 px-3 py-2.5 text-[12.5px] font-medium border-b-2 whitespace-nowrap transition-colors',
+              consoleTab === 'run' && !consoleCollapsed
+                ? 'border-[#6D28D9] text-[#6D28D9]'
+                : 'border-transparent text-[#64748B] hover:text-[#0F172A]'
+            )}
+          >
+            <Play className="h-3.5 w-3.5" />
+            Kết quả chạy thử
+            {runResult && (
+              <span
+                className={cn(
+                  'h-2 w-2 rounded-full',
+                  runResult.status === 'Accepted' ? 'bg-[#16A34A]' : 'bg-[#D97706]'
+                )}
+              />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setConsoleTab('submit');
+              setConsoleCollapsed(false);
+            }}
+            className={cn(
+              'inline-flex items-center gap-1.5 px-3 py-2.5 text-[12.5px] font-medium border-b-2 whitespace-nowrap transition-colors',
+              consoleTab === 'submit' && !consoleCollapsed
+                ? 'border-[#6D28D9] text-[#6D28D9]'
+                : 'border-transparent text-[#64748B] hover:text-[#0F172A]'
+            )}
+          >
+            <CheckCircle2 className="h-3.5 w-3.5" />
+            Kết quả chấm bài
+            {submitResult && (
+              <span
+                className={cn(
+                  'h-2 w-2 rounded-full',
+                  submitResult.status === 'Accepted' ? 'bg-[#16A34A]' : 'bg-[#DC2626]'
+                )}
+              />
+            )}
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setConsoleCollapsed((p) => !p)}
+          className="inline-flex items-center gap-1 px-2 py-1 rounded-[6px] text-[12px] text-[#64748B] hover:text-[#0F172A] hover:bg-[#F1F5F9] transition-colors shrink-0"
+          aria-label={consoleCollapsed ? 'Mở rộng bảng kết quả' : 'Thu gọn bảng kết quả'}
+        >
+          {consoleCollapsed ? (
+            <>
+              <span className="hidden sm:inline">Mở rộng</span>
+              <ChevronUp className="h-4 w-4" />
+            </>
+          ) : (
+            <>
+              <span className="hidden sm:inline">Thu gọn</span>
+              <ChevronDown className="h-4 w-4" />
+            </>
+          )}
+        </button>
+      </div>
+
+      {/* Console Body */}
+      {!consoleCollapsed && (
+        <div className="p-4">
+          {consoleTab === 'preview' && isFrontendUi && (
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[12.5px] text-[#475569]">
+                  Khung <strong>Live Preview (iframe sandbox)</strong> — cập nhật trực tiếp khi chỉnh sửa HTML, CSS hoặc React JSX.
+                </p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  leftIcon={<RotateCcw className="h-3.5 w-3.5" />}
+                  onClick={() => setPreviewKey((k) => k + 1)}
+                >
+                  Tải lại Preview
+                </Button>
+              </div>
+              <iframe
+                key={previewKey}
+                title="Frontend Live Preview"
+                sandbox="allow-scripts"
+                srcDoc={previewSrcDoc}
+                className="w-full h-[340px] rounded-[8px] border border-[#E5E7EB] bg-white"
+              />
+            </div>
+          )}
+
+          {consoleTab === 'input' && (
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label htmlFor="custom-stdin" className="text-[12.5px] text-[#475569]">
+                  Nhập dữ liệu đầu vào (stdin) cho chương trình khi bấm <strong>Chạy thử</strong>:
+                </label>
+                <div className="flex items-center gap-2">
+                  {sampleTestCases[0] && (
+                    <button
+                      type="button"
+                      onClick={() => setCustomInput(sampleTestCases[0].input)}
+                      className="text-[12px] font-medium text-[#6D28D9] hover:text-[#5B21B6] transition-colors"
+                    >
+                      Khôi phục input mẫu
+                    </button>
+                  )}
+                  {customInput && (
+                    <button
+                      type="button"
+                      onClick={() => setCustomInput('')}
+                      className="inline-flex items-center gap-1 text-[12px] text-[#64748B] hover:text-[#DC2626] transition-colors"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                      Xóa
+                    </button>
+                  )}
+                </div>
+              </div>
+              <Textarea
+                id="custom-stdin"
+                rows={3}
+                value={customInput}
+                onChange={(e) => setCustomInput(e.target.value)}
+                placeholder="Nhập dữ liệu đầu vào (stdin)..."
+                className="text-[12.5px] resize-y"
+              />
+            </div>
+          )}
+
+          {consoleTab === 'run' && (
+            <div className="space-y-3">
+              {running ? (
+                <p className="text-[13px] text-[#64748B]">Đang biên dịch và chạy thử chương trình...</p>
+              ) : !runResult ? (
+                <p className="text-[13px] text-[#64748B]">
+                  Chưa có kết quả chạy thử. Nhấn <strong>Chạy thử</strong> trên thanh công cụ để kiểm tra nhanh với test mẫu.
+                </p>
+              ) : (
+                <>
+                  <div className="flex flex-wrap items-center gap-3 text-[13px] pb-2.5 border-b border-[#F1F5F9]">
+                    <SubmissionStatusBadge status={runResult.status} />
+                    <span className="inline-flex items-center gap-1 text-[#475569]">
+                      <Clock className="h-3.5 w-3.5 text-[#94A3B8]" />
+                      {runResult.executionTimeMs} ms
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-[#475569]">
+                      <Cpu className="h-3.5 w-3.5 text-[#94A3B8]" />
+                      {formatMemoryKb(runResult.memoryUsedKb)}
+                    </span>
+                  </div>
+
+                  {runResult.stderr && (
+                    <div className="space-y-1">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-[#DC2626]">
+                        Standard Error
+                      </span>
+                      <pre className="p-3 rounded-[8px] bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] text-[12px] overflow-x-auto whitespace-pre-wrap">
+                        {runResult.stderr}
+                      </pre>
+                    </div>
+                  )}
+
+                  <div className="space-y-2">
+                    {runResult.sampleResults.map((sr) => (
+                      <div
+                        key={sr.testCaseId}
+                        className="p-3 rounded-[8px] border border-[#E5E7EB] bg-[#FAFAFC] text-[12.5px] space-y-1.5"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 font-semibold text-[#0F172A]">
+                            {sr.passed ? (
+                              <CheckCircle2 className="h-4 w-4 text-[#16A34A]" />
+                            ) : (
+                              <XCircle className="h-4 w-4 text-[#DC2626]" />
+                            )}
+                            Test mẫu #{sr.orderIndex}
+                          </span>
+                          <span
+                            className={cn(
+                              'text-[11.5px] font-medium',
+                              sr.passed ? 'text-[#15803D]' : 'text-[#DC2626]'
+                            )}
+                          >
+                            {sr.passed ? 'Đạt' : 'Chưa khớp'}
+                          </span>
+                        </div>
+                        <div className="text-[12px] text-[#334155] bg-white border border-[#E5E7EB] rounded-[6px] px-2.5 py-1.5 overflow-x-auto">
+                          {sr.actualOutput || '(không có đầu ra)'}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+
+          {consoleTab === 'submit' && (
+            <div className="space-y-3">
+              {submitting ? (
+                <p className="text-[13px] text-[#64748B]">Đang nộp bài và chấm toàn bộ bộ kiểm thử...</p>
+              ) : !submitResult ? (
+                <p className="text-[13px] text-[#64748B]">
+                  Chưa có kết quả chấm bài. Nhấn <strong>Nộp bài</strong> để hệ thống chấm toàn bộ bộ kiểm thử (bao gồm test ẩn).
+                </p>
+              ) : (
+                <>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#F1F5F9]">
+                    <div className="flex flex-wrap items-center gap-3 text-[13px]">
+                      <SubmissionStatusBadge status={submitResult.status} />
+                      {submitResult.isOvertime && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11.5px] font-medium bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626]">
+                          <AlertTriangle className="h-3 w-3" />
+                          Quá thời gian (0 điểm)
+                        </span>
+                      )}
+                      {submitResult.executionTimeMs != null && (
+                        <span className="inline-flex items-center gap-1 text-[#475569]">
+                          <Clock className="h-3.5 w-3.5 text-[#94A3B8]" />
+                          {submitResult.executionTimeMs} ms
+                        </span>
+                      )}
+                      {submitResult.memoryUsedKb != null && (
+                        <span className="inline-flex items-center gap-1 text-[#475569]">
+                          <Cpu className="h-3.5 w-3.5 text-[#94A3B8]" />
+                          {formatMemoryKb(submitResult.memoryUsedKb)}
+                        </span>
+                      )}
+                    </div>
+                    <Link
+                      to={ROUTES.CLIENT.SUBMISSION_DETAIL(submitResult.id)}
+                      className="text-[12.5px] font-medium text-[#6D28D9] hover:text-[#5B21B6] hover:underline"
+                    >
+                      Xem chi tiết bài nộp →
+                    </Link>
+                  </div>
+
+                  {submitResult.compileOutput && (
+                    <div className="space-y-1">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-[#B45309]">
+                        Thông báo trình biên dịch
+                      </span>
+                      <pre className="p-3 rounded-[8px] bg-[#FFFBEB] border border-[#FDE68A] text-[#92400E] text-[12px] overflow-x-auto whitespace-pre-wrap">
+                        {submitResult.compileOutput}
+                      </pre>
+                    </div>
+                  )}
+
+                  {submitResult.errorMessage && (
+                    <div className="space-y-1">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-[#DC2626]">
+                        Chi tiết lỗi thực thi
+                      </span>
+                      <pre className="p-3 rounded-[8px] bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] text-[12px] overflow-x-auto whitespace-pre-wrap">
+                        {submitResult.errorMessage}
+                      </pre>
+                    </div>
+                  )}
+
+                  <div className="rounded-[8px] border border-[#E5E7EB] bg-[#FAFAFC] px-3.5 py-2.5 text-[13px] text-[#475569]">
+                    Test ẩn: đã vượt qua{' '}
+                    <strong className="text-[#0F172A]">
+                      {submitResult.hiddenTestSummary.passedHidden}/
+                      {submitResult.hiddenTestSummary.totalHidden}
+                    </strong>{' '}
+                    bộ kiểm thử (dữ liệu test ẩn được bảo mật).
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <>
+      {/* Mobile & Tablet Tabbed Layout */}
+      <div className="lg:hidden space-y-3">
+        <Tabs
+          activeKey={mobileTab}
+          onChange={(k) => setMobileTab(k as typeof mobileTab)}
+          items={[
+            { key: 'description', label: 'Đề bài' },
+            { key: 'editor', label: 'Viết mã' },
+            { key: 'result', label: 'Kết quả' },
+          ]}
+        />
+        {mobileTab === 'description' && (
+          <div className="rounded-[12px] border border-[#E5E7EB] bg-white p-4 sm:p-5">
+            {statementPanel}
+          </div>
+        )}
+        {mobileTab === 'editor' && (
+          <div className="space-y-3">
+            {editorPanel}
+            {consolePanel}
+          </div>
+        )}
+        {mobileTab === 'result' && consolePanel}
+      </div>
+
+      {/* Desktop Resizable Split Workspace */}
+      <div ref={containerRef} className="hidden lg:flex items-start gap-0 w-full">
+        {/* Left: Problem Statement Panel */}
+        <section
+          aria-label="Đề bài lập trình"
+          style={{ width: `${leftWidthPercent}%` }}
+          className="shrink-0 rounded-[12px] border border-[#E5E7EB] bg-white p-5 max-h-[calc(100vh-124px)] overflow-y-auto sticky top-20 scrollbar-thin"
+        >
+          {statementPanel}
+        </section>
+
+        {/* Horizontal Resize Handle */}
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Kéo để thay đổi chiều rộng khung đề bài và trình soạn thảo"
+          onMouseDown={() => {
+            draggingHorizontalRef.current = true;
+            document.body.style.userSelect = 'none';
+          }}
+          className="w-3 self-stretch flex items-center justify-center cursor-col-resize group select-none shrink-0"
+        >
+          <div className="h-14 w-1 rounded-full bg-[#E5E7EB] group-hover:bg-[#6D28D9] transition-colors flex items-center justify-center">
+            <GripVertical className="h-3.5 w-3.5 text-[#6D28D9] opacity-0 group-hover:opacity-100" />
+          </div>
+        </div>
+
+        {/* Right: Editor + Vertical Resize Handle + Console */}
+        <div className="flex-1 min-w-0 flex flex-col">
+          {editorPanel}
+
+          <div
+            role="separator"
+            aria-orientation="horizontal"
+            aria-label="Kéo để thay đổi chiều cao trình soạn thảo"
+            onMouseDown={(e) => {
+              draggingVerticalRef.current = true;
+              verticalStartYRef.current = e.clientY;
+              verticalStartHeightRef.current = editorHeight;
+              document.body.style.userSelect = 'none';
+            }}
+            className="h-3 w-full flex items-center justify-center cursor-row-resize group select-none"
+          >
+            <div className="w-14 h-1 rounded-full bg-[#E5E7EB] group-hover:bg-[#6D28D9] transition-colors flex items-center justify-center">
+              <GripHorizontal className="h-3.5 w-3.5 text-[#6D28D9] opacity-0 group-hover:opacity-100" />
+            </div>
+          </div>
+
+          {consolePanel}
+        </div>
+      </div>
+
+      <ConfirmDialog
+        open={resetConfirmOpen}
+        onClose={() => setResetConfirmOpen(false)}
+        onConfirm={handleConfirmResetCode}
+        title="Khôi phục mã nguồn mẫu"
+        description="Mã nguồn hiện tại trong trình soạn thảo sẽ bị ghi đè bằng đoạn mã mẫu ban đầu của ngôn ngữ đang chọn. Bạn có chắc muốn tiếp tục?"
+        confirmLabel="Khôi phục mẫu"
+      />
+    </>
+  );
+}

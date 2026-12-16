@@ -226,18 +226,19 @@ export function ProblemListPage() {
       key: 'action',
       header: 'Hành động',
       align: 'right',
-      width: '120px',
+      width: '148px',
       render: (row) => (
         <Button
           variant={row.isSolved ? 'outline' : 'primary'}
           size="sm"
+          className="whitespace-nowrap"
           rightIcon={!row.isSolved ? <ArrowRight className="h-3.5 w-3.5" /> : undefined}
           onClick={(e) => {
             e.stopPropagation();
             handleOpenProblem(row.id);
           }}
         >
-          {row.isSolved ? 'Xem lại' : 'Giải bài'}
+          {row.isSolved ? 'Xem lại' : row.hasStartedAttempt ? 'Tiếp tục giải' : 'Giải bài'}
         </Button>
       ),
     },

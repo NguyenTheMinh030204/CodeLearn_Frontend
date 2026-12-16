@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { ROUTES } from '@/app/routes/route-paths';
-import { adminService, judgeService, type SubmissionListItem } from '@/services';
+import { judgeService, type SubmissionListItem } from '@/services';
 import { FilterBar } from '@/shared/components/data-display/FilterBar';
 import {
   SUBMISSION_STATUS_OPTIONS,
@@ -38,7 +38,7 @@ export function SubmissionHistoryPage() {
     setError('');
     try {
       const [langs, subs] = await Promise.all([
-        adminService.getLanguages(),
+        judgeService.getLanguages(),
         judgeService.getSubmissions(user.id, { languageId, status }),
       ]);
       setLanguages(langs);
@@ -83,7 +83,16 @@ export function SubmissionHistoryPage() {
     {
       key: 'status',
       header: 'Trạng thái',
-      render: (row) => <SubmissionStatusBadge status={row.status} />,
+      render: (row) => (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <SubmissionStatusBadge status={row.status} />
+          {row.isOvertime && (
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626]">
+              Quá thời gian
+            </span>
+          )}
+        </div>
+      ),
     },
     {
       key: 'runtime',

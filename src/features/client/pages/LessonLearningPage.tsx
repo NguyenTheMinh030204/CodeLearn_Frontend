@@ -6,7 +6,6 @@ import {
   ChevronRight,
   Clock,
   ExternalLink,
-  FileCode2,
   FileText,
   ListOrdered,
   Lock,
@@ -28,6 +27,7 @@ import { VideoPlayer } from '@/shared/components/data-display/VideoPlayer';
 import { ErrorState } from '@/shared/components/feedback/ErrorState';
 import { PageSkeleton } from '@/shared/components/feedback/LoadingState';
 import { useToast } from '@/shared/components/feedback/Toast';
+import { ProblemCodingWorkspace } from '@/features/client/components/ProblemCodingWorkspace';
 import { Breadcrumb } from '@/shared/components/navigation/Breadcrumb';
 import { Badge } from '@/shared/components/ui/Badge';
 import { Button } from '@/shared/components/ui/Button';
@@ -73,11 +73,26 @@ export function LessonLearningPage() {
     try {
       const res = await learningService.getLessonDetail(lessonId, user.id);
       setData(res);
-      setRemainingSeconds(res.isCompleted ? 0 : Math.max(0, res.remainingStudySeconds ?? 0));
+      const isPractice =
+        res.lesson.lessonType?.toLowerCase() === 'practice' && Boolean(res.lesson.problemId);
+      setSidebarOpen(!isPractice);
+      setRemainingSeconds(
+        isPractice || res.isCompleted ? 0 : Math.max(0, res.remainingStudySeconds ?? 0)
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể tải bài học.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const refreshLessonQuietly = async () => {
+    if (!user || !lessonId) return;
+    try {
+      const res = await learningService.getLessonDetail(lessonId, user.id);
+      setData(res);
+    } catch {
+      // Ignore silent refresh failure so workspace state stays intact.
     }
   };
 
@@ -90,7 +105,9 @@ export function LessonLearningPage() {
       const visible = document.visibilityState === 'visible';
       setIsTabVisible(visible);
 
-      if (visible && data && !data.isCompleted && user?.role !== 'Admin') {
+      const isPractice =
+        data?.lesson.lessonType?.toLowerCase() === 'practice' && Boolean(data.lesson.problemId);
+      if (visible && data && !isPractice && !data.isCompleted && user?.role !== 'Admin') {
         void learningService
           .recordLessonHeartbeat(data.lesson.id, true)
           .then((res) => setRemainingSeconds(Math.max(0, res.remainingStudySeconds)))
@@ -103,7 +120,16 @@ export function LessonLearningPage() {
   }, [data?.lesson.id, data?.isCompleted, user?.role]);
 
   useEffect(() => {
-    if (!data || data.isCompleted || user?.role === 'Admin' || !isTabVisible || remainingSeconds <= 0) {
+    const isPractice =
+      data?.lesson.lessonType?.toLowerCase() === 'practice' && Boolean(data.lesson.problemId);
+    if (
+      !data ||
+      isPractice ||
+      data.isCompleted ||
+      user?.role === 'Admin' ||
+      !isTabVisible ||
+      remainingSeconds <= 0
+    ) {
       return;
     }
 
@@ -180,7 +206,9 @@ export function LessonLearningPage() {
   const allLessons = data.chapters.flatMap((ch) => ch.lessons);
   const completedCount = allLessons.filter((l) => l.isCompleted).length;
   const isAdmin = user?.role === 'Admin';
-  const isWaitingMinStudy = !data.isCompleted && !isAdmin && remainingSeconds > 0;
+  const isPracticeLesson =
+    data.lesson.lessonType?.toLowerCase() === 'practice' && Boolean(data.lesson.problemId);
+  const isWaitingMinStudy = !isPracticeLesson && !data.isCompleted && !isAdmin && remainingSeconds > 0;
   const nextLessonMeta = data.nextLessonId
     ? allLessons.find((l) => l.id === data.nextLessonId)
     : null;
@@ -194,8 +222,76 @@ export function LessonLearningPage() {
   const editorMeta = LESSON_EDITOR_METADATA[data.lesson.id];
   const catTheme = getCategoryTheme(data.course.categoryId);
 
+  const syllabusSidebar = (sidebarOpen || mobileSyllabusOpen) && (
+    <aside
+      className={cn(
+        'lg:col-span-3 min-w-0 rounded-[12px] border border-[#E5E1EF] bg-white p-4 lg:sticky lg:top-20 max-h-[70vh] lg:max-h-[80vh] overflow-y-auto space-y-4 shadow-xs',
+        !sidebarOpen && 'lg:hidden',
+        !mobileSyllabusOpen && 'hidden lg:block'
+      )}
+    >
+      <ProgressBar
+        value={completedCount}
+        max={allLessons.length}
+        label={`Tiến độ (${completedCount}/${allLessons.length})`}
+        showPercent
+        size="sm"
+      />
+      <div className="space-y-3 pt-2 border-t border-[#E5E1EF]">
+        {data.chapters.map((ch) => (
+          <div key={ch.id}>
+            <p className="text-[12px] font-semibold text-[#171329] mb-1.5">{ch.title}</p>
+            <ul className="space-y-0.5">
+              {ch.lessons.map((l) => {
+                const active = l.id === data.lesson.id;
+                const locked = Boolean(l.isLocked) && !isAdmin;
+                return (
+                  <li key={l.id}>
+                    {locked ? (
+                      <div
+                        title="Hoàn thành bài học trước để mở khóa"
+                        className="flex items-center gap-2 px-2.5 py-1.5 rounded-[6px] text-[13px] text-[#94A3B8] cursor-not-allowed select-none"
+                      >
+                        <Lock className="h-3.5 w-3.5 shrink-0 text-[#94A3B8]" />
+                        <span className="truncate">{l.title}</span>
+                      </div>
+                    ) : (
+                      <Link
+                        to={ROUTES.CLIENT.LESSON_LEARNING(l.id)}
+                        className={cn(
+                          'flex items-center gap-2 px-2.5 py-1.5 rounded-[6px] text-[13px] transition-colors',
+                          active
+                            ? 'bg-[#6D28D9] text-white font-medium'
+                            : 'text-[#334155] hover:bg-[#F8FAFC]'
+                        )}
+                      >
+                        <CheckCircle2
+                          className={cn(
+                            'h-3.5 w-3.5 shrink-0',
+                            l.isCompleted
+                              ? active
+                                ? 'text-[#7CEBCB]'
+                                : 'text-[#16834A]'
+                              : active
+                                ? 'text-white/70'
+                                : 'text-[#94A3B8]'
+                          )}
+                        />
+                        <span className="truncate">{l.title}</span>
+                      </Link>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </aside>
+  );
+
   return (
-    <div className="space-y-5">
+    <div className={cn('space-y-4', isPracticeLesson && 'pb-6')}>
       {/* Top context bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#E5E1EF]">
         <Breadcrumb
@@ -206,7 +302,7 @@ export function LessonLearningPage() {
             { label: data.lesson.title },
           ]}
         />
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="outline"
             size="sm"
@@ -225,94 +321,90 @@ export function LessonLearningPage() {
           >
             {sidebarOpen ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeftOpen className="h-4 w-4" />}
           </IconButton>
-          <Button
-            variant={data.isCompleted ? 'secondary' : 'primary'}
-            size="sm"
-            loading={toggling}
-            disabled={isWaitingMinStudy}
-            title={
-              isWaitingMinStudy
-                ? 'Cần học tối thiểu 60% thời lượng bài học trước khi đánh dấu hoàn thành'
-                : undefined
-            }
-            leftIcon={isWaitingMinStudy ? <Clock className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" />}
-            onClick={handleToggleComplete}
-          >
-            {completeButtonLabel}
-          </Button>
+          {isPracticeLesson ? (
+            <>
+              {data.isCompleted ? (
+                <Badge tone="success" icon={<CheckCircle2 className="h-3.5 w-3.5" />}>
+                  Đã hoàn thành
+                </Badge>
+              ) : isAdmin ? (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  loading={toggling}
+                  leftIcon={<CheckCircle2 className="h-4 w-4" />}
+                  onClick={handleToggleComplete}
+                >
+                  Hoàn thành bài học
+                </Button>
+              ) : (
+                <Badge tone="brand">Đạt Accepted để hoàn thành</Badge>
+              )}
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={!data.prevLessonId}
+                leftIcon={<ChevronLeft className="h-4 w-4" />}
+                onClick={() =>
+                  data.prevLessonId && navigate(ROUTES.CLIENT.LESSON_LEARNING(data.prevLessonId))
+                }
+              >
+                Bài trước
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={!data.nextLessonId || isNextLocked}
+                title={isNextLocked ? 'Hoàn thành bài học hiện tại để mở khóa bài tiếp theo' : undefined}
+                rightIcon={isNextLocked ? <Lock className="h-3.5 w-3.5" /> : <ChevronRight className="h-4 w-4" />}
+                onClick={() =>
+                  data.nextLessonId && !isNextLocked && navigate(ROUTES.CLIENT.LESSON_LEARNING(data.nextLessonId))
+                }
+              >
+                Bài tiếp theo
+              </Button>
+            </>
+          ) : (
+            <Button
+              variant={data.isCompleted ? 'secondary' : 'primary'}
+              size="sm"
+              loading={toggling}
+              disabled={isWaitingMinStudy}
+              title={
+                isWaitingMinStudy
+                  ? 'Cần học tối thiểu 60% thời lượng bài học trước khi đánh dấu hoàn thành'
+                  : undefined
+              }
+              leftIcon={isWaitingMinStudy ? <Clock className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" />}
+              onClick={handleToggleComplete}
+            >
+              {completeButtonLabel}
+            </Button>
+          )}
         </div>
       </div>
 
-      {/* 3-Zone Learning Workspace */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Zone 1: Course Syllabus Sidebar */}
-        {(sidebarOpen || mobileSyllabusOpen) && (
-          <aside
-            className={cn(
-              'lg:col-span-3 min-w-0 rounded-[12px] border border-[#E5E1EF] bg-white p-4 lg:sticky lg:top-20 max-h-[70vh] lg:max-h-[80vh] overflow-y-auto space-y-4 shadow-xs',
-              !sidebarOpen && 'lg:hidden',
-              !mobileSyllabusOpen && 'hidden lg:block'
-            )}
-          >
-            <ProgressBar
-              value={completedCount}
-              max={allLessons.length}
-              label={`Tiến độ (${completedCount}/${allLessons.length})`}
-              showPercent
-              size="sm"
+      {isPracticeLesson && data.lesson.problemId ? (
+        <div className={cn(sidebarOpen || mobileSyllabusOpen ? 'grid grid-cols-1 lg:grid-cols-12 gap-6 items-start' : '')}>
+          {syllabusSidebar}
+          <div className={cn('min-w-0', sidebarOpen && 'lg:col-span-9')}>
+            <ProblemCodingWorkspace
+              problemId={data.lesson.problemId}
+              onAccepted={refreshLessonQuietly}
+              lessonContext={{
+                chapterTitle: data.chapter.title,
+                lessonTitle: data.lesson.title,
+                lessonContentMarkdown: data.lesson.contentMarkdown,
+                resources: data.resources,
+              }}
             />
-            <div className="space-y-3 pt-2 border-t border-[#E5E1EF]">
-              {data.chapters.map((ch) => (
-                <div key={ch.id}>
-                  <p className="text-[12px] font-semibold text-[#171329] mb-1.5">{ch.title}</p>
-                  <ul className="space-y-0.5">
-                    {ch.lessons.map((l) => {
-                      const active = l.id === data.lesson.id;
-                      const locked = Boolean(l.isLocked) && !isAdmin;
-                      return (
-                        <li key={l.id}>
-                          {locked ? (
-                            <div
-                              title="Hoàn thành bài học trước để mở khóa"
-                              className="flex items-center gap-2 px-2.5 py-1.5 rounded-[6px] text-[13px] text-[#94A3B8] cursor-not-allowed select-none"
-                            >
-                              <Lock className="h-3.5 w-3.5 shrink-0 text-[#94A3B8]" />
-                              <span className="truncate">{l.title}</span>
-                            </div>
-                          ) : (
-                            <Link
-                              to={ROUTES.CLIENT.LESSON_LEARNING(l.id)}
-                              className={cn(
-                                'flex items-center gap-2 px-2.5 py-1.5 rounded-[6px] text-[13px] transition-colors',
-                                active
-                                  ? 'bg-[#6D28D9] text-white font-medium'
-                                  : 'text-[#334155] hover:bg-[#F8FAFC]'
-                              )}
-                            >
-                              <CheckCircle2
-                                className={cn(
-                                  'h-3.5 w-3.5 shrink-0',
-                                  l.isCompleted
-                                    ? active
-                                      ? 'text-[#7CEBCB]'
-                                      : 'text-[#16834A]'
-                                    : active
-                                      ? 'text-white/70'
-                                      : 'text-[#94A3B8]'
-                                )}
-                              />
-                              <span className="truncate">{l.title}</span>
-                            </Link>
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          </aside>
-        )}
+          </div>
+        </div>
+      ) : (
+        /* 3-Zone Theory Learning Workspace */
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Zone 1: Course Syllabus Sidebar */}
+          {syllabusSidebar}
 
         {/* Zone 2: Main Lesson Video & Reading Content */}
         <article
@@ -354,24 +446,6 @@ export function LessonLearningPage() {
             <MarkdownRenderer content={data.lesson.contentMarkdown} />
           ) : (
             <p className="text-[14px] text-[#637189]">Bài học này chưa có nội dung.</p>
-          )}
-
-          {/* Related Problems Quick Callout */}
-          {data.relatedProblems.length > 0 && (
-            <div className="rounded-[10px] border border-[#99E2DC] bg-[#DFF7F5]/60 p-4 space-y-2.5">
-              <p className="text-[14px] font-semibold text-[#087F8C]">
-                Thực hành ngay bài tập gắn với bài học này
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {data.relatedProblems.map((prb) => (
-                  <Link key={prb.id} to={ROUTES.CLIENT.PROBLEM_WORKSPACE(prb.id)}>
-                    <Button size="sm" variant="secondary" leftIcon={<FileCode2 className="h-3.5 w-3.5" />}>
-                      {prb.code} — {prb.title} ({prb.difficulty})
-                    </Button>
-                  </Link>
-                ))}
-              </div>
-            </div>
           )}
 
           <footer className="pt-6 border-t border-[#E5E1EF] flex flex-wrap items-center justify-between gap-3">
@@ -501,33 +575,11 @@ export function LessonLearningPage() {
                   </ul>
                 )}
               </div>
-
-              <div className="space-y-2 pt-3 border-t border-[#E5E1EF]">
-                <h3 className="text-[13px] font-semibold text-[#17243A]">Bài tập thực hành liên quan</h3>
-                {data.relatedProblems.length === 0 ? (
-                  <p className="text-[13px] text-[#637189]">Chưa có bài tập gắn với bài học này.</p>
-                ) : (
-                  <ul className="space-y-2">
-                    {data.relatedProblems.map((prb) => (
-                      <li key={prb.id}>
-                        <Link
-                          to={ROUTES.CLIENT.PROBLEM_WORKSPACE(prb.id)}
-                          className="flex items-center justify-between gap-2 p-2.5 rounded-[8px] border border-[#E5E1EF] hover:border-[#6D28D9] hover:bg-[#F3E8FF]/40 text-[13px]"
-                        >
-                          <span className="inline-flex items-center gap-1.5 font-medium text-[#17243A] truncate">
-                            <FileCode2 className="h-3.5 w-3.5 text-[#087F8C] shrink-0" />
-                            {prb.code} — {prb.title}
-                          </span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
             </div>
           )}
         </aside>
-      </div>
+        </div>
+      )}
     </div>
   );
 }
