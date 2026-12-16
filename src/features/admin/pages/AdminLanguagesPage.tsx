@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { AdminRefreshButton } from '@/features/admin/components/AdminRefreshButton';
 import { Pencil, Plus } from 'lucide-react';
-import { MOCK_PROGRAMMING_LANGUAGES } from '@/mocks/data/programming-languages.mock';
+import { JUDGE_LANGUAGE_PRESETS } from '@/config/judge-language-presets';
 import { adminService } from '@/services';
 import { PageHeader } from '@/shared/components/data-display/PageHeader';
 import { Table, type ColumnDef } from '@/shared/components/data-display/Table';
@@ -18,40 +18,7 @@ import { Switch } from '@/shared/components/ui/Switch';
 import { Textarea } from '@/shared/components/ui/Textarea';
 import type { ProgrammingLanguage } from '@/shared/types/judge.types';
 
-const EXTRA_PRESETS = [
-  {
-    code: 'ruby',
-    name: 'Ruby',
-    judge0LanguageId: 72,
-    monacoLanguage: 'ruby',
-    defaultTemplate: `# Viết mã giải của bạn tại đây\nputs "Hello, CodeLearn!"\n`,
-  },
-  {
-    code: 'dart',
-    name: 'Dart',
-    judge0LanguageId: 90,
-    monacoLanguage: 'dart',
-    defaultTemplate: `void main() {\n  // Viết mã giải của bạn tại đây\n}\n`,
-  },
-  {
-    code: 'scala',
-    name: 'Scala',
-    judge0LanguageId: 81,
-    monacoLanguage: 'scala',
-    defaultTemplate: `object Main extends App {\n  // Viết mã giải của bạn tại đây\n}\n`,
-  },
-];
-
-const LANGUAGE_PRESETS = [
-  ...MOCK_PROGRAMMING_LANGUAGES.map((l) => ({
-    code: l.code,
-    name: l.name,
-    judge0LanguageId: l.judge0LanguageId,
-    monacoLanguage: l.monacoLanguage,
-    defaultTemplate: l.defaultTemplate,
-  })),
-  ...EXTRA_PRESETS,
-];
+const LANGUAGE_PRESETS = JUDGE_LANGUAGE_PRESETS;
 
 export function AdminLanguagesPage() {
   const { showToast } = useToast();

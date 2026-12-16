@@ -56,6 +56,7 @@ import { Tabs } from '@/shared/components/ui/Tabs';
 import { Textarea } from '@/shared/components/ui/Textarea';
 import type {
   Chapter,
+  Course,
   EmbeddingStatus,
   LearningResource,
   LearningResourceType,
@@ -120,6 +121,7 @@ export function AdminLessonsPage() {
   const [videoFilter, setVideoFilter] = useState<VideoFilter>('');
   const [sortBy, setSortBy] = useState<LessonSortOption>('order');
 
+  const [courses, setCourses] = useState<Course[]>([]);
   const [chapters, setChapters] = useState<Array<Chapter & { courseTitle: string }>>([]);
   const [lessons, setLessons] = useState<LessonRow[]>([]);
   const [resources, setResources] = useState<Array<LearningResource & { lessonTitle: string }>>([]);
@@ -140,6 +142,9 @@ export function AdminLessonsPage() {
   const [videoUrl, setVideoUrl] = useState('');
   const [durationMinutes, setDurationMinutes] = useState(20);
   const [orderIndex, setOrderIndex] = useState(1);
+  const [lessonType, setLessonType] = useState<'Theory' | 'Practice'>('Theory');
+  const [problemId, setProblemId] = useState('');
+  const [insertAfterLessonId, setInsertAfterLessonId] = useState('');
   const [isPublished, setIsPublished] = useState(true);
   const [fieldErrors, setFieldErrors] = useState<StudioFieldErrors>({});
   const [saveIndicator, setSaveIndicator] = useState<SaveIndicator>('idle');
@@ -175,12 +180,14 @@ export function AdminLessonsPage() {
     setLoading(true);
     setError('');
     try {
-      const [chs, les, rsrc, prbs] = await Promise.all([
+      const [crs, chs, les, rsrc, prbs] = await Promise.all([
+        adminService.getCourses(),
         adminService.getChapters(),
         adminService.getLessons(chapterFilter || undefined),
         adminService.getResources(),
         adminService.getProblems(),
       ]);
+      setCourses(crs);
       setChapters(chs);
       setLessons(les);
       setResources(rsrc);
@@ -251,6 +258,16 @@ export function AdminLessonsPage() {
     () => (editing ? problems.filter((p) => p.lessonId === editing.id) : []),
     [editing, problems]
   );
+
+  const formCourse = useMemo(() => {
+    const ch = chapters.find((c) => c.id === formChapterId);
+    return ch ? courses.find((crs) => crs.id === ch.courseId) : undefined;
+  }, [chapters, courses, formChapterId]);
+
+  const chapterProblems = useMemo(() => {
+    if (!formCourse) return problems;
+    return problems.filter((p) => p.categoryId === formCourse.categoryId || p.id === problemId);
+  }, [problems, formCourse, problemId]);
 
   // Overview stats
   const totalLessonsCount = lessons.length;
@@ -335,6 +352,9 @@ export function AdminLessonsPage() {
     setVideoUrl('');
     setDurationMinutes(20);
     setOrderIndex(nextOrder);
+    setLessonType('Theory');
+    setProblemId('');
+    setInsertAfterLessonId('');
     setIsPublished(false);
     setObjectivesText('');
     setPrerequisitesText('');
@@ -372,6 +392,9 @@ export function AdminLessonsPage() {
     setVideoUrl(rowVideo);
     setDurationMinutes(row.durationMinutes);
     setOrderIndex(row.orderIndex);
+    setLessonType(row.lessonType ?? 'Theory');
+    setProblemId(row.problemId ?? '');
+    setInsertAfterLessonId('');
     setIsPublished(row.isPublished);
     setObjectivesText(meta?.objectives.join('\n') ?? '');
     setPrerequisitesText(meta?.prerequisites.join('\n') ?? '');
@@ -465,6 +488,9 @@ export function AdminLessonsPage() {
         durationMinutes,
         orderIndex,
         isPublished: nextPublished,
+        lessonType,
+        problemId: lessonType === 'Practice' ? problemId || null : null,
+        insertAfterLessonId: !editing && insertAfterLessonId ? insertAfterLessonId : null,
       });
 
       if (!editing && pendingResources.length > 0) {
@@ -910,6 +936,82 @@ export function AdminLessonsPage() {
                     onChange={(e) => setOrderIndex(Math.max(1, Number(e.target.value) || 1))}
                   />
                 </FormField>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 items-start">
+                <FormField label="Loại mục học" htmlFor="studio-type">
+                  <Select
+                    id="studio-type"
+                    value={lessonType}
+                    onChange={(e) => {
+                      const next = e.target.value as 'Theory' | 'Practice';
+                      setLessonType(next);
+                      if (next === 'Practice' && !problemId && chapterProblems[0]) {
+                        setProblemId(chapterProblems[0].id);
+                      }
+                    }}
+                    options={[
+                      { value: 'Theory', label: 'Bài học lý thuyết (Video/Markdown)' },
+                      { value: 'Practice', label: 'Bài tập thực hành (Code)' },
+                    ]}
+                  />
+                </FormField>
+
+                {lessonType === 'Practice' && (
+                  <FormField
+                    label="Bài tập lập trình"
+                    htmlFor="studio-problem"
+                    required
+                    hint={
+                      formCourse
+                        ? `Chỉ hiển thị bài tập thuộc danh mục của khóa học "${formCourse.title}".`
+                        : undefined
+                    }
+                  >
+                    <Select
+                      id="studio-problem"
+                      value={problemId}
+                      onChange={(e) => setProblemId(e.target.value)}
+                      options={[
+                        {
+                          value: '',
+                          label:
+                            chapterProblems.length > 0
+                              ? '-- Chọn bài tập --'
+                              : '-- Chưa có bài tập thuộc danh mục khóa học này --',
+                        },
+                        ...chapterProblems.map((p) => ({
+                          value: p.id,
+                          label: `${p.code} — ${p.title} (${p.difficulty})`,
+                        })),
+                      ]}
+                    />
+                  </FormField>
+                )}
+
+                {!editing && (
+                  <FormField
+                    label="Vị trí đặt trong chương"
+                    htmlFor="studio-insert-after"
+                    hint="Tự động đẩy thứ tự các bài phía sau."
+                  >
+                    <Select
+                      id="studio-insert-after"
+                      value={insertAfterLessonId}
+                      onChange={(e) => setInsertAfterLessonId(e.target.value)}
+                      options={[
+                        { value: '', label: 'Theo số thứ tự (mặc định cuối chương)' },
+                        ...lessons
+                          .filter((l) => l.chapterId === formChapterId)
+                          .sort((a, b) => a.orderIndex - b.orderIndex)
+                          .map((l) => ({
+                            value: l.id,
+                            label: `Ngay sau: ${l.orderIndex}. ${l.title}`,
+                          })),
+                      ]}
+                    />
+                  </FormField>
+                )}
               </div>
 
               <div className="pt-1">

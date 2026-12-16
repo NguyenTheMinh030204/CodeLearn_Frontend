@@ -23,7 +23,7 @@ import { Select } from '@/shared/components/ui/Select';
 import { Switch } from '@/shared/components/ui/Switch';
 import { Textarea } from '@/shared/components/ui/Textarea';
 import type { Problem, ProblemDifficulty, ProblemType, ProgrammingLanguage } from '@/shared/types/judge.types';
-import type { Category, Lesson } from '@/shared/types/learning.types';
+import type { Category } from '@/shared/types/learning.types';
 
 type ProblemRow = Problem & {
   categoryName: string;
@@ -35,13 +35,23 @@ type ProblemRow = Problem & {
 
 const PAGE_SIZE = 10;
 
+const PROBLEM_TYPE_LABELS: Record<ProblemType, string> = {
+  Algorithm: 'Thuật toán & Cấu trúc dữ liệu (Stdin/Stdout)',
+  DatabaseSQL: 'Truy vấn SQL (Cơ sở dữ liệu mẫu)',
+  ShellScript: 'Lệnh Shell / Bash',
+  FrontendLogic: 'Logic Frontend (JS/TS)',
+  FrontendUI: 'Giao diện Web (HTML/CSS/React Xem trực tiếp)',
+  OOP: 'Lập trình hướng đối tượng (OOP)',
+  DebugFix: 'Tìm & sửa lỗi mã nguồn (Debugging)',
+  ApiBackend: 'Xử lý logic Backend / API',
+};
+
 export function AdminProblemsPage() {
   const { showToast } = useToast();
   const [testCaseProblem, setTestCaseProblem] = useState<ProblemRow | null>(null);
 
   const [problems, setProblems] = useState<ProblemRow[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
-  const [lessons, setLessons] = useState<Array<Lesson & { chapterTitle: string; courseTitle?: string }>>([]);
   const [languages, setLanguages] = useState<ProgrammingLanguage[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -55,10 +65,10 @@ export function AdminProblemsPage() {
   const [code, setCode] = useState('');
   const [title, setTitle] = useState('');
   const [categoryId, setCategoryId] = useState('');
-  const [lessonId, setLessonId] = useState('');
   const [difficulty, setDifficulty] = useState<ProblemDifficulty>('Easy');
   const [problemType, setProblemType] = useState<ProblemType>('Algorithm');
   const [timeLimitMs, setTimeLimitMs] = useState(2000);
+  const [attemptDurationMinutes, setAttemptDurationMinutes] = useState('');
   const [descriptionMarkdown, setDescriptionMarkdown] = useState('');
   const [sqlInitScript, setSqlInitScript] = useState('');
   const [isPublished, setIsPublished] = useState(true);
@@ -72,16 +82,14 @@ export function AdminProblemsPage() {
     setLoading(true);
     setError('');
     try {
-      const [prbs, cats, langs, lsns] = await Promise.all([
+      const [prbs, cats, langs] = await Promise.all([
         adminService.getProblems(),
         adminService.getCategories(),
         adminService.getLanguages(),
-        adminService.getLessons(),
       ]);
       setProblems(prbs);
       setCategories(cats);
       setLanguages(langs);
-      setLessons(lsns);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể tải danh sách bài tập.');
     } finally {
@@ -119,10 +127,10 @@ export function AdminProblemsPage() {
     setCode(`CL-${String(maxNum + 1).padStart(3, '0')}`);
     setTitle('');
     setCategoryId(categories[0]?.id ?? '');
-    setLessonId('');
     setDifficulty('Easy');
     setProblemType('Algorithm');
     setTimeLimitMs(2000);
+    setAttemptDurationMinutes('');
     setDescriptionMarkdown('### Mô tả bài toán\n\n### Định dạng đầu vào\n\n### Định dạng đầu ra\n');
     setSqlInitScript('');
     setIsPublished(true);
@@ -135,10 +143,12 @@ export function AdminProblemsPage() {
     setCode(row.code);
     setTitle(row.title);
     setCategoryId(row.categoryId);
-    setLessonId(row.lessonId ?? '');
     setDifficulty(row.difficulty);
     setProblemType(row.problemType);
     setTimeLimitMs(row.timeLimitMs);
+    setAttemptDurationMinutes(
+      row.attemptDurationMinutes != null ? String(row.attemptDurationMinutes) : ''
+    );
     setDescriptionMarkdown(row.descriptionMarkdown);
     setSqlInitScript(row.sqlInitScript ?? '');
     setIsPublished(row.isPublished);
@@ -167,7 +177,7 @@ export function AdminProblemsPage() {
       return;
     }
     if (timeLimitMs <= 0) {
-      showToast('Giới hạn thời gian phải lớn hơn 0.', 'error');
+      showToast('Giới hạn chạy code (ms) phải lớn hơn 0.', 'error');
       return;
     }
     setSaving(true);
@@ -177,11 +187,14 @@ export function AdminProblemsPage() {
         code: editing ? editing.code : code,
         title,
         categoryId,
-        lessonId: lessonId || null,
+        lessonId: editing?.lessonId ?? null,
         difficulty,
         problemType,
         timeLimitMs,
         memoryLimitKb: editing?.memoryLimitKb ?? 262144,
+        attemptDurationMinutes: attemptDurationMinutes.trim()
+          ? Math.max(1, Number.parseInt(attemptDurationMinutes, 10) || 0)
+          : null,
         descriptionMarkdown,
         sqlInitScript: problemType === 'DatabaseSQL' ? sqlInitScript : '',
         isPublished,
@@ -262,7 +275,7 @@ export function AdminProblemsPage() {
       header: 'Cấu hình',
       render: (row) => (
         <span className="text-[12px] text-[#5A5A5C]">
-          {row.problemType} • {row.languageCount} ngôn ngữ • {row.testCaseCount} test
+          {PROBLEM_TYPE_LABELS[row.problemType] ?? row.problemType} • {row.languageCount} ngôn ngữ • {row.testCaseCount} test
         </span>
       ),
     },
@@ -493,7 +506,7 @@ export function AdminProblemsPage() {
             </FormField>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <FormField label="Danh mục" htmlFor="prb-cat" required>
               <Select
                 id="prb-cat"
@@ -502,32 +515,15 @@ export function AdminProblemsPage() {
                 options={categories.map((c) => ({ value: c.id, label: c.name }))}
               />
             </FormField>
-            <FormField label="Gắn vào bài học (tùy chọn)" htmlFor="prb-lesson">
-              <Select
-                id="prb-lesson"
-                value={lessonId}
-                onChange={(e) => setLessonId(e.target.value)}
-                options={[
-                  { value: '', label: 'Không gắn (Thư viện bài tập)' },
-                  ...lessons.map((l) => ({
-                    value: l.id,
-                    label: `${l.title} (${l.chapterTitle})`,
-                  })),
-                ]}
-              />
-            </FormField>
             <FormField label="Loại bài tập" htmlFor="prb-type" required>
               <Select
                 id="prb-type"
                 value={problemType}
                 onChange={(e) => setProblemType(e.target.value as ProblemType)}
-                options={[
-                  { value: 'Algorithm', label: 'Algorithm' },
-                  { value: 'DatabaseSQL', label: 'DatabaseSQL' },
-                  { value: 'ShellScript', label: 'ShellScript' },
-                  { value: 'FrontendLogic', label: 'FrontendLogic' },
-                  { value: 'FrontendUI', label: 'FrontendUI (Live Preview)' },
-                ]}
+                options={(Object.keys(PROBLEM_TYPE_LABELS) as ProblemType[]).map((type) => ({
+                  value: type,
+                  label: PROBLEM_TYPE_LABELS[type],
+                }))}
               />
             </FormField>
             <FormField label="Độ khó" htmlFor="prb-diff" required>
@@ -542,13 +538,23 @@ export function AdminProblemsPage() {
                 ]}
               />
             </FormField>
-            <FormField label="Thời gian (ms)" htmlFor="prb-time">
+            <FormField label="Giới hạn chạy code (ms)" htmlFor="prb-time">
               <Input
                 id="prb-time"
                 type="number"
                 min={100}
                 value={timeLimitMs}
                 onChange={(e) => setTimeLimitMs(Number(e.target.value) || 0)}
+              />
+            </FormField>
+            <FormField label="Thời lượng làm bài (phút)" htmlFor="prb-duration">
+              <Input
+                id="prb-duration"
+                type="number"
+                min={1}
+                placeholder="Không giới hạn"
+                value={attemptDurationMinutes}
+                onChange={(e) => setAttemptDurationMinutes(e.target.value)}
               />
             </FormField>
           </div>
