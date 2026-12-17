@@ -212,18 +212,27 @@ export const learningApiService = {
 
   async getCourses(
     _userId: string,
-    filters?: { search?: string; categoryId?: string; level?: CourseLevel | ''; enrolledOnly?: boolean }
+    filters?: {
+      search?: string;
+      categoryId?: string;
+      level?: CourseLevel | '';
+      enrolledOnly?: boolean;
+      page?: number;
+      pageSize?: number;
+      signal?: AbortSignal;
+    }
   ): Promise<CourseListItem[]> {
     const params = new URLSearchParams();
     if (filters?.search?.trim()) params.set('search', filters.search.trim());
     if (filters?.categoryId) params.set('categoryId', filters.categoryId);
     if (filters?.level) params.set('level', filters.level);
     if (filters?.enrolledOnly) params.set('enrolledOnly', 'true');
-    params.set('page', '1');
-    params.set('pageSize', '100');
+    params.set('page', String(filters?.page ?? 1));
+    params.set('pageSize', String(filters?.pageSize ?? 100));
 
     const res = await apiRequest<PaginatedResult<BackendCourseListItemDto>>(
-      `/v1/courses?${params.toString()}`
+      `/v1/courses?${params.toString()}`,
+      { signal: filters?.signal }
     );
     return res.items.map(mapCourseListItem);
   },

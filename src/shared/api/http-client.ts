@@ -103,10 +103,18 @@ export interface RequestOptions {
   auth?: boolean;
   skipRefresh?: boolean;
   keepalive?: boolean;
+  signal?: AbortSignal;
 }
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = 'GET', body, auth = true, skipRefresh = false, keepalive = false } = options;
+  const {
+    method = 'GET',
+    body,
+    auth = true,
+    skipRefresh = false,
+    keepalive = false,
+    signal,
+  } = options;
 
   const execute = async (): Promise<Response> => {
     const headers = new Headers();
@@ -128,6 +136,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
       headers,
       body: isFormData ? body : body !== undefined ? JSON.stringify(body) : undefined,
       keepalive,
+      signal,
     });
   };
 

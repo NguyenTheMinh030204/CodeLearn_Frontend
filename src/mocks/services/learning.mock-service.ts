@@ -144,20 +144,43 @@ export const learningMockService = {
 
   async getCourses(
     userId: string,
-    filters?: { search?: string; categoryId?: string; level?: CourseLevel | ''; enrolledOnly?: boolean }
+    filters?: {
+      search?: string;
+      categoryId?: string;
+      level?: CourseLevel | '';
+      enrolledOnly?: boolean;
+      page?: number;
+      pageSize?: number;
+      signal?: AbortSignal;
+    }
   ): Promise<CourseListItem[]> {
     await simulateDelay();
-    const search = filters?.search?.trim().toLowerCase() ?? '';
+    if (filters?.signal?.aborted) {
+      throw new DOMException('Aborted', 'AbortError');
+    }
+
+    const normalizeText = (value: string) =>
+      value
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/g, 'd')
+        .replace(/Đ/g, 'D')
+        .toLowerCase();
+
+    const tokens = normalizeText(filters?.search?.trim() ?? '')
+      .split(/\s+/)
+      .filter(Boolean);
     const published = mockStore.courses.filter((c) => c.isPublished && !c.deletedAt);
 
     let items = published.map((c) => buildCourseListItem(c, userId));
 
-    if (search) {
-      items = items.filter(
-        (c) =>
-          c.title.toLowerCase().includes(search) ||
-          (c.description ?? '').toLowerCase().includes(search)
-      );
+    if (tokens.length > 0) {
+      items = items.filter((c) => {
+        const haystack = normalizeText(
+          `${c.title} ${c.code} ${c.slug} ${c.categoryName} ${c.description ?? ''}`
+        );
+        return tokens.every((token) => haystack.includes(token));
+      });
     }
     if (filters?.categoryId) {
       items = items.filter((c) => c.categoryId === filters.categoryId);
@@ -167,6 +190,12 @@ export const learningMockService = {
     }
     if (filters?.enrolledOnly) {
       items = items.filter((c) => c.isEnrolled);
+    }
+
+    if (filters?.pageSize && filters.pageSize > 0) {
+      const page = Math.max(1, filters.page ?? 1);
+      const start = (page - 1) * filters.pageSize;
+      items = items.slice(start, start + filters.pageSize);
     }
 
     return items;

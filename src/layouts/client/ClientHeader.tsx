@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  ArrowRight,
   Award,
   Bell,
   BookOpen,
@@ -9,6 +10,7 @@ import {
   History,
   KeyRound,
   LayoutDashboard,
+  Loader2,
   LogOut,
   Menu,
   Search,
@@ -16,25 +18,27 @@ import {
   User as UserIcon,
   X,
 } from 'lucide-react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { useNotifications } from '@/app/providers/NotificationProvider';
 import { ROUTES } from '@/app/routes/route-paths';
+import { learningService, type CourseListItem } from '@/services';
 import { Avatar } from '@/shared/components/ui/Avatar';
 import { BrandLogo } from '@/shared/components/ui/BrandLogo';
 import { Button } from '@/shared/components/ui/Button';
 import { IconButton } from '@/shared/components/ui/IconButton';
 import { ThemeToggle } from '@/shared/components/ui/ThemeToggle';
+import { useDebounce } from '@/shared/hooks/useDebounce';
+import { getCourseLevelMeta } from '@/shared/types/learning.types';
 import { cn } from '@/shared/utils/cn';
 import { formatRelativeTime } from '@/shared/utils/format';
-import {
-  HeaderCategoryMenu,
-  MobileCategoryMenu,
-  useHeaderCategories,
-} from '@/layouts/client/HeaderCategoryMenu';
 
 const MAIN_NAV = [
+  { to: ROUTES.CLIENT.HOME, label: 'Trang chủ' },
+  { to: ROUTES.CLIENT.COURSES, label: 'Khóa học' },
   { to: ROUTES.CLIENT.PROBLEMS, label: 'Luyện tập' },
+  { to: ROUTES.CLIENT.CONTESTS, label: 'Thi đấu' },
+  { to: ROUTES.CLIENT.ROADMAP, label: 'Lộ trình' },
   { to: ROUTES.CLIENT.LEADERBOARD, label: 'Bảng xếp hạng' },
 ];
 
@@ -42,13 +46,14 @@ export function ClientHeader() {
   const { user, logout } = useAuth();
   const { notifications, unreadCount, markAsRead, markAllAsRead } = useNotifications();
   const navigate = useNavigate();
-  const {
-    categories,
-    coursesByCategory,
-    loading: categoriesLoading,
-  } = useHeaderCategories(user?.id ?? '');
+  const location = useLocation();
 
   const [searchQuery, setSearchQuery] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [suggestions, setSuggestions] = useState<CourseListItem[]>([]);
+  const [suggestionsLoading, setSuggestionsLoading] = useState(false);
+  const [activeSuggestionIdx, setActiveSuggestionIdx] = useState(-1);
+  const debouncedSearch = useDebounce(searchQuery.trim(), 250);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -57,11 +62,16 @@ export function ClientHeader() {
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
     .slice(0, 4);
 
+  const searchRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
+      if (searchRef.current && !searchRef.current.contains(e.target as Node)) {
+        setSearchOpen(false);
+      }
       if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
         setNotifOpen(false);
       }
@@ -69,16 +79,101 @@ export function ClientHeader() {
         setMenuOpen(false);
       }
     };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSearchOpen(false);
+      }
+    };
     document.addEventListener('mousedown', handleOutside);
-    return () => document.removeEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, []);
+
+  useEffect(() => {
+    if (searchOpen) {
+      searchInputRef.current?.focus();
+    }
+  }, [searchOpen]);
+
+  useEffect(() => {
+    if (location.pathname === ROUTES.CLIENT.COURSES) {
+      const q = new URLSearchParams(location.search).get('q') ?? '';
+      setSearchQuery(q);
+    }
+  }, [location.pathname, location.search]);
+
+  useEffect(() => {
+    if (!searchOpen || debouncedSearch.length < 2) {
+      setSuggestions([]);
+      setSuggestionsLoading(false);
+      setActiveSuggestionIdx(-1);
+      return;
+    }
+
+    const controller = new AbortController();
+    setSuggestionsLoading(true);
+
+    learningService
+      .getCourses(user?.id ?? '', {
+        search: debouncedSearch,
+        page: 1,
+        pageSize: 5,
+        signal: controller.signal,
+      })
+      .then((items) => {
+        if (!controller.signal.aborted) {
+          setSuggestions(items);
+          setActiveSuggestionIdx(-1);
+        }
+      })
+      .catch((err) => {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        if (!controller.signal.aborted) {
+          setSuggestions([]);
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setSuggestionsLoading(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, [searchOpen, debouncedSearch, user?.id]);
 
   const handleSearch = (e: FormEvent) => {
     e.preventDefault();
     const q = searchQuery.trim();
     if (!q) return;
+    setSearchOpen(false);
     setMobileOpen(false);
+    setActiveSuggestionIdx(-1);
     navigate(`${ROUTES.CLIENT.COURSES}?q=${encodeURIComponent(q)}`);
+  };
+
+  const handleSelectSuggestion = (course: CourseListItem) => {
+    setSearchOpen(false);
+    setMobileOpen(false);
+    setActiveSuggestionIdx(-1);
+    navigate(ROUTES.CLIENT.COURSE_DETAIL(course.id));
+  };
+
+  const handleSearchKeyDown = (e: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (suggestions.length === 0) return;
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setActiveSuggestionIdx((prev) => (prev + 1) % suggestions.length);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActiveSuggestionIdx((prev) => (prev <= 0 ? suggestions.length - 1 : prev - 1));
+    } else if (e.key === 'Enter' && activeSuggestionIdx >= 0 && suggestions[activeSuggestionIdx]) {
+      e.preventDefault();
+      handleSelectSuggestion(suggestions[activeSuggestionIdx]);
+    }
   };
 
   const handleLogout = async () => {
@@ -91,7 +186,7 @@ export function ClientHeader() {
     <header className="fixed top-0 left-0 right-0 z-30 h-16 bg-white/95 dark:bg-[#241747]/95 backdrop-blur-sm border-b border-[#E5E1EF] dark:border-[#362666] shadow-xs print:hidden">
       <div className="w-full max-w-7xl mx-auto h-full px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-3">
         {/* Left: Logo + Main Nav */}
-        <div className="flex items-center gap-2 xl:gap-6 min-w-0">
+        <div className="flex items-center gap-3 xl:gap-6 min-w-0">
           <Link
             to={ROUTES.CLIENT.HOME}
             className="inline-flex items-center text-[#171329] dark:text-[#F8FAFC] shrink-0"
@@ -100,18 +195,13 @@ export function ClientHeader() {
           </Link>
 
           <nav aria-label="Điều hướng chính" className="hidden lg:flex items-center gap-0.5 xl:gap-1">
-            <HeaderCategoryMenu
-              categories={categories}
-              coursesByCategory={coursesByCategory}
-              loading={categoriesLoading}
-            />
             {MAIN_NAV.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
                 className={({ isActive }) =>
                   cn(
-'px-2 xl:px-3 py-1.5 rounded-[6px] text-[13px] xl:text-[14px] font-medium transition-colors whitespace-nowrap',
+                    'px-2.5 py-1.5 rounded-[6px] text-[13.5px] font-medium transition-colors whitespace-nowrap',
                     isActive
                       ? 'bg-[#F3E8FF] text-[#6D28D9] dark:bg-[#6D28D9]/20 dark:text-[#E9D5FF]'
                       : 'text-[#625B75] hover:text-[#171329] hover:bg-[#F5F3FF] dark:text-[#94A3B8] dark:hover:text-[#F8FAFC] dark:hover:bg-[#211B3D]'
@@ -126,17 +216,124 @@ export function ClientHeader() {
 
         {/* Right: Search, Notifications, User Menu */}
         <div className="flex items-center gap-2 shrink-0">
-          <form onSubmit={handleSearch} className="hidden md:flex items-center relative">
-            <Search className="h-4 w-4 text-[#888888] absolute left-3.5 pointer-events-none" />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Tìm kiếm khóa học..."
-              aria-label="Tìm kiếm khóa học"
-              className="h-10 w-64 lg:w-80 xl:w-96 pl-10 pr-3.5 rounded-[10px] border border-[#E5E1EF] bg-[#F8FAFC] text-[14px] text-[#171329] placeholder:text-[#94A3B8] focus:bg-white focus:border-[#6D28D9] focus:outline-none transition-colors dark:border-[#362666] dark:bg-[#1A1033] dark:text-[#F8FAFC] dark:focus:border-[#A855F7]"
-            />
-          </form>
+          <div ref={searchRef} className="relative flex items-center">
+            {searchOpen ? (
+              <div className="relative">
+                <form
+                  onSubmit={handleSearch}
+                  className="flex items-center relative animate-dropdown-in"
+                >
+                  <Search className="h-4 w-4 text-[#64748B] absolute left-3 pointer-events-none" />
+                  <input
+                    ref={searchInputRef}
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    onKeyDown={handleSearchKeyDown}
+                    placeholder="Tìm kiếm khóa học..."
+                    aria-label="Tìm kiếm khóa học"
+                    aria-expanded={searchQuery.trim().length >= 2}
+                    aria-autocomplete="list"
+                    className="h-9 w-48 sm:w-72 pl-9 pr-8 rounded-[8px] border border-[#6D28D9] bg-white text-[13.5px] text-[#171329] placeholder:text-[#94A3B8] focus:outline-none dark:border-[#A855F7] dark:bg-[#1A1033] dark:text-[#F8FAFC]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (searchQuery) {
+                        setSearchQuery('');
+                        searchInputRef.current?.focus();
+                      } else {
+                        setSearchOpen(false);
+                      }
+                    }}
+                    aria-label={searchQuery ? 'Xóa từ khóa' : 'Đóng tìm kiếm'}
+                    className="absolute right-2 p-0.5 rounded text-[#64748B] hover:text-[#0F172A] dark:hover:text-white cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </form>
+
+                {searchQuery.trim().length >= 2 && (
+                  <div
+                    role="listbox"
+                    aria-label="Gợi ý khóa học"
+                    className="absolute right-0 mt-2 w-[calc(100vw-2rem)] sm:w-96 bg-white dark:bg-[#1A1033] border border-[#E5E1EF] dark:border-[#362666] rounded-[10px] shadow-lg overflow-hidden z-40 animate-dropdown-in"
+                  >
+                    {suggestionsLoading ? (
+                      <div className="px-4 py-5 flex items-center justify-center gap-2 text-[13px] text-[#64748B] dark:text-[#94A3B8]">
+                        <Loader2 className="h-4 w-4 animate-spin text-[#6D28D9]" />
+                        <span>Đang tìm khóa học...</span>
+                      </div>
+                    ) : suggestions.length === 0 ? (
+                      <div className="px-4 py-5 text-center text-[13px] text-[#64748B] dark:text-[#94A3B8]">
+                        Không tìm thấy khóa học phù hợp với &ldquo;{searchQuery.trim()}&rdquo;
+                      </div>
+                    ) : (
+                      <ul className="divide-y divide-[#F1F5F9] dark:divide-[#2D1F54]">
+                        {suggestions.map((course, idx) => {
+                          const isActive = idx === activeSuggestionIdx;
+                          return (
+                            <li key={course.id} role="option" aria-selected={isActive}>
+                              <button
+                                type="button"
+                                onMouseEnter={() => setActiveSuggestionIdx(idx)}
+                                onClick={() => handleSelectSuggestion(course)}
+                                className={cn(
+                                  'w-full px-3.5 py-2.5 text-left flex items-start gap-3 transition-colors cursor-pointer',
+                                  isActive
+                                    ? 'bg-[#F5F3FF] dark:bg-[#2E1F5E]'
+                                    : 'hover:bg-[#F8FAFC] dark:hover:bg-[#241747]'
+                                )}
+                              >
+                                <BookOpen className="h-4 w-4 text-[#6D28D9] dark:text-[#C084FC] mt-0.5 shrink-0" />
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-[11px] font-mono font-semibold text-[#6D28D9] dark:text-[#C084FC] bg-[#F3E8FF] dark:bg-[#6D28D9]/20 px-1.5 py-0.5 rounded shrink-0">
+                                      {course.code}
+                                    </span>
+                                    <span className="text-[13px] font-medium text-[#171329] dark:text-[#F8FAFC] truncate">
+                                      {course.title}
+                                    </span>
+                                  </div>
+                                  <div className="mt-0.5 flex items-center gap-2 text-[11.5px] text-[#64748B] dark:text-[#94A3B8]">
+                                    <span className="truncate">{course.categoryName}</span>
+                                    <span>•</span>
+                                    <span>{getCourseLevelMeta(course.level).label}</span>
+                                    <span>•</span>
+                                    <span>{course.lessonCount} bài học</span>
+                                  </div>
+                                </div>
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={(e) => handleSearch(e as unknown as FormEvent)}
+                      className="w-full px-3.5 py-2.5 border-t border-[#E5E1EF] dark:border-[#362666] bg-[#FAF8FF] dark:bg-[#241747] text-[12.5px] font-medium text-[#6D28D9] dark:text-[#C084FC] hover:bg-[#F3E8FF] dark:hover:bg-[#2E1F5E] flex items-center justify-between transition-colors cursor-pointer"
+                    >
+                      <span className="truncate">
+                        Xem tất cả kết quả cho &ldquo;{searchQuery.trim()}&rdquo;
+                      </span>
+                      <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <IconButton
+                label="Tìm kiếm khóa học"
+                variant="outline"
+                size="md"
+                onClick={() => setSearchOpen(true)}
+              >
+                <Search className="h-4 w-4" />
+              </IconButton>
+            )}
+          </div>
 
           <ThemeToggle size="md" />
 
@@ -153,7 +350,7 @@ export function ClientHeader() {
                 <Bell className="h-4 w-4" />
                 {unreadCount > 0 && (
                   <span className="absolute -top-1 -right-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#6D28D9] px-1 text-[10px] font-bold text-white tabular-nums">
-                    {unreadCount > 9 ? '9+ ' : unreadCount}
+                    {unreadCount > 9 ? '9+' : unreadCount}
                   </span>
                 )}
               </IconButton>
@@ -420,11 +617,6 @@ export function ClientHeader() {
                 </form>
 
                 <nav className="space-y-1">
-                  <MobileCategoryMenu
-                    categories={categories}
-                    coursesByCategory={coursesByCategory}
-                    onNavigate={() => setMobileOpen(false)}
-                  />
                   {MAIN_NAV.map((item) => (
                     <NavLink
                       key={item.to}

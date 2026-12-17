@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   BarChart3,
@@ -33,10 +33,11 @@ import {
   type Category,
   type CourseLevel,
 } from '@/shared/types/learning.types';
+import { useDebounce } from '@/shared/hooks/useDebounce';
 import { cn } from '@/shared/utils/cn';
 import { formatCourseDuration } from '@/shared/utils/format';
 
-type SortKey = 'newest' | 'title_asc' | 'lessons_desc' | 'rating_desc' | 'duration_desc';
+type SortKey = 'relevance' | 'newest' | 'title_asc' | 'lessons_desc' | 'rating_desc' | 'duration_desc';
 type DurationBucket = 'short' | 'medium' | 'long';
 
 const RATING_FILTER_OPTIONS: Array<{ value: number; label: string }> = [
@@ -66,51 +67,106 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
   const [error, setError] = useState('');
 
   const [search, setSearch] = useState(searchParams.get('q') ?? '');
+  const debouncedSearch = useDebounce(search, 300);
   const [categoryId, setCategoryId] = useState(searchParams.get('category') ?? '');
   const [selectedLevels, setSelectedLevels] = useState<CourseLevel[]>([]);
   const [selectedRatings, setSelectedRatings] = useState<number[]>([]);
   const [selectedDurations, setSelectedDurations] = useState<DurationBucket[]>([]);
-  const [sortBy, setSortBy] = useState<SortKey>('newest');
+  const [sortBy, setSortBy] = useState<SortKey>(
+    (searchParams.get('q') ?? '').trim() ? 'relevance' : 'newest'
+  );
   const [page, setPage] = useState(1);
+  const [reloadTick, setReloadTick] = useState(0);
+  const prevHasSearchRef = useRef(Boolean((searchParams.get('q') ?? '').trim()));
   const PAGE_SIZE = 9;
+
+  const urlQ = searchParams.get('q') ?? '';
+  const urlCategory = searchParams.get('category') ?? '';
 
   useEffect(() => {
     setPage(1);
-  }, [search, categoryId, selectedLevels, selectedRatings, selectedDurations, sortBy, enrolledOnly]);
+  }, [debouncedSearch, categoryId, selectedLevels, selectedRatings, selectedDurations, sortBy, enrolledOnly]);
 
   useEffect(() => {
-    const qParam = searchParams.get('q');
-    const catParam = searchParams.get('category');
-    if (qParam !== null) setSearch(qParam);
-    if (catParam !== null) setCategoryId(catParam);
-  }, [searchParams]);
+    setSearch(urlQ);
+  }, [urlQ]);
 
-  const loadData = async () => {
+  useEffect(() => {
+    setCategoryId(urlCategory);
+  }, [urlCategory]);
+
+  useEffect(() => {
+    const trimmed = debouncedSearch.trim();
+    const hasSearch = Boolean(trimmed);
+
+    if (hasSearch && !prevHasSearchRef.current) {
+      setSortBy('relevance');
+    } else if (!hasSearch && prevHasSearchRef.current && sortBy === 'relevance') {
+      setSortBy('newest');
+    }
+    prevHasSearchRef.current = hasSearch;
+
+    if (trimmed !== urlQ) {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (trimmed) next.set('q', trimmed);
+          else next.delete('q');
+          return next;
+        },
+        { replace: true }
+      );
+    }
+  }, [debouncedSearch, urlQ, setSearchParams, sortBy]);
+
+  useEffect(() => {
+    let active = true;
+    learningService
+      .getCategories()
+      .then((cats) => {
+        if (active) setCategories(cats);
+      })
+      .catch(() => {
+        // Category chips are optional; main course fetch surfaces errors if API is unreachable.
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
     if (enrolledOnly && !user) return;
+    const controller = new AbortController();
     const userId = user?.id ?? '';
-    setLoading(true);
-    setError('');
-    try {
-      const [cats, list] = await Promise.all([
-        learningService.getCategories(),
-        learningService.getCourses(userId, {
-          search,
+
+    const fetchCourses = async () => {
+      setLoading(true);
+      setError('');
+      try {
+        const list = await learningService.getCourses(userId, {
+          search: debouncedSearch,
           categoryId,
           enrolledOnly,
-        }),
-      ]);
-      setCategories(cats);
-      setCourses(list);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể tải danh sách khóa học.');
-    } finally {
-      setLoading(false);
-    }
-  };
+          signal: controller.signal,
+        });
+        if (!controller.signal.aborted) {
+          setCourses(list);
+        }
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        if (!controller.signal.aborted) {
+          setError(err instanceof Error ? err.message : 'Không thể tải danh sách khóa học.');
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    };
 
-  useEffect(() => {
-    void loadData();
-  }, [user?.id, search, categoryId, enrolledOnly]);
+    void fetchCourses();
+    return () => controller.abort();
+  }, [user?.id, debouncedSearch, categoryId, enrolledOnly, reloadTick]);
 
   const filteredCourses = courses.filter((course) => {
     if (selectedLevels.length > 0 && !selectedLevels.includes(course.level)) {
@@ -133,13 +189,16 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
     return true;
   });
 
-  const sortedCourses = [...filteredCourses].sort((a, b) => {
-    if (sortBy === 'title_asc') return a.title.localeCompare(b.title, 'vi');
-    if (sortBy === 'lessons_desc') return b.lessonCount - a.lessonCount;
-    if (sortBy === 'rating_desc') return (b.averageRating ?? 0) - (a.averageRating ?? 0);
-    if (sortBy === 'duration_desc') return b.totalDurationMinutes - a.totalDurationMinutes;
-    return b.createdAt.localeCompare(a.createdAt);
-  });
+  const sortedCourses =
+    sortBy === 'relevance'
+      ? filteredCourses
+      : [...filteredCourses].sort((a, b) => {
+          if (sortBy === 'title_asc') return a.title.localeCompare(b.title, 'vi');
+          if (sortBy === 'lessons_desc') return b.lessonCount - a.lessonCount;
+          if (sortBy === 'rating_desc') return (b.averageRating ?? 0) - (a.averageRating ?? 0);
+          if (sortBy === 'duration_desc') return b.totalDurationMinutes - a.totalDurationMinutes;
+          return b.createdAt.localeCompare(a.createdAt);
+        });
 
   const hasActiveFilters = Boolean(
     search.trim() ||
@@ -164,10 +223,20 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
 
   const handleResetFilters = () => {
     setSearch('');
-    handleSelectCategory('');
+    setCategoryId('');
     setSelectedLevels([]);
     setSelectedRatings([]);
     setSelectedDurations([]);
+    if (sortBy === 'relevance') setSortBy('newest');
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete('q');
+        next.delete('category');
+        return next;
+      },
+      { replace: true }
+    );
   };
 
   return (
@@ -313,6 +382,7 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as SortKey)}
             options={[
+              ...(search.trim() ? [{ value: 'relevance', label: 'Phù hợp nhất' }] : []),
               { value: 'newest', label: 'Mới nhất' },
               { value: 'title_asc', label: 'Tên A → Z' },
               { value: 'lessons_desc', label: 'Nhiều bài học nhất' },
@@ -494,7 +564,7 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
           {loading ? (
             <CardGridSkeleton count={6} />
           ) : error ? (
-            <ErrorState message={error} onRetry={loadData} />
+            <ErrorState message={error} onRetry={() => setReloadTick((n) => n + 1)} />
           ) : sortedCourses.length === 0 ? (
             <EmptyState
               title={
