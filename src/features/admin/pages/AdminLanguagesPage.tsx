@@ -1,8 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { AdminRefreshButton } from '@/features/admin/components/AdminRefreshButton';
 import { Pencil, Plus } from 'lucide-react';
-import { JUDGE_LANGUAGE_PRESETS } from '@/config/judge-language-presets';
 import { adminService } from '@/services';
+import type { Judge0CatalogLanguage } from '@/services/admin-judge.api-service';
 import { PageHeader } from '@/shared/components/data-display/PageHeader';
 import { Table, type ColumnDef } from '@/shared/components/data-display/Table';
 import { ErrorState } from '@/shared/components/feedback/ErrorState';
@@ -18,11 +18,12 @@ import { Switch } from '@/shared/components/ui/Switch';
 import { Textarea } from '@/shared/components/ui/Textarea';
 import type { ProgrammingLanguage } from '@/shared/types/judge.types';
 
-const LANGUAGE_PRESETS = JUDGE_LANGUAGE_PRESETS;
-
 export function AdminLanguagesPage() {
   const { showToast } = useToast();
   const [languages, setLanguages] = useState<ProgrammingLanguage[]>([]);
+  const [judge0Catalog, setJudge0Catalog] = useState<Judge0CatalogLanguage[]>([]);
+  const [catalogLoading, setCatalogLoading] = useState(false);
+  const [catalogError, setCatalogError] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [page, setPage] = useState(1);
@@ -32,11 +33,11 @@ export function AdminLanguagesPage() {
   const [editing, setEditing] = useState<ProgrammingLanguage | null>(null);
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
-  const [judge0LanguageId, setJudge0LanguageId] = useState(54);
+  const [judge0LanguageId, setJudge0LanguageId] = useState(71);
   const [monacoLanguage, setMonacoLanguage] = useState('');
   const [defaultTemplate, setDefaultTemplate] = useState('');
   const [isActive, setIsActive] = useState(true);
-  const [selectedPreset, setSelectedPreset] = useState('python');
+  const [selectedCatalogId, setSelectedCatalogId] = useState('custom');
   const [saving, setSaving] = useState(false);
 
   const loadData = async () => {
@@ -51,33 +52,68 @@ export function AdminLanguagesPage() {
     }
   };
 
+  const loadJudge0Catalog = async () => {
+    setCatalogLoading(true);
+    setCatalogError('');
+    try {
+      const items = await adminService.getJudge0LanguageCatalog();
+      setJudge0Catalog(items);
+      return items;
+    } catch (err) {
+      setCatalogError(
+        err instanceof Error
+          ? err.message
+          : 'Không thể tải danh sách ngôn ngữ từ Judge0. Bạn vẫn có thể nhập thủ công.'
+      );
+      return [];
+    } finally {
+      setCatalogLoading(false);
+    }
+  };
+
   useEffect(() => {
     void loadData();
+    void loadJudge0Catalog();
   }, []);
 
-  const applyPreset = (presetCode: string) => {
-    setSelectedPreset(presetCode);
-    if (presetCode === 'custom') return;
-    const preset = LANGUAGE_PRESETS.find((p) => p.code === presetCode);
-    if (!preset) return;
-    setCode(preset.code);
-    setName(preset.name);
-    setJudge0LanguageId(preset.judge0LanguageId);
-    setMonacoLanguage(preset.monacoLanguage);
-    setDefaultTemplate(preset.defaultTemplate);
+  const applyCatalogSelection = (
+    catalogId: string,
+    catalogItems: Judge0CatalogLanguage[] = judge0Catalog
+  ) => {
+    setSelectedCatalogId(catalogId);
+    if (catalogId === 'custom') return;
+    const item = catalogItems.find((p) => String(p.judge0LanguageId) === catalogId);
+    if (!item) return;
+    setCode(item.suggestedCode);
+    setName(item.name);
+    setJudge0LanguageId(item.judge0LanguageId);
+    setMonacoLanguage(item.suggestedMonacoLanguage);
+    setDefaultTemplate(item.suggestedDefaultTemplate);
   };
 
   const openCreate = () => {
     setEditing(null);
     setIsActive(true);
-    applyPreset('python');
+    if (judge0Catalog.length > 0) {
+      const preferred =
+        judge0Catalog.find((l) => l.suggestedCode === 'python') ?? judge0Catalog[0];
+      applyCatalogSelection(String(preferred.judge0LanguageId));
+    } else {
+      setSelectedCatalogId('custom');
+      setCode('');
+      setName('');
+      setJudge0LanguageId(71);
+      setMonacoLanguage('');
+      setDefaultTemplate('');
+      void loadJudge0Catalog();
+    }
     setModalOpen(true);
   };
 
   const openEdit = (row: ProgrammingLanguage) => {
     setEditing(row);
-    const matched = LANGUAGE_PRESETS.find((p) => p.code === row.code);
-    setSelectedPreset(matched ? matched.code : 'custom');
+    const matched = judge0Catalog.find((p) => p.judge0LanguageId === row.judge0LanguageId);
+    setSelectedCatalogId(matched ? String(matched.judge0LanguageId) : 'custom');
     setCode(row.code);
     setName(row.name);
     setJudge0LanguageId(row.judge0LanguageId);
@@ -138,7 +174,7 @@ export function AdminLanguagesPage() {
     },
     {
       key: 'judge0',
-      header: 'Judge0 ID (Minh họa)',
+      header: 'Judge0 ID',
       render: (row) => <span className="text-[13px] text-[#5A5A5C]">{row.judge0LanguageId}</span>,
     },
     {
@@ -209,18 +245,25 @@ export function AdminLanguagesPage() {
       >
         <form onSubmit={handleSave} className="space-y-4">
           <FormField
-            label="Chọn nhanh từ danh sách ngôn ngữ chuẩn"
+            label="Chọn nhanh từ danh sách ngôn ngữ Judge0"
             htmlFor="lang-preset"
-            hint="Chọn ngôn ngữ để tự động nạp mã, Monaco Mode, Judge0 ID và mã nguồn mẫu."
+            hint={
+              catalogLoading
+                ? 'Đang tải danh sách ngôn ngữ trực tiếp từ máy chủ Judge0...'
+                : catalogError
+                  ? catalogError
+                  : `Đã tải ${judge0Catalog.length} ngôn ngữ từ Judge0. Chọn để tự động điền thông tin.`
+            }
           >
             <Select
               id="lang-preset"
-              value={selectedPreset}
-              onChange={(e) => applyPreset(e.target.value)}
+              value={selectedCatalogId}
+              disabled={catalogLoading}
+              onChange={(e) => applyCatalogSelection(e.target.value)}
               options={[
-                ...LANGUAGE_PRESETS.map((p) => ({
-                  value: p.code,
-                  label: `${p.name} (${p.code})`,
+                ...judge0Catalog.map((p) => ({
+                  value: String(p.judge0LanguageId),
+                  label: `${p.name} (ID ${p.judge0LanguageId})`,
                 })),
                 { value: 'custom', label: 'Tùy chỉnh thủ công...' },
               ]}

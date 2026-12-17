@@ -217,7 +217,8 @@ export const judgeApiService = {
     userId: string,
     problemId: string,
     languageId: string,
-    sourceCode: string
+    sourceCode: string,
+    contestId?: string
   ): Promise<SubmissionDetailView> {
     const accepted = await apiRequest<SubmitCodeAcceptedResponse>('/v1/judge/submit', {
       method: 'POST',
@@ -225,6 +226,7 @@ export const judgeApiService = {
         problemId,
         languageId,
         sourceCode,
+        contestId: contestId ?? null,
       },
     });
 

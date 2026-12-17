@@ -1,13 +1,31 @@
 export type ProblemDifficulty = 'Easy' | 'Medium' | 'Hard';
+
+export const PROBLEM_DIFFICULTY_LABELS: Record<ProblemDifficulty, string> = {
+  Easy: 'Dễ',
+  Medium: 'Trung bình',
+  Hard: 'Khó',
+};
+
+export function getProblemDifficultyLabel(difficulty: string): string {
+  return PROBLEM_DIFFICULTY_LABELS[difficulty as ProblemDifficulty] ?? difficulty;
+}
 export type ProblemType =
   | 'Algorithm'
   | 'DatabaseSQL'
-  | 'ShellScript'
   | 'FrontendLogic'
   | 'FrontendUI'
   | 'OOP'
   | 'DebugFix'
   | 'ApiBackend';
+
+export interface ProblemTypeMeta {
+  code: ProblemType;
+  label: string;
+  description: string;
+  gradingMode: string;
+  requiresSqlInitScript: boolean;
+  supportsLivePreview: boolean;
+}
 
 export type SubmissionStatus =
   | 'Pending'

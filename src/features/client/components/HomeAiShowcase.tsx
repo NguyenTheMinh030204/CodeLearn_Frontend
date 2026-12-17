@@ -28,7 +28,7 @@ const AI_SCENARIOS: AiScenario[] = [
       'Chỉ ra nguyên nhân lỗi biên dịch, lỗi logic hoặc trường hợp biên và gợi ý hướng khắc phục.',
     modeLabel: 'Chế độ: Gỡ lỗi',
     filename: 'binary_search.cpp',
-    statusText: 'Wrong Answer • Test 2',
+    statusText: 'Sai kết quả • Test 2',
     statusClass: 'text-[#FBBF24]',
     codeLines: [
       { num: 1, text: 'int left = 0, right = n - 1;' },

@@ -4,15 +4,11 @@ import {
   CheckCircle2,
   Clock,
   Compass,
-  Eye,
   FileCode2,
   Layers,
-  MessageCircle,
-  Play,
   PlayCircle,
   Star,
   Terminal,
-  ThumbsUp,
   Users,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -23,21 +19,26 @@ import homePracticeBgUrl from '@/assets/images/home-practice-bg.webp';
 import { CodeShowcase } from '@/features/client/components/CodeShowcase';
 import { CourseIllustration } from '@/features/client/components/CourseIllustration';
 import { HomeAiShowcase } from '@/features/client/components/HomeAiShowcase';
+import { getProblemDifficultyLabel } from '@/shared/types/judge.types';
 import {
   judgeService,
   learningService,
+  roadmapService,
   type CourseListItem,
-  type FeaturedVideoItem,
   type ProblemListItem,
 } from '@/services';
+import type { RoadmapItem } from '@/services/roadmap.api-service';
 import { ProgressBar } from '@/shared/components/data-display/ProgressBar';
 import { EmptyState } from '@/shared/components/feedback/EmptyState';
 import { PageSkeleton } from '@/shared/components/feedback/LoadingState';
 import { Badge } from '@/shared/components/ui/Badge';
 import { Button } from '@/shared/components/ui/Button';
-import type { Category } from '@/shared/types/learning.types';
+import { getCourseLevelMeta, type Category } from '@/shared/types/learning.types';
 import { getCategoryTheme } from '@/shared/utils/category-theme';
+import { cn } from '@/shared/utils/cn';
 import { formatCourseDuration } from '@/shared/utils/format';
+
+const MAX_HOME_COURSES = 6;
 
 const HERO_SNIPPET = `#include <iostream>
 #include <unordered_map>
@@ -60,17 +61,12 @@ const PRACTICE_HIGHLIGHTS = [
   'Lưu đầy đủ lịch sử nộp bài, trạng thái kết quả và mã nguồn để xem lại.',
 ];
 
-function toYouTubeWatchUrl(url: string): string {
-  const match = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/i);
-  return match ? `https://www.youtube.com/watch?v=${match[1]}` : url;
-}
-
 export function ClientHomePage() {
   const { user, openAuthModal } = useAuth();
   const [courses, setCourses] = useState<CourseListItem[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [problems, setProblems] = useState<ProblemListItem[]>([]);
-  const [featuredVideos, setFeaturedVideos] = useState<FeaturedVideoItem[]>([]);
+  const [roadmaps, setRoadmaps] = useState<RoadmapItem[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -80,14 +76,14 @@ export function ClientHomePage() {
       learningService.getCourses(userId),
       learningService.getCategories(),
       judgeService.getProblems(userId),
-      learningService.getFeaturedVideos(8),
+      roadmapService.getRoadmaps().catch(() => [] as RoadmapItem[]),
     ])
-      .then(([crs, cats, prbs, vids]) => {
+      .then(([crs, cats, prbs, rms]) => {
         if (!active) return;
         setCourses(crs);
         setCategories(cats);
         setProblems(prbs);
-        setFeaturedVideos(vids);
+        setRoadmaps(rms);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -119,6 +115,30 @@ export function ClientHomePage() {
     }
     return grouped;
   }, [courses]);
+
+  // Pick 1 representative course per category first so every track is visible on the home page.
+  const featuredCourses = useMemo(() => {
+    const picked: CourseListItem[] = [];
+    const seen = new Set<string>();
+    for (const cat of categories) {
+      const first = coursesByCategory.get(cat.id)?.[0];
+      if (first && !seen.has(first.id)) {
+        seen.add(first.id);
+        picked.push(first);
+      }
+      if (picked.length >= MAX_HOME_COURSES) break;
+    }
+    if (picked.length < MAX_HOME_COURSES) {
+      for (const c of courses) {
+        if (!seen.has(c.id)) {
+          seen.add(c.id);
+          picked.push(c);
+        }
+        if (picked.length >= MAX_HOME_COURSES) break;
+      }
+    }
+    return picked;
+  }, [categories, courses, coursesByCategory]);
 
   if (loading) return <PageSkeleton />;
 
@@ -253,113 +273,113 @@ export function ClientHomePage() {
         </div>
       </section>
 
-      {/* 2. Courses Grouped by Category — Khóa học theo từng danh mục */}
-      <section aria-labelledby="home-courses-heading" className="space-y-10">
-        <h2 id="home-courses-heading" className="sr-only">
-          Khóa học theo danh mục
-        </h2>
+      {/* 2. Featured Courses Showcase — Khóa học nổi bật (6 khóa / 2 hàng gọn gàng) */}
+      <section aria-labelledby="home-courses-heading" className="space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div className="space-y-1">
+            <span className="text-[12px] font-semibold uppercase tracking-wider text-[#6D28D9] dark:text-[#C4B5FD]">
+              Chương trình học
+            </span>
+            <h2
+              id="home-courses-heading"
+              className="text-[22px] sm:text-[24px] font-bold tracking-tight text-[#171329] dark:text-[#F8FAFC]"
+            >
+              Khóa học nổi bật
+            </h2>
+            <p className="text-[14px] text-[#475569] dark:text-[#94A3B8]">
+              Các khóa học tiêu biểu từ nền tảng đến chuyên sâu. Xem và lọc đầy đủ theo danh mục tại trang Khóa học.
+            </p>
+          </div>
+          <Link
+            to={ROUTES.CLIENT.COURSES}
+            className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[#6D28D9] dark:text-[#C4B5FD] hover:underline shrink-0"
+          >
+            <span>Xem tất cả {courses.length} khóa học</span>
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
 
-        {categories.length === 0 ? (
+        {featuredCourses.length === 0 ? (
           <EmptyState
             title="Chưa có khóa học để hiển thị"
             description="Các khóa học lập trình sẽ xuất hiện tại đây sau khi được xuất bản."
           />
         ) : (
-          categories.map((cat) => {
-            const categoryCourses = coursesByCategory.get(cat.id) ?? [];
-            return (
-              <div key={cat.id} className="space-y-4">
-                <div>
-                  <span className="text-[12px] font-semibold uppercase tracking-wider text-[#7655E8] dark:text-[#9B6DFF]">
-                    {cat.code}
-                  </span>
-                  <h3 className="text-[20px] sm:text-[22px] font-bold tracking-tight text-[#171329] dark:text-[#F8FAFC] mt-0.5">
-                    Khóa học {cat.name}
-                  </h3>
-                </div>
+          <div className="space-y-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {featuredCourses.map((course) => {
+                const theme = getCategoryTheme(course.categoryId);
+                return (
+                  <Link
+                    key={course.id}
+                    to={ROUTES.CLIENT.COURSE_DETAIL(course.id)}
+                    className="group min-w-0 rounded-[12px] border border-[#E5E1EF] dark:border-[#362666] bg-white dark:bg-[#241747] overflow-hidden hover:border-[#7655E8] dark:hover:border-[#9B6DFF] hover:shadow-sm transition-all duration-200 flex flex-col justify-between"
+                  >
+                    <div>
+                      <CourseIllustration
+                        categoryCode={course.categoryCode}
+                        thumbnailUrl={course.thumbnailUrl}
+                        title={course.title}
+                        className="h-36"
+                      />
+                      <div className="px-5 pt-3.5 pb-4 space-y-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <Badge tone={theme.badgeTone}>{course.categoryName}</Badge>
+                          <span className="text-[12px] font-medium text-[#6D28D9] dark:text-[#C4B5FD]">
+                            {getCourseLevelMeta(course.level).label}
+                          </span>
+                        </div>
+                        <h3 className="text-[15.5px] font-semibold text-[#171329] dark:text-[#F8FAFC] group-hover:text-[#6D28D9] dark:group-hover:text-[#C4B5FD] transition-colors line-clamp-2 leading-snug">
+                          {course.title}
+                        </h3>
+                        <p className="text-[13px] text-[#625B75] dark:text-[#B4ACC9] line-clamp-2 leading-relaxed">
+                          {course.description}
+                        </p>
+                        <div className="pt-1 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[12px] text-[#625B75] dark:text-[#B4ACC9] tabular-nums">
+                          <span className="inline-flex items-center gap-1">
+                            <Clock className="h-3.5 w-3.5 text-[#6D28D9] dark:text-[#C4B5FD]" />
+                            {formatCourseDuration(course.totalDurationMinutes)}
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <Users className="h-3.5 w-3.5 text-[#6D28D9] dark:text-[#C4B5FD]" />
+                            {course.enrolledCount.toLocaleString('vi-VN')} học viên
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <Star className="h-3.5 w-3.5 text-[#F59E0B] fill-[#F59E0B]" />
+                            {course.averageRating != null
+                              ? `${course.averageRating.toFixed(1)} (${course.ratingCount})`
+                              : 'Chưa có đánh giá'}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
 
-                {categoryCourses.length === 0 ? (
-                  <div className="rounded-[12px] border border-dashed border-[#E5E1EF] dark:border-[#362666] bg-white/60 dark:bg-[#241747]/40 px-5 py-6 text-[13.5px] text-[#625B75] dark:text-[#B4ACC9]">
-                    Danh mục này hiện chưa có khóa học nào được xuất bản.
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                    {categoryCourses.map((course) => {
-                      const theme = getCategoryTheme(course.categoryId);
-                      return (
-                        <Link
-                          key={course.id}
-                          to={ROUTES.CLIENT.COURSE_DETAIL(course.id)}
-                          className="group min-w-0 rounded-[12px] border border-[#E5E1EF] dark:border-[#362666] bg-white dark:bg-[#241747] overflow-hidden hover:border-[#7655E8] dark:hover:border-[#9B6DFF] hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between"
-                        >
-                          <div>
-                            <CourseIllustration
-                              categoryCode={course.categoryCode}
-                              thumbnailUrl={course.thumbnailUrl}
-                              title={course.title}
-                              className="h-36"
-                            />
-                            <div className="px-5 pt-3.5 pb-5 space-y-2.5">
-                              <div className="flex flex-wrap items-center justify-between gap-2">
-                                <Badge tone={theme.badgeTone}>{course.categoryName}</Badge>
-                                <span className="text-[12px] font-medium text-[#7655E8] dark:text-[#9B6DFF]">
-                                  {course.level}
-                                </span>
-                              </div>
-                              <h4 className="text-[16px] font-semibold text-[#171329] dark:text-[#F8FAFC] group-hover:text-[#7655E8] dark:group-hover:text-[#9B6DFF] transition-colors line-clamp-2">
-                                {course.title}
-                              </h4>
-                              <p className="text-[13.5px] text-[#625B75] dark:text-[#B4ACC9] line-clamp-2 leading-relaxed">
-                                {course.description}
-                              </p>
-                              <div className="pt-1 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[12px] text-[#625B75] dark:text-[#B4ACC9] tabular-nums">
-                                <span className="inline-flex items-center gap-1">
-                                  <Clock className="h-3.5 w-3.5 text-[#7655E8] dark:text-[#9B6DFF]" />
-                                  {formatCourseDuration(course.totalDurationMinutes)}
-                                </span>
-                                <span className="inline-flex items-center gap-1">
-                                  <Users className="h-3.5 w-3.5 text-[#7655E8] dark:text-[#9B6DFF]" />
-                                  {course.enrolledCount.toLocaleString('vi-VN')} học viên
-                                </span>
-                                <span className="inline-flex items-center gap-1">
-                                  <Star className="h-3.5 w-3.5 text-[#F59E0B] fill-[#F59E0B]" />
-                                  {course.averageRating != null
-                                    ? `${course.averageRating.toFixed(1)} (${course.ratingCount})`
-                                    : 'Chưa có đánh giá'}
-                                </span>
-                              </div>
-                            </div>
-                          </div>
-
-                          <div className="px-5 pb-5 pt-3.5 border-t border-[#F1F5F9] dark:border-[#362666]">
-                            {course.isEnrolled ? (
-                              <ProgressBar
-                                value={course.completedLessonsCount}
-                                max={course.lessonCount}
-                                label={`Đã học ${course.completedLessonsCount}/${course.lessonCount} bài`}
-                                showPercent
-                                size="sm"
-                              />
-                            ) : (
-                              <div className="flex items-center justify-between text-[12.5px] text-[#625B75] dark:text-[#B4ACC9]">
-                                <span className="inline-flex items-center gap-1.5">
-                                  <Layers className="h-3.5 w-3.5 text-[#7655E8] dark:text-[#9B6DFF]" />
-                                  {course.chapterCount} chương • {course.lessonCount} bài học
-                                </span>
-                                <span className="font-medium text-[#7655E8] dark:text-[#9B6DFF] group-hover:translate-x-0.5 transition-transform">
-                                  Xem khóa học →
-                                </span>
-                              </div>
-                            )}
-                          </div>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            );
-          })
+                    <div className="px-5 pb-4 pt-3 border-t border-[#F1F5F9] dark:border-[#362666]">
+                      {course.isEnrolled ? (
+                        <ProgressBar
+                          value={course.completedLessonsCount}
+                          max={course.lessonCount}
+                          label={`Đã học ${course.completedLessonsCount}/${course.lessonCount} bài`}
+                          showPercent
+                          size="sm"
+                        />
+                      ) : (
+                        <div className="flex items-center justify-between text-[12.5px] text-[#625B75] dark:text-[#B4ACC9]">
+                          <span className="inline-flex items-center gap-1.5">
+                            <Layers className="h-3.5 w-3.5 text-[#6D28D9] dark:text-[#C4B5FD]" />
+                            {course.chapterCount} chương • {course.lessonCount} bài học
+                          </span>
+                          <span className="font-medium text-[#6D28D9] dark:text-[#C4B5FD] group-hover:translate-x-0.5 transition-transform">
+                            Xem khóa học →
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
         )}
       </section>
 
@@ -443,7 +463,7 @@ export function ClientHomePage() {
                           : 'error'
                     }
                   >
-                    {p.difficulty}
+                    {getProblemDifficultyLabel(p.difficulty)}
                   </Badge>
                 </Link>
               ))}
@@ -497,101 +517,166 @@ export function ClientHomePage() {
         </div>
       </section>
 
-      {/* 5. Featured Videos — Video nổi bật từ các bài học */}
-      <section aria-labelledby="home-videos-heading" className="space-y-6">
+      {/* 6. Learning Roadmaps — Lộ trình học tập */}
+      <section aria-labelledby="home-roadmap-heading" className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-          <div>
-            <span className="text-[12px] font-semibold uppercase tracking-wider text-[#7655E8] dark:text-[#9B6DFF]">
-              Video nổi bật
+          <div className="space-y-1 max-w-2xl">
+            <span className="text-[12px] font-semibold uppercase tracking-wider text-[#6D28D9] dark:text-[#C4B5FD]">
+              Lộ trình học tập
             </span>
             <h2
-              id="home-videos-heading"
-              className="text-[22px] sm:text-[24px] font-bold tracking-tight text-[#171329] dark:text-[#F8FAFC] mt-1"
+              id="home-roadmap-heading"
+              className="text-[22px] sm:text-[24px] font-bold tracking-tight text-[#171329] dark:text-[#F8FAFC]"
             >
-              Video bài giảng nổi bật
+              Học theo lộ trình bài bản
             </h2>
+            <p className="text-[14px] text-[#475569] dark:text-[#94A3B8]">
+              Các khóa học được sắp xếp sẵn theo trình tự từ nền tảng đến nâng cao để bạn luôn biết bước tiếp theo cần học gì.
+            </p>
           </div>
           <Link
-            to={ROUTES.CLIENT.COURSES}
-            className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[#7655E8] dark:text-[#9B6DFF] hover:underline shrink-0"
+            to={ROUTES.CLIENT.ROADMAP}
+            className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[#6D28D9] dark:text-[#C4B5FD] hover:underline shrink-0"
           >
-            <span>Xem thêm khóa học</span>
+            <span>Xem tất cả lộ trình</span>
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
 
-        {featuredVideos.length === 0 ? (
-          <EmptyState
-            title="Chưa có video nổi bật"
-            description="Video từ các bài học sẽ hiển thị tại đây sau khi được xuất bản."
-          />
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {featuredVideos.slice(0, 8).map((video) => (
-              <a
-                key={video.lessonId}
-                href={toYouTubeWatchUrl(video.videoUrl)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group min-w-0 rounded-[14px] border border-[#E5E1EF] dark:border-[#362666] bg-[#F8FAFC] dark:bg-[#241747] overflow-hidden hover:border-[#7655E8] dark:hover:border-[#9B6DFF] hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col"
+        {roadmaps.length > 0 ? (
+          <div
+            className={cn(
+              'grid grid-cols-1 gap-5',
+              roadmaps.length === 1
+                ? 'max-w-2xl'
+                : roadmaps.length === 2
+                  ? 'md:grid-cols-2'
+                  : 'md:grid-cols-2 lg:grid-cols-3'
+            )}
+          >
+            {roadmaps.slice(0, 3).map((rm) => (
+              <Link
+                key={rm.id}
+                to={ROUTES.CLIENT.ROADMAP}
+                className="group rounded-[12px] border border-[#E5E1EF] dark:border-[#362666] bg-white dark:bg-[#241747] p-5 hover:border-[#7655E8] dark:hover:border-[#9B6DFF] transition-colors flex flex-col justify-between gap-5"
               >
-                <div className="relative aspect-video w-full overflow-hidden bg-[#0F172A]">
-                  {video.thumbnailUrl ? (
-                    <img
-                      src={video.thumbnailUrl}
-                      alt={video.title}
-                      loading="lazy"
-                      className="h-full w-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
-                    />
-                  ) : (
-                    <div className="h-full w-full flex items-center justify-center bg-gradient-to-br from-[#1A1033] to-[#362666] text-white/70">
-                      <Play className="h-8 w-8" />
-                    </div>
-                  )}
-
-                  <span className="absolute left-3 bottom-3 inline-flex h-10 w-10 items-center justify-center rounded-[10px] bg-white text-[#171329] shadow-md group-hover:scale-105 transition-transform">
-                    <Play className="h-4 w-4 fill-current ml-0.5" />
-                  </span>
-
-                  <span className="absolute right-3 bottom-3 rounded-full border border-white/80 bg-black/55 px-2.5 py-0.5 text-[12px] font-semibold text-white backdrop-blur-xs tabular-nums">
-                    {video.durationText}
-                  </span>
-                </div>
-
-                <div className="p-4 flex-1 flex flex-col justify-between gap-3">
-                  <h3 className="text-[15px] font-semibold text-[#171329] dark:text-[#F8FAFC] group-hover:text-[#7655E8] dark:group-hover:text-[#9B6DFF] transition-colors line-clamp-2 leading-snug">
-                    {video.title}
-                  </h3>
-
-                  <div className="flex items-center justify-between gap-3 text-[12.5px] text-[#64748B] dark:text-[#94A3B8] tabular-nums">
-                    <span className="inline-flex items-center gap-1.5">
-                      <Eye className="h-3.5 w-3.5" />
-                      <span>
-                        {video.viewCount != null ? video.viewCount.toLocaleString('vi-VN') : '—'}
-                      </span>
+                <div className="space-y-3.5">
+                  <div className="flex items-center justify-between gap-2 text-[12px] text-[#64748B] dark:text-[#94A3B8] tabular-nums">
+                    <span className="font-mono font-semibold text-[#6D28D9] dark:text-[#C4B5FD]">
+                      {rm.code}
                     </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <ThumbsUp className="h-3.5 w-3.5" />
-                      <span>
-                        {video.likeCount != null ? video.likeCount.toLocaleString('vi-VN') : '—'}
-                      </span>
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <MessageCircle className="h-3.5 w-3.5" />
-                      <span>
-                        {video.commentCount != null
-                          ? video.commentCount.toLocaleString('vi-VN')
-                          : '—'}
-                      </span>
+                    <span>
+                      {rm.courseCount} khóa học • {formatCourseDuration(rm.totalDurationMinutes)}
                     </span>
                   </div>
+
+                  <div className="space-y-1">
+                    <h3 className="text-[16.5px] font-bold text-[#0F172A] dark:text-[#F8FAFC] group-hover:text-[#6D28D9] dark:group-hover:text-[#C4B5FD] transition-colors leading-snug">
+                      {rm.title}
+                    </h3>
+                    {rm.description && (
+                      <p className="text-[13px] text-[#475569] dark:text-[#94A3B8] line-clamp-2 leading-relaxed">
+                        {rm.description}
+                      </p>
+                    )}
+                  </div>
+
+                  <ol className="space-y-2 pt-1">
+                    {rm.courses.slice(0, 3).map((course, idx) => (
+                      <li
+                        key={course.courseId}
+                        className="flex items-center gap-2.5 text-[13px] text-[#334155] dark:text-[#E2E8F0]"
+                      >
+                        <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#F5F3FF] dark:bg-[#1A1033] text-[#6D28D9] dark:text-[#C4B5FD] text-[11px] font-semibold shrink-0 tabular-nums">
+                          {idx + 1}
+                        </span>
+                        <span className="truncate">{course.courseTitle}</span>
+                      </li>
+                    ))}
+                    {rm.courses.length > 3 && (
+                      <li className="pl-7 text-[12px] text-[#64748B] dark:text-[#94A3B8]">
+                        +{rm.courses.length - 3} khóa học tiếp theo
+                      </li>
+                    )}
+                  </ol>
                 </div>
-              </a>
+
+                <div className="pt-3.5 border-t border-[#F1F5F9] dark:border-[#362666]">
+                  {user && rm.progressPercent > 0 ? (
+                    <ProgressBar
+                      value={rm.progressPercent}
+                      max={100}
+                      label={`${rm.completedCoursesCount}/${rm.courseCount} khóa hoàn thành`}
+                      showPercent
+                      size="sm"
+                    />
+                  ) : (
+                    <div className="flex items-center justify-between text-[13px]">
+                      <span className="text-[#64748B] dark:text-[#94A3B8] tabular-nums">
+                        {rm.totalLessons} bài học
+                      </span>
+                      <span className="inline-flex items-center gap-1 font-medium text-[#6D28D9] dark:text-[#C4B5FD] group-hover:translate-x-0.5 transition-transform">
+                        <span>Xem lộ trình</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </Link>
             ))}
+          </div>
+        ) : (
+          <div className="rounded-[12px] border border-[#E5E1EF] dark:border-[#362666] bg-white dark:bg-[#241747] p-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <ol className="grid grid-cols-1 sm:grid-cols-3 gap-4 flex-1">
+              <li className="flex items-start gap-3">
+                <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#F5F3FF] dark:bg-[#1A1033] text-[#6D28D9] dark:text-[#C4B5FD] text-[12px] font-bold shrink-0">
+                  1
+                </span>
+                <div>
+                  <p className="text-[14px] font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+                    Chọn đúng định hướng
+                  </p>
+                  <p className="text-[12.5px] text-[#64748B] dark:text-[#94A3B8] mt-0.5">
+                    Lựa chọn lộ trình phù hợp với mục tiêu học tập của bạn.
+                  </p>
+                </div>
+              </li>
+              <li className="flex items-start gap-3">
+                <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#F5F3FF] dark:bg-[#1A1033] text-[#6D28D9] dark:text-[#C4B5FD] text-[12px] font-bold shrink-0">
+                  2
+                </span>
+                <div>
+                  <p className="text-[14px] font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+                    Học theo đúng trình tự
+                  </p>
+                  <p className="text-[12.5px] text-[#64748B] dark:text-[#94A3B8] mt-0.5">
+                    Hoàn thành từng khóa học nối tiếp từ cơ bản đến chuyên sâu.
+                  </p>
+                </div>
+              </li>
+              <li className="flex items-start gap-3">
+                <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#F5F3FF] dark:bg-[#1A1033] text-[#6D28D9] dark:text-[#C4B5FD] text-[12px] font-bold shrink-0">
+                  3
+                </span>
+                <div>
+                  <p className="text-[14px] font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+                    Theo dõi tiến độ liền mạch
+                  </p>
+                  <p className="text-[12.5px] text-[#64748B] dark:text-[#94A3B8] mt-0.5">
+                    Cập nhật tự động số khóa và bài học bạn đã hoàn thành.
+                  </p>
+                </div>
+              </li>
+            </ol>
+
+            <Link to={ROUTES.CLIENT.ROADMAP} className="shrink-0">
+              <Button variant="outline" size="sm" rightIcon={<ArrowRight className="h-3.5 w-3.5" />}>
+                Khám phá lộ trình
+              </Button>
+            </Link>
           </div>
         )}
       </section>
-
     </div>
   );
 }

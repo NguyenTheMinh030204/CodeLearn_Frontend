@@ -28,6 +28,7 @@ import {
 import { Link } from 'react-router-dom';
 import { useAiContext } from '@/app/providers/AiContextProvider';
 import { useAuth } from '@/app/providers/AuthProvider';
+import { getProblemDifficultyLabel } from '@/shared/types/judge.types';
 import { ROUTES } from '@/app/routes/route-paths';
 import {
   judgeService,
@@ -57,7 +58,9 @@ type ConsoleTab = 'preview' | 'input' | 'run' | 'submit';
 
 export interface ProblemCodingWorkspaceProps {
   problemId: string;
+  contestId?: string;
   onAccepted?: () => void | Promise<void>;
+  onSubmitted?: () => void | Promise<void>;
   onWorkspaceLoaded?: (workspace: ProblemWorkspaceData) => void;
   lessonContext?: {
     chapterTitle: string;
@@ -118,7 +121,9 @@ function buildPreviewSrcDoc(sourceCode: string, langCode?: string): string {
 
 export function ProblemCodingWorkspace({
   problemId,
+  contestId,
   onAccepted,
+  onSubmitted,
   onWorkspaceLoaded,
   lessonContext,
 }: ProblemCodingWorkspaceProps) {
@@ -339,11 +344,18 @@ export function ProblemCodingWorkspace({
     setConsoleCollapsed(false);
     setConsoleTab('submit');
     try {
-      const res = await judgeService.submitCode(user.id, workspace.problem.id, selectedLangId, code);
+      const res = await judgeService.submitCode(
+        user.id,
+        workspace.problem.id,
+        selectedLangId,
+        code,
+        contestId
+      );
       setSubmitResult(res);
       setMobileTab('result');
+      void onSubmitted?.();
       if (res.status === 'Accepted') {
-        showToast('Chúc mừng! Bài nộp đạt Accepted.', 'success');
+        showToast('Chúc mừng! Bài nộp đã đạt.', 'success');
         setWorkspace((prev) => (prev ? { ...prev, isSolved: true } : prev));
         await onAccepted?.();
       } else {
@@ -471,7 +483,7 @@ export function ProblemCodingWorkspace({
                       : 'error'
                 }
               >
-                {problem.difficulty}
+                {getProblemDifficultyLabel(problem.difficulty)}
               </Badge>
               <Badge tone="neutral">{categoryName}</Badge>
               {isSolved && (

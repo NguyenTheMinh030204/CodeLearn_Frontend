@@ -1,12 +1,5 @@
 import { useEffect, useState } from 'react';
-import {
-  ArrowRight,
-  Award,
-  CheckCircle2,
-  Circle,
-  Code2,
-  RotateCcw,
-} from 'lucide-react';
+import { CheckCircle2, Circle, RotateCcw } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { ROUTES } from '@/app/routes/route-paths';
@@ -18,53 +11,35 @@ import { EmptyState } from '@/shared/components/feedback/EmptyState';
 import { ErrorState } from '@/shared/components/feedback/ErrorState';
 import { Breadcrumb } from '@/shared/components/navigation/Breadcrumb';
 import { Pagination } from '@/shared/components/navigation/Pagination';
-import { Badge } from '@/shared/components/ui/Badge';
 import { Button } from '@/shared/components/ui/Button';
 import { SearchInput } from '@/shared/components/ui/SearchInput';
 import { Select } from '@/shared/components/ui/Select';
 import type { ProblemDifficulty } from '@/shared/types/judge.types';
 import type { Category } from '@/shared/types/learning.types';
+import { cn } from '@/shared/utils/cn';
 
 const PAGE_SIZE = 12;
 
-function ProgressRing({ percent }: { percent: number }) {
-  const size = 56;
-  const strokeWidth = 5;
-  const radius = (size - strokeWidth) / 2;
-  const circumference = 2 * Math.PI * radius;
-  const clamped = Math.max(0, Math.min(100, percent));
-  const offset = circumference - (clamped / 100) * circumference;
-
-  return (
-    <div className="relative h-14 w-14 shrink-0 flex items-center justify-center">
-      <svg width={size} height={size} className="-rotate-90" aria-hidden="true">
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          fill="none"
-          stroke="#E5E1EF"
-          strokeWidth={strokeWidth}
-        />
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          fill="none"
-          stroke="#6D28D9"
-          strokeWidth={strokeWidth}
-          strokeLinecap="round"
-          strokeDasharray={circumference}
-          strokeDashoffset={offset}
-          className="transition-[stroke-dashoffset] duration-300"
-        />
-      </svg>
-      <span className="absolute text-[12px] font-bold text-[#0F172A] tabular-nums">
-        {clamped}%
-      </span>
-    </div>
-  );
-}
+const DIFFICULTY_STYLES: Record<
+  ProblemDifficulty,
+  { label: string; textClass: string; dotClass: string }
+> = {
+  Easy: {
+    label: 'Dễ',
+    textClass: 'text-[#15803D] dark:text-[#4ADE80]',
+    dotClass: 'bg-[#16A34A]',
+  },
+  Medium: {
+    label: 'Trung bình',
+    textClass: 'text-[#C2410C] dark:text-[#FB923C]',
+    dotClass: 'bg-[#EA580C]',
+  },
+  Hard: {
+    label: 'Khó',
+    textClass: 'text-[#DC2626] dark:text-[#F87171]',
+    dotClass: 'bg-[#DC2626]',
+  },
+};
 
 export function ProblemListPage() {
   const { user, openAuthModal } = useAuth();
@@ -76,9 +51,9 @@ export function ProblemListPage() {
   const [error, setError] = useState('');
 
   const [search, setSearch] = useState('');
-  const [difficulty, setDifficulty] = useState<ProblemDifficulty |''>('');
+  const [difficulty, setDifficulty] = useState<ProblemDifficulty | ''>('');
   const [categoryId, setCategoryId] = useState('');
-  const [status, setStatus] = useState<'solved' |'unsolved' |''>('');
+  const [status, setStatus] = useState<'solved' | 'unsolved' | ''>('');
   const [page, setPage] = useState(1);
 
   const loadData = async () => {
@@ -145,16 +120,16 @@ export function ProblemListPage() {
     {
       key: 'status',
       header: 'Trạng thái',
-      width: '122px',
+      width: '112px',
       render: (row) =>
         row.isSolved ? (
-          <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#15803D] whitespace-nowrap">
-            <CheckCircle2 className="h-4 w-4 text-[#16A34A] shrink-0" />
+          <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#15803D] dark:text-[#4ADE80] whitespace-nowrap">
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
             Đã giải
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1.5 text-[13px] text-[#64748B] whitespace-nowrap">
-            <Circle className="h-4 w-4 text-[#94A3B8] shrink-0" />
+          <span className="inline-flex items-center gap-1.5 text-[13px] text-[#94A3B8] whitespace-nowrap">
+            <Circle className="h-3.5 w-3.5 shrink-0" />
             Chưa giải
           </span>
         ),
@@ -162,9 +137,9 @@ export function ProblemListPage() {
     {
       key: 'code',
       header: 'Mã bài',
-      width: '104px',
+      width: '92px',
       render: (row) => (
-        <span className="inline-flex items-center rounded-[5px] border border-[#E5E7EB] bg-[#F8FAFC] px-2 py-0.5 text-[12px] font-medium text-[#64748B] whitespace-nowrap">
+        <span className="font-mono text-[12px] font-medium text-[#64748B] dark:text-[#94A3B8] whitespace-nowrap">
           {row.code}
         </span>
       ),
@@ -181,7 +156,7 @@ export function ProblemListPage() {
               handleOpenProblem(row.id);
             }
           }}
-          className="font-semibold text-[#0F172A] hover:text-[#6D28D9] hover:underline transition-colors leading-snug"
+          className="text-[14px] font-semibold text-[#0F172A] dark:text-[#F8FAFC] hover:text-[#6D28D9] dark:hover:text-[#C4B5FD] transition-colors leading-snug"
         >
           {row.title}
         </Link>
@@ -190,8 +165,9 @@ export function ProblemListPage() {
     {
       key: 'category',
       header: 'Chủ đề',
+      width: '168px',
       render: (row) => (
-        <span className="inline-flex items-center rounded-[6px] border border-[#E5E7EB] bg-[#F8FAFC] px-2 py-0.5 text-[12px] text-[#475569] whitespace-nowrap">
+        <span className="block text-[13px] text-[#475569] dark:text-[#CBD5E1] truncate max-w-[156px]">
           {row.categoryName}
         </span>
       ),
@@ -199,40 +175,43 @@ export function ProblemListPage() {
     {
       key: 'difficulty',
       header: 'Độ khó',
-      width: '104px',
-      render: (row) => (
-        <Badge
-          tone={
-            row.difficulty === 'Easy' ? 'success' : row.difficulty === 'Medium' ? 'warning' : 'error'
-          }
-          className="min-w-[74px] justify-center"
-        >
-          {row.difficulty}
-        </Badge>
-      ),
+      width: '96px',
+      render: (row) => {
+        const meta = DIFFICULTY_STYLES[row.difficulty];
+        return (
+          <span
+            className={cn(
+              'inline-flex items-center gap-1.5 text-[13px] font-medium whitespace-nowrap',
+              meta.textClass
+            )}
+          >
+            <span className={cn('h-1.5 w-1.5 rounded-full shrink-0', meta.dotClass)} />
+            {meta.label}
+          </span>
+        );
+      },
     },
     {
       key: 'points',
       header: 'Điểm',
-      width: '84px',
+      width: '74px',
       align: 'right',
       render: (row) => (
-        <span className="text-[13px] font-semibold text-[#334155] tabular-nums whitespace-nowrap">
+        <span className="text-[13px] font-medium text-[#475569] dark:text-[#CBD5E1] tabular-nums whitespace-nowrap">
           +{APP_CONFIG.pointsByDifficulty[row.difficulty]}đ
         </span>
       ),
     },
     {
       key: 'action',
-      header: 'Hành động',
+      header: '',
       align: 'right',
-      width: '148px',
+      width: '132px',
       render: (row) => (
         <Button
           variant={row.isSolved ? 'outline' : 'primary'}
           size="sm"
-          className="whitespace-nowrap"
-          rightIcon={!row.isSolved ? <ArrowRight className="h-3.5 w-3.5" /> : undefined}
+          className="h-8 min-w-[104px] justify-center rounded-[7px] text-[12.5px] whitespace-nowrap"
           onClick={(e) => {
             e.stopPropagation();
             handleOpenProblem(row.id);
@@ -245,7 +224,7 @@ export function ProblemListPage() {
   ];
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6 pb-8">
+    <div className="max-w-6xl mx-auto space-y-5 pb-10">
       <Breadcrumb
         items={[
           { label: 'Trang chủ', to: ROUTES.CLIENT.HOME },
@@ -253,120 +232,122 @@ export function ProblemListPage() {
         ]}
       />
 
-      {/* Practice Header & Progress Summary */}
-      <header className="rounded-[12px] border border-[#E5E1EF] bg-white p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-        <div className="space-y-2.5 max-w-2xl">
-          <span className="inline-block text-[11.5px] font-semibold uppercase tracking-wider text-[#6D28D9]">
-            Luyện tập lập trình
-          </span>
-          <h1 className="text-[26px] sm:text-[30px] font-bold tracking-tight text-[#0F172A] leading-tight uppercase">
+      {/* Compact Intro & Balanced Progress Block */}
+      <header className="pb-5 border-b border-[#E5E7EB] dark:border-[#362666] flex flex-col lg:flex-row lg:items-end justify-between gap-5">
+        <div className="space-y-1.5 max-w-2xl">
+          <h1 className="text-[22px] sm:text-[24px] font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC] leading-tight">
             Ngân hàng bài tập thực hành
           </h1>
-          <p className="text-[14.5px] text-[#475569] leading-relaxed">
-            Rèn luyện tư duy thuật toán, xử lý chuỗi, truy vấn SQL và kịch bản Bash với hệ thống chấm bài tự động.
+          <p className="text-[14px] text-[#475569] dark:text-[#94A3B8] leading-relaxed">
+            Rèn luyện thuật toán, xử lý dữ liệu, truy vấn SQL và kịch bản Bash với hệ thống chấm bài tự động.
           </p>
-
           {!loading && !error && (
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1 text-[12.5px] text-[#64748B]">
-              <span className="inline-flex items-center gap-1.5">
-                <Code2 className="h-3.5 w-3.5 text-[#6D28D9]" />
-                <strong className="font-semibold text-[#0F172A]">{totalCount}</strong> bài tập
-              </span>
-              <span aria-hidden="true">•</span>
-              <span className="inline-flex items-center gap-1.5">
-                <Award className="h-3.5 w-3.5 text-[#6D28D9]" />
-                <strong className="font-semibold text-[#0F172A]">{earnedPoints}</strong> điểm tích lũy
-              </span>
-              <span aria-hidden="true" className="hidden sm:inline">•</span>
-              <span className="inline-flex items-center gap-3">
-                <span className="inline-flex items-center gap-1">
-                  <span className="h-2 w-2 rounded-full bg-[#16A34A]" />
-                  Easy {easySolved}/{easyTotal}
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <span className="h-2 w-2 rounded-full bg-[#D97706]" />
-                  Medium {mediumSolved}/{mediumTotal}
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <span className="h-2 w-2 rounded-full bg-[#DC2626]" />
-                  Hard {hardSolved}/{hardTotal}
-                </span>
-              </span>
-            </div>
+            <p className="pt-0.5 text-[12.5px] text-[#64748B] dark:text-[#94A3B8] tabular-nums">
+              <strong className="font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+                {totalCount}
+              </strong>{' '}
+              bài tập
+              <span className="mx-2 text-[#CBD5E1] dark:text-[#475569]">•</span>
+              <strong className="font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+                {earnedPoints}
+              </strong>{' '}
+              điểm tích lũy
+            </p>
           )}
         </div>
 
-        <div className="w-full lg:w-72 rounded-[10px] border border-[#E5E1EF] bg-[#FAF8FF] p-4 flex items-center gap-4 shrink-0">
-          <ProgressRing percent={progressPercent} />
-          <div className="flex-1 min-w-0 space-y-1.5">
-            <div className="flex items-baseline justify-between gap-2">
-              <span className="text-[12px] font-medium text-[#64748B]">Tiến độ giải bài</span>
-              <span className="text-[13px] font-bold text-[#0F172A] tabular-nums">
+        {/* Balanced Progress Summary */}
+        <div className="w-full lg:w-[340px] shrink-0 rounded-[10px] border border-[#E5E1EF] dark:border-[#362666] bg-[#FAF8FF]/80 dark:bg-[#241747] px-4 py-3 space-y-2">
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="text-[12.5px] font-medium text-[#475569] dark:text-[#CBD5E1]">
+              Tiến độ hoàn thành
+            </span>
+            <div className="flex items-baseline gap-1.5 tabular-nums">
+              <span className="text-[15px] font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                 {solvedCount}/{totalCount}
               </span>
+              <span className="text-[12px] font-semibold text-[#6D28D9] dark:text-[#C4B5FD]">
+                ({progressPercent}%)
+              </span>
             </div>
-            <ProgressBar value={solvedCount} max={Math.max(1, totalCount)} size="sm" />
-            <p className="text-[11.5px] text-[#64748B]">
-              Còn <strong className="text-[#0F172A]">{Math.max(0, totalCount - solvedCount)}</strong> bài chưa giải
-            </p>
+          </div>
+
+          <ProgressBar value={solvedCount} max={Math.max(1, totalCount)} size="sm" />
+
+          <div className="flex items-center justify-between gap-2 pt-0.5 text-[12px] tabular-nums text-[#64748B] dark:text-[#94A3B8]">
+            <span>
+              <span className="font-medium text-[#15803D] dark:text-[#4ADE80]">Dễ</span>{' '}
+              {easySolved}/{easyTotal}
+            </span>
+            <span>
+              <span className="font-medium text-[#C2410C] dark:text-[#FB923C]">Trung bình</span>{' '}
+              {mediumSolved}/{mediumTotal}
+            </span>
+            <span>
+              <span className="font-medium text-[#DC2626] dark:text-[#F87171]">Khó</span>{' '}
+              {hardSolved}/{hardTotal}
+            </span>
           </div>
         </div>
       </header>
 
-      {/* Search & Filter Panel */}
-      <section
-        aria-label="Tìm kiếm và lọc bài tập"
-        className="rounded-[12px] border border-[#E5E7EB] bg-white p-4 space-y-3"
-      >
-        <div className="flex flex-col md:flex-row gap-2.5">
+      {/* Unified Search & Filter Toolbar */}
+      <section aria-label="Tìm kiếm và lọc bài tập" className="space-y-2.5">
+        <div className="flex flex-col md:flex-row items-stretch md:items-center gap-2.5">
           <SearchInput
             value={search}
             onChange={setSearch}
-            placeholder="Tìm theo mã bài hoặc tên bài..."
-            className="flex-1"
+            placeholder="Tìm theo mã bài hoặc tên bài tập..."
+            className="flex-1 min-w-0"
           />
-          <Select
-            value={categoryId}
-            onChange={(e) => setCategoryId(e.target.value)}
-            placeholder="Tất cả chủ đề"
-            options={categories.map((c) => ({ value: c.id, label: c.name }))}
-            className="md:w-56"
-            aria-label="Lọc theo chủ đề"
-          />
-          <Select
-            value={difficulty}
-            onChange={(e) => setDifficulty(e.target.value as ProblemDifficulty |'')}
-            placeholder="Tất cả độ khó"
-            options={[
-              { value: 'Easy', label: 'Easy (+10đ)' },
-              { value: 'Medium', label: 'Medium (+20đ)' },
-              { value: 'Hard', label: 'Hard (+30đ)' },
-            ]}
-            className="md:w-40"
-            aria-label="Lọc theo độ khó"
-          />
-          <Select
-            value={status}
-            onChange={(e) => setStatus(e.target.value as'solved' |'unsolved' |'')}
-            placeholder="Tất cả trạng thái"
-            options={[
-              { value: 'solved', label: 'Đã giải' },
-              { value: 'unsolved', label: 'Chưa giải' },
-            ]}
-            className="md:w-40"
-            aria-label="Lọc theo trạng thái"
-          />
+          <div className="grid grid-cols-1 sm:grid-cols-3 md:flex items-center gap-2.5 shrink-0">
+            <Select
+              value={categoryId}
+              onChange={(e) => setCategoryId(e.target.value)}
+              placeholder="Tất cả chủ đề"
+              options={categories.map((c) => ({ value: c.id, label: c.name }))}
+              className="md:w-48"
+              aria-label="Lọc theo chủ đề"
+            />
+            <Select
+              value={difficulty}
+              onChange={(e) => setDifficulty(e.target.value as ProblemDifficulty | '')}
+              placeholder="Độ khó"
+              options={[
+                { value: 'Easy', label: 'Dễ (+10đ)' },
+                { value: 'Medium', label: 'Trung bình (+20đ)' },
+                { value: 'Hard', label: 'Khó (+30đ)' },
+              ]}
+              className="md:w-36"
+              aria-label="Lọc theo độ khó"
+            />
+            <Select
+              value={status}
+              onChange={(e) => setStatus(e.target.value as 'solved' | 'unsolved' | '')}
+              placeholder="Trạng thái"
+              options={[
+                { value: 'solved', label: 'Đã giải' },
+                { value: 'unsolved', label: 'Chưa giải' },
+              ]}
+              className="md:w-36"
+              aria-label="Lọc theo trạng thái"
+            />
+          </div>
         </div>
 
         {hasActiveFilters && (
-          <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-[#F1F5F9] text-[12.5px]">
-            <span className="text-[#64748B]">
-              Tìm thấy <strong className="font-semibold text-[#0F172A]">{totalCount}</strong> bài tập phù hợp
+          <div className="flex items-center justify-between gap-2 text-[12.5px]">
+            <span className="text-[#64748B] dark:text-[#94A3B8]">
+              Hiển thị{' '}
+              <strong className="font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+                {totalCount}
+              </strong>{' '}
+              bài tập phù hợp
             </span>
             <button
               type="button"
               onClick={handleResetFilters}
-              className="inline-flex items-center gap-1 font-medium text-[#6D28D9] hover:text-[#5B21B6] transition-colors"
+              className="inline-flex items-center gap-1 font-medium text-[#6D28D9] dark:text-[#C4B5FD] hover:underline cursor-pointer"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               Xóa bộ lọc
@@ -395,14 +376,14 @@ export function ProblemListPage() {
           }
         />
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-3.5">
           <Table
             columns={columns}
             data={paged}
             rowKey={(r) => r.id}
             loading={loading}
             onRowClick={(row) => handleOpenProblem(row.id)}
-            className="rounded-[12px] border-[#E5E7EB]"
+            className="rounded-[10px] border-[#E5E7EB] dark:border-[#362666] dark:bg-[#241747]"
           />
           <Pagination
             page={page}

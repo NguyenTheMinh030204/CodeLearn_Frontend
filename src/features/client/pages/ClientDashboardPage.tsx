@@ -23,6 +23,7 @@ import { ROUTES } from '@/app/routes/route-paths';
 import { CourseIllustration } from '@/features/client/components/CourseIllustration';
 import { analyticsService, learningService, type ClientDashboardData } from '@/services';
 import { ProgressBar } from '@/shared/components/data-display/ProgressBar';
+import { getProblemDifficultyLabel } from '@/shared/types/judge.types';
 import { EmptyState } from '@/shared/components/feedback/EmptyState';
 import { ErrorState } from '@/shared/components/feedback/ErrorState';
 import { PageSkeleton } from '@/shared/components/feedback/LoadingState';
@@ -375,7 +376,7 @@ export function ClientDashboardPage() {
                         }
                         className="shrink-0"
                       >
-                        {p.difficulty}
+                        {getProblemDifficultyLabel(p.difficulty)}
                       </Badge>
                     </Link>
                   </li>

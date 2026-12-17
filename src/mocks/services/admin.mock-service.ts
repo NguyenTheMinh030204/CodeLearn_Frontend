@@ -692,6 +692,79 @@ export const adminMockService = {
     return structuredClone(mockStore.programmingLanguages);
   },
 
+  async getProblemTypes() {
+    await simulateDelay(50);
+    return [
+      {
+        code: 'Algorithm' as const,
+        label: 'Thuật toán & Cấu trúc dữ liệu (Nhập/Xuất chuẩn)',
+        description: 'Chấm tự động qua dữ liệu vào/ra chuẩn trên Judge0.',
+        gradingMode: 'Judge0StdinStdout',
+        requiresSqlInitScript: false,
+        supportsLivePreview: false,
+      },
+      {
+        code: 'DatabaseSQL' as const,
+        label: 'Truy vấn SQL (Cơ sở dữ liệu mẫu)',
+        description: 'Chạy script khởi tạo CSDL mẫu trên SQLite.',
+        gradingMode: 'Judge0Sqlite',
+        requiresSqlInitScript: true,
+        supportsLivePreview: false,
+      },
+      {
+        code: 'FrontendLogic' as const,
+        label: 'Xử lý logic giao diện (JS/TS)',
+        description: 'Xử lý logic JS/TS.',
+        gradingMode: 'Judge0StdinStdout',
+        requiresSqlInitScript: false,
+        supportsLivePreview: false,
+      },
+      {
+        code: 'FrontendUI' as const,
+        label: 'Thiết kế giao diện Web (HTML/CSS/React)',
+        description: 'Xem trước trực tiếp trên trình duyệt.',
+        gradingMode: 'BrowserPreview',
+        requiresSqlInitScript: false,
+        supportsLivePreview: true,
+      },
+      {
+        code: 'OOP' as const,
+        label: 'Lập trình hướng đối tượng (OOP)',
+        description: 'Thiết kế lớp và kiểm thử.',
+        gradingMode: 'Judge0StdinStdout',
+        requiresSqlInitScript: false,
+        supportsLivePreview: false,
+      },
+      {
+        code: 'DebugFix' as const,
+        label: 'Tìm và sửa lỗi mã nguồn',
+        description: 'Sửa lỗi mã nguồn có sẵn.',
+        gradingMode: 'Judge0StdinStdout',
+        requiresSqlInitScript: false,
+        supportsLivePreview: false,
+      },
+      {
+        code: 'ApiBackend' as const,
+        label: 'Xử lý nghiệp vụ Backend / API',
+        description: 'Bài toán nghiệp vụ Backend/API.',
+        gradingMode: 'Judge0StdinStdout',
+        requiresSqlInitScript: false,
+        supportsLivePreview: false,
+      },
+    ];
+  },
+
+  async getJudge0LanguageCatalog() {
+    await simulateDelay(100);
+    return mockStore.programmingLanguages.map((l) => ({
+      judge0LanguageId: l.judge0LanguageId,
+      name: l.name,
+      suggestedCode: l.code,
+      suggestedMonacoLanguage: l.monacoLanguage,
+      suggestedDefaultTemplate: l.defaultTemplate,
+    }));
+  },
+
   async saveLanguage(payload: {
     id?: string;
     code: string;

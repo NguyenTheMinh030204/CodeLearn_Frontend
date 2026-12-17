@@ -86,6 +86,7 @@ export function FloatingAiWidget() {
 
   const isHiddenRoute =
     location.pathname.startsWith('/admin') ||
+    location.pathname.startsWith('/app/contests') ||
     [
       ROUTES.LOGIN,
       ROUTES.REGISTER,

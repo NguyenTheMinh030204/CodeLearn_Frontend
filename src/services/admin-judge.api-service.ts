@@ -4,6 +4,7 @@ import type {
   Problem,
   ProblemDifficulty,
   ProblemType,
+  ProblemTypeMeta,
   ProgrammingLanguage,
   TestCase,
 } from '@/shared/types/judge.types';
@@ -73,6 +74,14 @@ export interface AdminSubmissionDetail {
     actualOutput: string | null;
     stderr: string | null;
   }>;
+}
+
+export interface Judge0CatalogLanguage {
+  judge0LanguageId: number;
+  name: string;
+  suggestedCode: string;
+  suggestedMonacoLanguage: string;
+  suggestedDefaultTemplate: string;
 }
 
 export const adminJudgeApiService = {
@@ -145,6 +154,14 @@ export const adminJudgeApiService = {
 
   async getLanguages(): Promise<ProgrammingLanguage[]> {
     return apiRequest<ProgrammingLanguage[]>('/v1/admin/languages');
+  },
+
+  async getProblemTypes(): Promise<ProblemTypeMeta[]> {
+    return apiRequest<ProblemTypeMeta[]>('/v1/problem-types', { auth: false });
+  },
+
+  async getJudge0LanguageCatalog(): Promise<Judge0CatalogLanguage[]> {
+    return apiRequest<Judge0CatalogLanguage[]>('/v1/admin/languages/judge0-catalog');
   },
 
   async saveLanguage(payload: {

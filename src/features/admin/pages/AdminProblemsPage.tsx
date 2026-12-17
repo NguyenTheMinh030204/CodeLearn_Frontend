@@ -22,7 +22,14 @@ import { SearchInput } from '@/shared/components/ui/SearchInput';
 import { Select } from '@/shared/components/ui/Select';
 import { Switch } from '@/shared/components/ui/Switch';
 import { Textarea } from '@/shared/components/ui/Textarea';
-import type { Problem, ProblemDifficulty, ProblemType, ProgrammingLanguage } from '@/shared/types/judge.types';
+import {
+  getProblemDifficultyLabel,
+  type Problem,
+  type ProblemDifficulty,
+  type ProblemType,
+  type ProblemTypeMeta,
+  type ProgrammingLanguage,
+} from '@/shared/types/judge.types';
 import type { Category } from '@/shared/types/learning.types';
 
 type ProblemRow = Problem & {
@@ -35,17 +42,6 @@ type ProblemRow = Problem & {
 
 const PAGE_SIZE = 10;
 
-const PROBLEM_TYPE_LABELS: Record<ProblemType, string> = {
-  Algorithm: 'Thuật toán & Cấu trúc dữ liệu (Stdin/Stdout)',
-  DatabaseSQL: 'Truy vấn SQL (Cơ sở dữ liệu mẫu)',
-  ShellScript: 'Lệnh Shell / Bash',
-  FrontendLogic: 'Logic Frontend (JS/TS)',
-  FrontendUI: 'Giao diện Web (HTML/CSS/React Xem trực tiếp)',
-  OOP: 'Lập trình hướng đối tượng (OOP)',
-  DebugFix: 'Tìm & sửa lỗi mã nguồn (Debugging)',
-  ApiBackend: 'Xử lý logic Backend / API',
-};
-
 export function AdminProblemsPage() {
   const { showToast } = useToast();
   const [testCaseProblem, setTestCaseProblem] = useState<ProblemRow | null>(null);
@@ -53,6 +49,7 @@ export function AdminProblemsPage() {
   const [problems, setProblems] = useState<ProblemRow[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [languages, setLanguages] = useState<ProgrammingLanguage[]>([]);
+  const [problemTypes, setProblemTypes] = useState<ProblemTypeMeta[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -82,20 +79,26 @@ export function AdminProblemsPage() {
     setLoading(true);
     setError('');
     try {
-      const [prbs, cats, langs] = await Promise.all([
+      const [prbs, cats, langs, types] = await Promise.all([
         adminService.getProblems(),
         adminService.getCategories(),
         adminService.getLanguages(),
+        adminService.getProblemTypes(),
       ]);
       setProblems(prbs);
       setCategories(cats);
       setLanguages(langs);
+      setProblemTypes(types);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể tải danh sách bài tập.');
     } finally {
       setLoading(false);
     }
   };
+
+  const problemTypeLabels = Object.fromEntries(
+    problemTypes.map((t) => [t.code, t.label])
+  ) as Partial<Record<ProblemType, string>>;
 
   useEffect(() => {
     void loadData();
@@ -266,7 +269,7 @@ export function AdminProblemsPage() {
             row.difficulty === 'Easy' ? 'success' : row.difficulty === 'Medium' ? 'warning' : 'error'
           }
         >
-          {row.difficulty}
+          {getProblemDifficultyLabel(row.difficulty)}
         </Badge>
       ),
     },
@@ -275,7 +278,7 @@ export function AdminProblemsPage() {
       header: 'Cấu hình',
       render: (row) => (
         <span className="text-[12px] text-[#5A5A5C]">
-          {PROBLEM_TYPE_LABELS[row.problemType] ?? row.problemType} • {row.languageCount} ngôn ngữ • {row.testCaseCount} test
+          {problemTypeLabels[row.problemType] ?? row.problemType} • {row.languageCount} ngôn ngữ • {row.testCaseCount} test
         </span>
       ),
     },
@@ -383,7 +386,7 @@ export function AdminProblemsPage() {
           )}
         >
           <div>
-            <p className="text-[12px] font-medium text-[#64748B] dark:text-[#94A3B8]">Dễ (Easy)</p>
+            <p className="text-[12px] font-medium text-[#64748B] dark:text-[#94A3B8]">Dễ</p>
             <p className="text-[22px] font-bold text-[#15803D] dark:text-[#4ADE80] tabular-nums mt-0.5">
               {easyCount}
             </p>
@@ -408,7 +411,7 @@ export function AdminProblemsPage() {
         >
           <div>
             <p className="text-[12px] font-medium text-[#64748B] dark:text-[#94A3B8]">
-              Trung bình (Medium)
+              Trung bình
             </p>
             <p className="text-[22px] font-bold text-[#B45309] dark:text-[#FBBF24] tabular-nums mt-0.5">
               {mediumCount}
@@ -433,7 +436,7 @@ export function AdminProblemsPage() {
           )}
         >
           <div>
-            <p className="text-[12px] font-medium text-[#64748B] dark:text-[#94A3B8]">Khó (Hard)</p>
+            <p className="text-[12px] font-medium text-[#64748B] dark:text-[#94A3B8]">Khó</p>
             <p className="text-[22px] font-bold text-[#DC2626] dark:text-[#F87171] tabular-nums mt-0.5">
               {hardCount}
             </p>
@@ -462,9 +465,9 @@ export function AdminProblemsPage() {
           }}
           placeholder="Tất cả độ khó"
           options={[
-            { value: 'Easy', label: 'Easy' },
-            { value: 'Medium', label: 'Medium' },
-            { value: 'Hard', label: 'Hard' },
+            { value: 'Easy', label: 'Dễ' },
+            { value: 'Medium', label: 'Trung bình' },
+            { value: 'Hard', label: 'Khó' },
           ]}
           className="md:w-44"
         />
@@ -520,9 +523,9 @@ export function AdminProblemsPage() {
                 id="prb-type"
                 value={problemType}
                 onChange={(e) => setProblemType(e.target.value as ProblemType)}
-                options={(Object.keys(PROBLEM_TYPE_LABELS) as ProblemType[]).map((type) => ({
-                  value: type,
-                  label: PROBLEM_TYPE_LABELS[type],
+                options={problemTypes.map((type) => ({
+                  value: type.code,
+                  label: type.label,
                 }))}
               />
             </FormField>
@@ -532,9 +535,9 @@ export function AdminProblemsPage() {
                 value={difficulty}
                 onChange={(e) => setDifficulty(e.target.value as ProblemDifficulty)}
                 options={[
-                  { value: 'Easy', label: 'Easy' },
-                  { value: 'Medium', label: 'Medium' },
-                  { value: 'Hard', label: 'Hard' },
+                  { value: 'Easy', label: 'Dễ' },
+                  { value: 'Medium', label: 'Trung bình' },
+                  { value: 'Hard', label: 'Khó' },
                 ]}
               />
             </FormField>

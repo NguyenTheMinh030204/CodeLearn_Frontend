@@ -23,6 +23,10 @@ export const SUBMISSION_STATUS_OPTIONS: Array<{ value: SubmissionStatus; label: 
   { value: 'System Error', label: STATUS_CONFIG['System Error'].label },
 ];
 
+export function getSubmissionStatusLabel(status: SubmissionStatus | string): string {
+  return STATUS_CONFIG[status]?.label ?? status;
+}
+
 export function SubmissionStatusBadge({ status }: { status: SubmissionStatus | string }) {
   const cfg = STATUS_CONFIG[status] ?? { label: status, tone: 'neutral' as BadgeTone };
   return <Badge tone={cfg.tone}>{cfg.label}</Badge>;
