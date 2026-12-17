@@ -3,7 +3,9 @@ import {
   Activity,
   Award,
   BarChart3,
+  Bell,
   BookOpen,
+  Compass,
   Cpu,
   ExternalLink,
   FileCode2,
@@ -17,6 +19,7 @@ import {
   Menu,
   MessageSquareText,
   ShieldCheck,
+  Trophy,
   Users,
   X,
 } from 'lucide-react';
@@ -54,6 +57,7 @@ const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     items: [
       { to: ROUTES.ADMIN.CATEGORIES, label: 'Danh mục', icon: <FolderTree className="h-4 w-4" /> },
       { to: ROUTES.ADMIN.COURSES, label: 'Khóa học', icon: <BookOpen className="h-4 w-4" /> },
+      { to: ROUTES.ADMIN.ROADMAPS, label: 'Lộ trình học tập', icon: <Compass className="h-4 w-4" /> },
       { to: ROUTES.ADMIN.CHAPTERS, label: 'Chương học', icon: <Layers className="h-4 w-4" /> },
       { to: ROUTES.ADMIN.LESSONS, label: 'Bài học', icon: <FileText className="h-4 w-4" /> },
     ],
@@ -62,6 +66,7 @@ const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     label: 'Quản lý thực hành',
     items: [
       { to: ROUTES.ADMIN.PROBLEMS, label: 'Bài tập lập trình', icon: <FileCode2 className="h-4 w-4" /> },
+      { to: ROUTES.ADMIN.CONTESTS, label: 'Kỳ thi lập trình', icon: <Trophy className="h-4 w-4" /> },
       { to: ROUTES.ADMIN.PROGRAMMING_LANGUAGES, label: 'Ngôn ngữ lập trình', icon: <Cpu className="h-4 w-4" /> },
       { to: ROUTES.ADMIN.SUBMISSIONS, label: 'Bài nộp & Kết quả chấm', icon: <History className="h-4 w-4" /> },
     ],
@@ -78,6 +83,7 @@ const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     items: [
       { to: ROUTES.ADMIN.REVIEWS, label: 'Đánh giá khóa học', icon: <MessageSquareText className="h-4 w-4" /> },
       { to: ROUTES.ADMIN.FAQS, label: 'Câu hỏi FAQ', icon: <HelpCircle className="h-4 w-4" /> },
+      { to: ROUTES.ADMIN.NOTIFICATIONS, label: 'Quản lý thông báo', icon: <Bell className="h-4 w-4" /> },
       { to: ROUTES.ADMIN.AUDIT_LOGS, label: 'Nhật ký hệ thống', icon: <ShieldCheck className="h-4 w-4" /> },
     ],
   },
@@ -89,15 +95,18 @@ const ADMIN_ROUTE_TITLES: Record<string, string> = {
   [ROUTES.ADMIN.BADGES]: 'Quản lý thành tích & huy hiệu',
   [ROUTES.ADMIN.CATEGORIES]: 'Quản lý danh mục',
   [ROUTES.ADMIN.COURSES]: 'Quản lý khóa học',
+  [ROUTES.ADMIN.ROADMAPS]: 'Quản lý lộ trình học tập',
   [ROUTES.ADMIN.CHAPTERS]: 'Quản lý chương học',
   [ROUTES.ADMIN.LESSONS]: 'Quản lý bài học',
   [ROUTES.ADMIN.REVIEWS]: 'Quản lý đánh giá khóa học',
   [ROUTES.ADMIN.FAQS]: 'Quản lý FAQ',
   [ROUTES.ADMIN.PROBLEMS]: 'Quản lý bài tập lập trình',
+  [ROUTES.ADMIN.CONTESTS]: 'Quản lý kỳ thi lập trình',
   [ROUTES.ADMIN.PROGRAMMING_LANGUAGES]: 'Quản lý ngôn ngữ lập trình',
   [ROUTES.ADMIN.SUBMISSIONS]: 'Theo dõi bài nộp & kết quả chấm',
   [ROUTES.ADMIN.AI_MONITORING]: 'Theo dõi AI và RAG',
   [ROUTES.ADMIN.AI_STATS]: 'Thống kê sử dụng AI',
+  [ROUTES.ADMIN.NOTIFICATIONS]: 'Quản lý thông báo',
   [ROUTES.ADMIN.AUDIT_LOGS]: 'Nhật ký hệ thống',
 };
 

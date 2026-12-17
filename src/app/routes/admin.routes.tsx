@@ -34,6 +34,11 @@ const AdminCoursesPage = lazy(() =>
     default: m.AdminCoursesPage,
   }))
 );
+const AdminRoadmapsPage = lazy(() =>
+  import('@/features/admin/pages/AdminRoadmapsPage').then((m) => ({
+    default: m.AdminRoadmapsPage,
+  }))
+);
 const AdminChaptersPage = lazy(() =>
   import('@/features/admin/pages/AdminChaptersPage').then((m) => ({
     default: m.AdminChaptersPage,
@@ -59,6 +64,11 @@ const AdminFaqsPage = lazy(() =>
 const AdminProblemsPage = lazy(() =>
   import('@/features/admin/pages/AdminProblemsPage').then((m) => ({
     default: m.AdminProblemsPage,
+  }))
+);
+const AdminContestsPage = lazy(() =>
+  import('@/features/admin/pages/AdminContestsPage').then((m) => ({
+    default: m.AdminContestsPage,
   }))
 );
 const AdminLanguagesPage = lazy(() =>
@@ -88,6 +98,11 @@ const AdminAuditLogsPage = lazy(() =>
     default: m.AdminAuditLogsPage,
   }))
 );
+const AdminNotificationsPage = lazy(() =>
+  import('@/features/admin/pages/AdminNotificationsPage').then((m) => ({
+    default: m.AdminNotificationsPage,
+  }))
+);
 
 export const adminRoutes = (
   <Route element={<RequireAdmin />}>
@@ -98,15 +113,18 @@ export const adminRoutes = (
       <Route path="badges" element={<AdminBadgesPage />} />
       <Route path="categories" element={<AdminCategoriesPage />} />
       <Route path="courses" element={<AdminCoursesPage />} />
+      <Route path="roadmaps" element={<AdminRoadmapsPage />} />
       <Route path="chapters" element={<AdminChaptersPage />} />
       <Route path="lessons" element={<AdminLessonsPage />} />
       <Route path="reviews" element={<AdminReviewsPage />} />
       <Route path="faqs" element={<AdminFaqsPage />} />
       <Route path="problems" element={<AdminProblemsPage />} />
+      <Route path="contests" element={<AdminContestsPage />} />
       <Route path="programming-languages" element={<AdminLanguagesPage />} />
       <Route path="submissions" element={<AdminSubmissionsPage />} />
       <Route path="ai-monitoring" element={<AdminAiMonitoringPage />} />
       <Route path="ai-stats" element={<AdminAiStatsPage />} />
+      <Route path="notifications" element={<AdminNotificationsPage />} />
       <Route path="audit-logs" element={<AdminAuditLogsPage />} />
     </Route>
   </Route>

@@ -78,6 +78,21 @@ const FaqPage = lazy(() =>
     default: m.FaqPage,
   }))
 );
+const RoadmapPage = lazy(() =>
+  import('@/features/client/pages/RoadmapPage').then((m) => ({
+    default: m.RoadmapPage,
+  }))
+);
+const ContestListPage = lazy(() =>
+  import('@/features/client/pages/ContestListPage').then((m) => ({
+    default: m.ContestListPage,
+  }))
+);
+const ContestDetailPage = lazy(() =>
+  import('@/features/client/pages/ContestDetailPage').then((m) => ({
+    default: m.ContestDetailPage,
+  }))
+);
 
 // 6. Tài khoản (account)
 const ProfilePage = lazy(() =>
@@ -105,6 +120,9 @@ export const clientRoutes = (
         <Route path="home" element={<ClientHomePage />} />
         <Route path="courses" element={<CourseListPage enrolledOnly={false} />} />
         <Route path="courses/:courseId" element={<CourseDetailPage />} />
+        <Route path="roadmap" element={<RoadmapPage />} />
+        <Route path="contests" element={<ContestListPage />} />
+        <Route path="contests/:contestId" element={<ContestDetailPage />} />
         <Route path="cv-builder" element={<CvBuilderPage />} />
         <Route path="faq" element={<FaqPage />} />
       </Route>

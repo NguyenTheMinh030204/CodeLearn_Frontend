@@ -7,6 +7,9 @@ import { adminAnalyticsApiService } from '@/services/admin-analytics.api-service
 import { analyticsApiService } from '@/services/analytics.api-service';
 import { judgeApiService } from '@/services/judge.api-service';
 import { learningApiService } from '@/services/learning.api-service';
+import { notificationApiService } from '@/services/notification.api-service';
+import { roadmapApiService } from '@/services/roadmap.api-service';
+import { contestApiService } from '@/services/contest.api-service';
 import { authMockService } from '@/mocks/services/auth.mock-service';
 import { learningMockService } from '@/mocks/services/learning.mock-service';
 import { aiMockService } from '@/mocks/services/ai.mock-service';
@@ -16,6 +19,9 @@ import { adminMockService } from '@/mocks/services/admin.mock-service';
 export const authService = env.useMock ? authMockService : authApiService;
 export const learningService = env.useMock ? learningMockService : learningApiService;
 export const judgeService = judgeApiService;
+export const notificationService = notificationApiService;
+export const roadmapService = roadmapApiService;
+export const contestService = contestApiService;
 export const aiService = aiMockService;
 export const analyticsService = env.useMock ? analyticsMockService : analyticsApiService;
 export const adminService = env.useMock
