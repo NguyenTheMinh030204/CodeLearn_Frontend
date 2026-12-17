@@ -4,28 +4,19 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
 import { useAuth } from '@/app/providers/AuthProvider';
-import { ROUTES } from '@/app/routes/route-paths';
+import {
+  createNotificationHubConnection,
+  notificationApiService,
+  type NotificationCategory,
+  type NotificationItem,
+} from '@/services/notification.api-service';
 
-export type NotificationCategory = 'learning' |'exercise' |'achievement' |'system';
-
-export interface NotificationItem {
-  id: string;
-  category: NotificationCategory;
-  title: string;
-  summary: string;
-  createdAt: string;
-  isRead: boolean;
-  to?: string;
-}
-
-interface PersistedNotificationState {
-  readIds: string[];
-  deletedIds: string[];
-}
+export type { NotificationCategory, NotificationItem };
 
 interface NotificationContextValue {
   notifications: NotificationItem[];
@@ -41,187 +32,118 @@ interface NotificationContextValue {
 
 const NotificationContext = createContext<NotificationContextValue | null>(null);
 
-function hoursAgoIso(hours: number): string {
-  return new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
-}
-
-function daysAgoIso(days: number): string {
-  return new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
-}
-
-function buildInitialNotifications(): NotificationItem[] {
-  return [
-    {
-      id: 'n-1',
-      category: 'exercise',
-      title: 'Bài tập CL-027 đã đạt Accepted',
-      summary: 'Bài nộp của bạn vượt qua toàn bộ bộ kiểm thử và được cộng điểm thưởng.',
-      createdAt: hoursAgoIso(1),
-      isRead: false,
-      to: ROUTES.CLIENT.SUBMISSIONS,
-    },
-    {
-      id: 'n-2',
-      category: 'learning',
-      title: 'Khóa học Cấu trúc dữ liệu cơ bản có bài mới',
-      summary: 'Chương mới đã được cập nhật kèm bài giảng Markdown và tài liệu đính kèm.',
-      createdAt: hoursAgoIso(5),
-      isRead: false,
-      to: ROUTES.CLIENT.COURSES,
-    },
-    {
-      id: 'n-3',
-      category: 'achievement',
-      title: 'Bạn sắp mở khóa huy hiệu Kiên trì luyện tập',
-      summary: 'Hoàn thành thêm 1 bài tập nữa để nhận huy hiệu và hiển thị trên hồ sơ cá nhân.',
-      createdAt: daysAgoIso(1),
-      isRead: false,
-      to: ROUTES.CLIENT.ACHIEVEMENTS,
-    },
-    {
-      id: 'n-4',
-      category: 'exercise',
-      title: 'Bài tập CL-015 có kết quả Wrong Answer',
-      summary: 'Kiểm tra lại các trường hợp biên và dữ liệu đầu vào rỗng rồi nộp lại bài.',
-      createdAt: daysAgoIso(3),
-      isRead: true,
-      to: ROUTES.CLIENT.SUBMISSIONS,
-    },
-    {
-      id: 'n-5',
-      category: 'system',
-      title: 'CodeLearn vừa cập nhật giao diện học tập & luyện tập mới',
-      summary: 'Trải nghiệm không gian giải bài tập với Monaco Editor, kéo chỉnh khung linh hoạt và trung tâm thông báo.',
-      createdAt: daysAgoIso(9),
-      isRead: true,
-    },
-  ];
-}
-
-function storageKeyForUser(userId: string): string {
-  return `codelearn_notif_state_${userId}`;
-}
-
-function loadPersistedState(userId: string): PersistedNotificationState {
-  try {
-    const raw = localStorage.getItem(storageKeyForUser(userId));
-    if (!raw) return { readIds: [], deletedIds: [] };
-    const parsed = JSON.parse(raw) as Partial<PersistedNotificationState>;
-    return {
-      readIds: Array.isArray(parsed.readIds) ? parsed.readIds : [],
-      deletedIds: Array.isArray(parsed.deletedIds) ? parsed.deletedIds : [],
-    };
-  } catch {
-    return { readIds: [], deletedIds: [] };
-  }
-}
-
-function savePersistedState(userId: string, state: PersistedNotificationState) {
-  try {
-    localStorage.setItem(storageKeyForUser(userId), JSON.stringify(state));
-  } catch {
-    // Ignore storage quota errors in restricted environments.
-  }
-}
-
 export function NotificationProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
-  const [baseItems, setBaseItems] = useState<NotificationItem[]>(() => buildInitialNotifications());
-  const [persisted, setPersisted] = useState<PersistedNotificationState>({
-    readIds: [],
-    deletedIds: [],
-  });
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const activeUserIdRef = useRef<string | null>(null);
 
-  const syncFromStorage = useCallback(() => {
-    if (!user) {
-      setPersisted({ readIds: [], deletedIds: [] });
-      return;
+  const fetchNotifications = useCallback(async (userId: string) => {
+    setLoading(true);
+    setError('');
+    try {
+      const res = await notificationApiService.getNotifications({ page: 1, pageSize: 100 });
+      if (activeUserIdRef.current !== userId) return;
+      setNotifications(res.items);
+    } catch (err) {
+      if (activeUserIdRef.current !== userId) return;
+      setError(err instanceof Error ? err.message : 'Không thể tải danh sách thông báo.');
+    } finally {
+      if (activeUserIdRef.current === userId) {
+        setLoading(false);
+      }
     }
-    setPersisted(loadPersistedState(user.id));
-  }, [user]);
+  }, []);
 
   useEffect(() => {
-    syncFromStorage();
-  }, [syncFromStorage]);
+    const userId = user?.id ?? null;
+    activeUserIdRef.current = userId;
 
-  const notifications = useMemo(() => {
-    if (!user) return [];
-    const deletedSet = new Set(persisted.deletedIds);
-    const readSet = new Set(persisted.readIds);
-    return baseItems
-      .filter((item) => !deletedSet.has(item.id))
-      .map((item) => ({
-        ...item,
-        isRead: item.isRead || readSet.has(item.id),
-      }));
-  }, [user, baseItems, persisted]);
+    if (!userId) {
+      setNotifications([]);
+      setLoading(false);
+      setError('');
+      return;
+    }
+
+    void fetchNotifications(userId);
+
+    const connection = createNotificationHubConnection();
+    let disposed = false;
+
+    connection.on('NotificationReceived', (incoming: NotificationItem) => {
+      if (disposed || !incoming?.id) return;
+      setNotifications((prev) => {
+        if (prev.some((item) => item.id === incoming.id)) {
+          return prev;
+        }
+        return [incoming, ...prev];
+      });
+    });
+
+    connection.onreconnected(() => {
+      if (!disposed && activeUserIdRef.current === userId) {
+        void fetchNotifications(userId);
+      }
+    });
+
+    connection.start().catch(() => {
+      // Realtime push is best-effort; REST polling/refresh still keeps state consistent.
+    });
+
+    return () => {
+      disposed = true;
+      void connection.stop().catch(() => {});
+    };
+  }, [user?.id, fetchNotifications]);
 
   const unreadCount = useMemo(
     () => notifications.filter((n) => !n.isRead).length,
     [notifications]
   );
 
-  const updatePersisted = useCallback(
-    (updater: (prev: PersistedNotificationState) => PersistedNotificationState) => {
-      if (!user) return;
-      setPersisted((prev) => {
-        const next = updater(prev);
-        savePersistedState(user.id, next);
-        return next;
-      });
-    },
-    [user]
-  );
+  const markAsRead = useCallback((id: string) => {
+    const prevSnapshot = notifications;
+    setNotifications((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, isRead: true, readAt: new Date().toISOString() } : n))
+    );
+    void notificationApiService.markAsRead(id).catch(() => {
+      setNotifications(prevSnapshot);
+    });
+  }, [notifications]);
 
-  const markAsRead = useCallback(
-    (id: string) => {
-      setBaseItems((prev) => prev.map((n) => (n.id === id ? { ...n, isRead: true } : n)));
-      updatePersisted((prev) => ({
-        ...prev,
-        readIds: prev.readIds.includes(id) ? prev.readIds : [...prev.readIds, id],
-      }));
-    },
-    [updatePersisted]
-  );
-
-  const markAsUnread = useCallback(
-    (id: string) => {
-      setBaseItems((prev) => prev.map((n) => (n.id === id ? { ...n, isRead: false } : n)));
-      updatePersisted((prev) => ({
-        ...prev,
-        readIds: prev.readIds.filter((rid) => rid !== id),
-      }));
-    },
-    [updatePersisted]
-  );
+  const markAsUnread = useCallback((id: string) => {
+    const prevSnapshot = notifications;
+    setNotifications((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, isRead: false, readAt: null } : n))
+    );
+    void notificationApiService.markAsUnread(id).catch(() => {
+      setNotifications(prevSnapshot);
+    });
+  }, [notifications]);
 
   const markAllAsRead = useCallback(() => {
-    const allIds = notifications.map((n) => n.id);
-    setBaseItems((prev) => prev.map((n) => ({ ...n, isRead: true })));
-    updatePersisted((prev) => ({
-      ...prev,
-      readIds: Array.from(new Set([...prev.readIds, ...allIds])),
-    }));
-  }, [notifications, updatePersisted]);
+    const prevSnapshot = notifications;
+    const nowIso = new Date().toISOString();
+    setNotifications((prev) => prev.map((n) => (n.isRead ? n : { ...n, isRead: true, readAt: nowIso })));
+    void notificationApiService.markAllAsRead().catch(() => {
+      setNotifications(prevSnapshot);
+    });
+  }, [notifications]);
 
-  const deleteNotification = useCallback(
-    (id: string) => {
-      updatePersisted((prev) => ({
-        ...prev,
-        deletedIds: prev.deletedIds.includes(id) ? prev.deletedIds : [...prev.deletedIds, id],
-      }));
-    },
-    [updatePersisted]
-  );
+  const deleteNotification = useCallback((id: string) => {
+    const prevSnapshot = notifications;
+    setNotifications((prev) => prev.filter((n) => n.id !== id));
+    void notificationApiService.deleteNotification(id).catch(() => {
+      setNotifications(prevSnapshot);
+    });
+  }, [notifications]);
 
   const refresh = useCallback(() => {
-    setLoading(true);
-    setError('');
-    syncFromStorage();
-    setLoading(false);
-  }, [syncFromStorage]);
+    if (!user?.id) return;
+    void fetchNotifications(user.id);
+  }, [user?.id, fetchNotifications]);
 
   const value = useMemo<NotificationContextValue>(
     () => ({
