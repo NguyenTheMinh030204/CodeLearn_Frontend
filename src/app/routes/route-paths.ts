@@ -8,6 +8,7 @@ export const ROUTES = {
   TERMS: '/terms',
   PRIVACY: '/privacy',
   FORBIDDEN: '/403',
+  PUBLIC_PROFILE: (userId = ':userId') => `/learners/${userId}`,
 
   CLIENT: {
     ROOT: '/app',

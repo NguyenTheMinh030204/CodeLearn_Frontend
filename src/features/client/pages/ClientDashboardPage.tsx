@@ -21,7 +21,13 @@ import {
 import { useAuth } from '@/app/providers/AuthProvider';
 import { ROUTES } from '@/app/routes/route-paths';
 import { CourseIllustration } from '@/features/client/components/CourseIllustration';
-import { analyticsService, learningService, type ClientDashboardData } from '@/services';
+import {
+  analyticsService,
+  learningService,
+  type ActivityHeatmapData,
+  type ClientDashboardData,
+} from '@/services';
+import { ActivityHeatmap } from '@/shared/components/data-display/ActivityHeatmap';
 import { ProgressBar } from '@/shared/components/data-display/ProgressBar';
 import { getProblemDifficultyLabel } from '@/shared/types/judge.types';
 import { EmptyState } from '@/shared/components/feedback/EmptyState';
@@ -35,6 +41,7 @@ import { Button } from '@/shared/components/ui/Button';
 export function ClientDashboardPage() {
   const { user } = useAuth();
   const [data, setData] = useState<ClientDashboardData | null>(null);
+  const [heatmap, setHeatmap] = useState<ActivityHeatmapData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -43,9 +50,10 @@ export function ClientDashboardPage() {
     setLoading(true);
     setError('');
     try {
-      const [res, enrolledCourses] = await Promise.all([
+      const [res, enrolledCourses, heatmapRes] = await Promise.all([
         analyticsService.getClientDashboard(user.id),
         learningService.getCourses(user.id, { enrolledOnly: true }),
+        analyticsService.getMyActivityHeatmap(365).catch(() => null),
       ]);
       const completedLessonsCount = enrolledCourses.reduce(
         (sum, course) => sum + course.completedLessonsCount,
@@ -57,6 +65,7 @@ export function ClientDashboardPage() {
         completedLessonsCount,
         recentCourses: enrolledCourses.slice(0, 3),
       });
+      setHeatmap(heatmapRes);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể tải dữ liệu học tập.');
     } finally {
@@ -150,7 +159,10 @@ export function ClientDashboardPage() {
         </div>
       </section>
 
-      {/* B. Khóa học đang theo học */}
+      {/* B. Chuỗi ngày luyện tập & Biểu đồ nhiệt */}
+      {heatmap && <ActivityHeatmap data={heatmap} />}
+
+      {/* C. Khóa học đang theo học */}
       <section className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="space-y-0.5">

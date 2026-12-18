@@ -34,6 +34,9 @@ const TermsOfServicePage = lazy(() =>
 const PrivacyPolicyPage = lazy(() =>
   import('@/features/public/pages/LegalPages').then((m) => ({ default: m.PrivacyPolicyPage }))
 );
+const PublicProfilePage = lazy(() =>
+  import('@/features/public/pages/PublicProfilePage').then((m) => ({ default: m.PublicProfilePage }))
+);
 
 function PageFallback() {
   return <BrandLoader fullScreen />;
@@ -47,6 +50,7 @@ export function AppRoutes() {
         <Route path={ROUTES.TERMS} element={<TermsOfServicePage />} />
         <Route path={ROUTES.PRIVACY} element={<PrivacyPolicyPage />} />
         <Route path={ROUTES.FORBIDDEN} element={<ForbiddenPage />} />
+        <Route path={ROUTES.PUBLIC_PROFILE()} element={<PublicProfilePage />} />
 
         <Route element={<GuestOnly />}>
           <Route path={ROUTES.LOGIN} element={<LoginPage />} />

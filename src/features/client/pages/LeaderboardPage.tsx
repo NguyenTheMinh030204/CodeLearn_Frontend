@@ -7,9 +7,11 @@ import {
   ChevronRight,
   Code2,
   Crown,
+  ExternalLink,
   Medal,
   Trophy,
 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { ROUTES } from '@/app/routes/route-paths';
 import {
@@ -605,6 +607,13 @@ export function LeaderboardPage() {
                   )}
                 </div>
               </div>
+              <Link
+                to={ROUTES.PUBLIC_PROFILE(profile.userId)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] border border-[#E5E1EF] bg-[#FAFAFC] text-[13px] font-medium text-[#171329] hover:border-[#6D28D9] hover:text-[#6D28D9] transition-colors shrink-0 self-start sm:self-center"
+              >
+                <span>Hồ sơ đầy đủ</span>
+                <ExternalLink className="h-3.5 w-3.5" />
+              </Link>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">

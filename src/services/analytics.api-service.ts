@@ -1,6 +1,7 @@
 import { apiRequest } from '@/shared/api/http-client';
 import type {
   AchievementItem,
+  ActivityHeatmapData,
   ClientDashboardData,
   LeaderboardEntry,
   LeaderboardPeriod,
@@ -35,5 +36,15 @@ export const analyticsApiService = {
 
   async getPublicProfile(userId: string): Promise<PublicLearnerProfile> {
     return apiRequest<PublicLearnerProfile>(`/v1/analytics/learners/${userId}/profile`);
+  },
+
+  async getMyActivityHeatmap(days = 365): Promise<ActivityHeatmapData> {
+    return apiRequest<ActivityHeatmapData>(`/v1/analytics/activity-heatmap?days=${days}`);
+  },
+
+  async getPublicActivityHeatmap(userId: string, days = 365): Promise<ActivityHeatmapData> {
+    return apiRequest<ActivityHeatmapData>(
+      `/v1/analytics/learners/${userId}/activity-heatmap?days=${days}`
+    );
   },
 };

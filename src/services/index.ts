@@ -66,6 +66,11 @@ export type {
 export type { SendAiMessagePayload } from '@/mocks/services/ai.mock-service';
 export type {
   ActivityChartPoint,
+  ActivityHeatmapDay,
+  ActivityHeatmapData,
+  CategorySkill,
+  CompletedCourseSummary,
+  RecentContestSummary,
   ClientDashboardData,
   AchievementItem,
   LeaderboardPeriod,

@@ -41,6 +41,49 @@ export interface LeaderboardEntry {
   isCurrentUser: boolean;
 }
 
+export interface ActivityHeatmapDay {
+  date: string;
+  lessonsCompleted: number;
+  submissionsCount: number;
+  total: number;
+  level: 0 | 1 | 2 | 3 | 4;
+}
+
+export interface ActivityHeatmapData {
+  currentStreak: number;
+  longestStreak: number;
+  isActiveToday: boolean;
+  totalActiveDays: number;
+  totalActivities: number;
+  days: ActivityHeatmapDay[];
+}
+
+export interface CategorySkill {
+  categoryCode: string;
+  categoryName: string;
+  lessonsCompleted: number;
+  problemsSolved: number;
+}
+
+export interface CompletedCourseSummary {
+  courseId: string;
+  code: string;
+  title: string;
+  categoryName: string;
+  level: string;
+  completedAt: string;
+}
+
+export interface RecentContestSummary {
+  contestId: string;
+  code: string;
+  title: string;
+  startAt: string;
+  solvedCount: number;
+  totalProblems: number;
+  totalPoints: number;
+}
+
 export interface PublicLearnerProfile {
   userId: string;
   fullName: string;
@@ -68,6 +111,9 @@ export interface PublicLearnerProfile {
     name: string;
     iconUrl: string | null;
   }>;
+  categorySkills?: CategorySkill[];
+  completedCourses?: CompletedCourseSummary[];
+  recentContests?: RecentContestSummary[];
 }
 
 export const analyticsMockService = {
@@ -362,6 +408,34 @@ export const analyticsMockService = {
       enrolledCoursesCount,
       totalBadgesCount: mockStore.badges.length,
       earnedBadges,
+      categorySkills: [],
+      completedCourses: [],
+      recentContests: [],
     };
+  },
+
+  async getMyActivityHeatmap(days = 365): Promise<ActivityHeatmapData> {
+    await simulateDelay(80);
+    return {
+      currentStreak: 0,
+      longestStreak: 0,
+      isActiveToday: false,
+      totalActiveDays: 0,
+      totalActivities: 0,
+      days: Array.from({ length: Math.min(Math.max(days, 30), 365) }, (_, idx) => {
+        const d = new Date(Date.now() - (days - 1 - idx) * 86400000);
+        return {
+          date: d.toISOString().slice(0, 10),
+          lessonsCompleted: 0,
+          submissionsCount: 0,
+          total: 0,
+          level: 0 as const,
+        };
+      }),
+    };
+  },
+
+  async getPublicActivityHeatmap(_userId: string, days = 365): Promise<ActivityHeatmapData> {
+    return this.getMyActivityHeatmap(days);
   },
 };

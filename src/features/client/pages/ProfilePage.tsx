@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
-import { Calendar, CheckCircle2, KeyRound } from 'lucide-react';
+import { Calendar, CheckCircle2, ExternalLink, KeyRound } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { ROUTES } from '@/app/routes/route-paths';
@@ -346,11 +346,18 @@ export function ProfilePage() {
         description="Quản lý thông tin tài khoản và theo dõi quá trình học tập của bạn."
         className="border-[#E8E7EF] dark:border-[#1E293B]"
         actions={
-          <Link to={ROUTES.CLIENT.CHANGE_PASSWORD}>
-            <Button variant="outline" size="sm" leftIcon={<KeyRound className="h-4 w-4" />}>
-              Đổi mật khẩu
-            </Button>
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link to={ROUTES.PUBLIC_PROFILE(user.id)}>
+              <Button variant="outline" size="sm" leftIcon={<ExternalLink className="h-4 w-4" />}>
+                Hồ sơ công khai
+              </Button>
+            </Link>
+            <Link to={ROUTES.CLIENT.CHANGE_PASSWORD}>
+              <Button variant="outline" size="sm" leftIcon={<KeyRound className="h-4 w-4" />}>
+                Đổi mật khẩu
+              </Button>
+            </Link>
+          </div>
         }
       />
 
