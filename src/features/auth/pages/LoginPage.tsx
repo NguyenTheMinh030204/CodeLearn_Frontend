@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Eye, EyeOff, Info, Lock, Mail } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/app/providers/AuthProvider';
@@ -62,6 +62,18 @@ export function LoginPage() {
     navigate(navState?.redirectTo || fallback, {
       replace: true,
     });
+  };
+
+  const handleEmailKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const emailErr = validateEmail(email);
+    if (emailErr) {
+      setFieldErrors((prev) => ({ ...prev, email: emailErr }));
+      return;
+    }
+    setFieldErrors((prev) => (prev.email ? { ...prev, email: undefined } : prev));
+    document.getElementById('login-password')?.focus();
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -145,6 +157,7 @@ export function LoginPage() {
             placeholder="Email của bạn"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
+            onKeyDown={handleEmailKeyDown}
             error={Boolean(fieldErrors.email)}
             leftAddon={<Mail className="h-4 w-4 text-[#625B75]" />}
           />

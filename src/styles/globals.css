@@ -443,6 +443,67 @@
   animation: login-success-msg-enter 0.22s cubic-bezier(0.22, 1, 0.36, 1) 0.07s both;
 }
 
+@keyframes otp-focus-nudge {
+  0% {
+    transform: translateX(0) scale(1);
+  }
+  28% {
+    transform: translateX(-1.5px) scale(1.03);
+  }
+  62% {
+    transform: translateX(1.5px) scale(1.03);
+  }
+  100% {
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes otp-error-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  18% {
+    transform: translateX(-6px);
+  }
+  36% {
+    transform: translateX(6px);
+  }
+  54% {
+    transform: translateX(-4px);
+  }
+  72% {
+    transform: translateX(4px);
+  }
+  88% {
+    transform: translateX(-2px);
+  }
+}
+
+@keyframes otp-success-sweep {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.07);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.otp-cell-input:focus:not(:disabled) {
+  animation: otp-focus-nudge 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.otp-container-shake {
+  animation: otp-error-shake 0.38s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+.otp-cell-success {
+  animation: otp-success-sweep 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-page-in,
   .animate-modal-in,
@@ -456,7 +517,10 @@
   .ai-halo-ring,
   .login-check-svg,
   .login-check-path,
-  .login-success-msg-enter {
+  .login-success-msg-enter,
+  .otp-cell-input:focus:not(:disabled),
+  .otp-container-shake,
+  .otp-cell-success {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
@@ -500,5 +564,17 @@ a[href] {
     box-shadow: none !important;
     border-radius: 0 !important;
     width: 100% !important;
+  }
+
+  #portfolio-print-sheet,
+  #portfolio-print-sheet * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  #portfolio-print-sheet {
+    padding: 12mm !important;
+    width: 100% !important;
+    background: #FFFFFF !important;
   }
 }

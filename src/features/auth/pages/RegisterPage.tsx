@@ -1,7 +1,9 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { CheckCircle2, RefreshCw } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ROUTES } from '@/app/routes/route-paths';
+import { LoginSubmitButton } from '@/features/auth/components/LoginSubmitButton';
+import type { LoginSubmitPhase } from '@/features/auth/hooks/useLoginTransition';
 import { AuthLayout } from '@/layouts/auth/AuthLayout';
 import { authService } from '@/services';
 import { HttpError } from '@/shared/api/http-client';
@@ -10,7 +12,7 @@ import { Badge } from '@/shared/components/ui/Badge';
 import { Button } from '@/shared/components/ui/Button';
 import { FormField } from '@/shared/components/ui/FormField';
 import { Input } from '@/shared/components/ui/Input';
-import { OtpInput } from '@/shared/components/ui/OtpInput';
+import { OtpInput, type OtpInputStatus } from '@/shared/components/ui/OtpInput';
 import { PasswordInput } from '@/shared/components/ui/PasswordInput';
 import { PasswordRulesChecklist } from '@/shared/components/ui/PasswordRulesChecklist';
 import {
@@ -44,6 +46,20 @@ export function RegisterPage() {
   const [errorMsg, setErrorMsg] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [otpStatus, setOtpStatus] = useState<OtpInputStatus>('idle');
+  const [otpShakeKey, setOtpShakeKey] = useState(0);
+  const [otpButtonPhase, setOtpButtonPhase] = useState<LoginSubmitPhase>('idle');
+  const otpTimersRef = useRef<number[]>([]);
+  const verifyingCodeRef = useRef<string | null>(null);
+
+  const clearOtpTimers = useCallback(() => {
+    for (const id of otpTimersRef.current) {
+      window.clearTimeout(id);
+    }
+    otpTimersRef.current = [];
+  }, []);
+
+  useEffect(() => clearOtpTimers, [clearOtpTimers]);
 
   useEffect(() => {
     if (step !== 'otp') return;
@@ -57,6 +73,20 @@ export function RegisterPage() {
 
   const markTouched = (field: string) => {
     setTouched((prev) => (prev[field] ? prev : { ...prev, [field]: true }));
+  };
+
+  const handleEnterAdvance = (
+    e: KeyboardEvent<HTMLInputElement>,
+    field: 'fullName' | 'email' | 'password',
+    isValid: boolean,
+    nextInputId: string
+  ) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    markTouched(field);
+    if (isValid) {
+      document.getElementById(nextInputId)?.focus();
+    }
   };
 
   const liveFullNameError =
@@ -120,32 +150,80 @@ export function RegisterPage() {
     }
   };
 
-  const handleOtpSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    setErrorMsg('');
-    const otpErr = validateOtp(otp);
-    if (otpErr) {
-      setFieldErrors({ otp: otpErr });
-      return;
-    }
-    setFieldErrors({});
+  const verifyOtpCode = useCallback(
+    async (code: string) => {
+      if (otpButtonPhase !== 'idle' || verifyingCodeRef.current === code) return;
 
-    setSubmitting(true);
-    try {
-      await authService.verifyEmail(pendingEmail, otp);
-      showToast('Xác thực email & đăng ký thành công! Vui lòng đăng nhập.', 'success');
-      navigate(ROUTES.LOGIN, {
-        replace: true,
-        state: {
-          message: 'Đăng ký tài khoản thành công. Vui lòng đăng nhập để tiếp tục.',
-          ...(navState?.redirectTo ? { redirectTo: navState.redirectTo } : {}),
-        },
-      });
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Mã OTP không chính xác.');
-    } finally {
-      setSubmitting(false);
+      setErrorMsg('');
+      const otpErr = validateOtp(code);
+      if (otpErr) {
+        setFieldErrors({ otp: otpErr });
+        setOtpStatus('error');
+        setOtpShakeKey((prev) => prev + 1);
+        return;
+      }
+
+      setFieldErrors({});
+      verifyingCodeRef.current = code;
+      setOtpStatus('verifying');
+      setOtpButtonPhase('loading');
+      const startedAt = performance.now();
+
+      try {
+        await authService.verifyEmail(pendingEmail, code);
+        setOtpStatus('success');
+
+        const spinRemaining = Math.max(0, 260 - (performance.now() - startedAt));
+        clearOtpTimers();
+
+        const checkTimer = window.setTimeout(() => {
+          setOtpButtonPhase('checkmark');
+        }, spinRemaining);
+
+        const msgTimer = window.setTimeout(() => {
+          setOtpButtonPhase('message');
+        }, spinRemaining + 380);
+
+        const navTimer = window.setTimeout(() => {
+          navigate(ROUTES.LOGIN, {
+            replace: true,
+            state: {
+              message: 'Đăng ký tài khoản thành công. Vui lòng đăng nhập để tiếp tục.',
+              ...(navState?.redirectTo ? { redirectTo: navState.redirectTo } : {}),
+            },
+          });
+        }, spinRemaining + 380 + 900);
+
+        otpTimersRef.current = [checkTimer, msgTimer, navTimer];
+      } catch (err) {
+        setOtpStatus('error');
+        setOtpShakeKey((prev) => prev + 1);
+        setOtpButtonPhase('idle');
+        setErrorMsg(err instanceof Error ? err.message : 'Mã OTP không chính xác.');
+      }
+    },
+    [clearOtpTimers, navState?.redirectTo, navigate, otpButtonPhase, pendingEmail]
+  );
+
+  const handleOtpChange = (nextVal: string) => {
+    setOtp(nextVal);
+    if (verifyingCodeRef.current && verifyingCodeRef.current !== nextVal) {
+      verifyingCodeRef.current = null;
     }
+    if (otpStatus === 'error') {
+      setOtpStatus('idle');
+      setErrorMsg('');
+      setFieldErrors((prev) => {
+        if (!prev.otp) return prev;
+        const copy = { ...prev };
+        delete copy.otp;
+        return copy;
+      });
+    }
+  };
+
+  const handleOtpSubmit = (e: FormEvent) => {
+    e.preventDefault();
   };
 
   const handleResendOtp = async () => {
@@ -158,6 +236,9 @@ export function RegisterPage() {
         setDemoOtp(res.demoOtp);
       }
       setOtp('');
+      verifyingCodeRef.current = null;
+      setOtpStatus('idle');
+      setOtpButtonPhase('idle');
       setOtpExpiresIn(120);
       setResendCooldown(60);
       showToast('Đã gửi lại mã OTP mới tới email của bạn.', 'info');
@@ -210,6 +291,7 @@ export function RegisterPage() {
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               onBlur={() => markTouched('fullName')}
+              onKeyDown={(e) => handleEnterAdvance(e, 'fullName', liveFullNameValid, 'reg-email')}
               error={Boolean(liveFullNameError)}
               rightAddon={
                 liveFullNameValid ? (
@@ -235,6 +317,7 @@ export function RegisterPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               onBlur={() => markTouched('email')}
+              onKeyDown={(e) => handleEnterAdvance(e, 'email', liveEmailValid, 'reg-pass')}
               error={Boolean(liveEmailError)}
               rightAddon={
                 liveEmailValid ? (
@@ -253,6 +336,14 @@ export function RegisterPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               onBlur={() => markTouched('password')}
+              onKeyDown={(e) =>
+                handleEnterAdvance(
+                  e,
+                  'password',
+                  password.length > 0 && !validatePassword(password),
+                  'reg-confirm'
+                )
+              }
               error={Boolean(livePasswordError)}
             />
             <PasswordRulesChecklist password={password} />
@@ -320,21 +411,30 @@ export function RegisterPage() {
             error={fieldErrors.otp}
             hint={
               otpExpiresIn > 0
-                ? `Mã OTP có hiệu lực trong ${String(Math.floor(otpExpiresIn / 60)).padStart(2, '0')}:${String(otpExpiresIn % 60).padStart(2, '0')}`
+                ? `Mã OTP có hiệu lực trong ${String(Math.floor(otpExpiresIn / 60)).padStart(2, '0')}:${String(otpExpiresIn % 60).padStart(2, '0')} · Tự động xác nhận khi nhập đủ 6 số`
                 : 'Mã OTP đã hết hạn. Vui lòng bấm gửi lại mã mới.'
             }
           >
             <OtpInput
               id="reg-otp"
               value={otp}
-              onChange={setOtp}
+              onChange={handleOtpChange}
+              onComplete={(code) => void verifyOtpCode(code)}
+              status={otpStatus}
+              shakeKey={otpShakeKey}
+              autoFocusFirst
               error={Boolean(fieldErrors.otp)}
             />
           </FormField>
 
-          <Button type="submit" className="w-full" loading={submitting}>
-            Xác nhận OTP & hoàn tất đăng ký
-          </Button>
+          <LoginSubmitButton
+            phase={otpButtonPhase}
+            disabled
+            idleLabel="Tự động xác nhận khi nhập đủ 6 số"
+            loadingLabel="Đang xác thực mã OTP..."
+            successLabel="Đăng ký thành công!"
+            className="pointer-events-none"
+          />
 
           <div className="flex items-center justify-between text-[13px]">
             <button
