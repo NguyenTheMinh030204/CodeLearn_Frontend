@@ -31,8 +31,8 @@ const DIFFICULTY_STYLES: Record<
   },
   Medium: {
     label: 'Trung bình',
-    textClass: 'text-[#C2410C] dark:text-[#FB923C]',
-    dotClass: 'bg-[#EA580C]',
+    textClass: 'text-[#B45309] dark:text-[#FACC15]',
+    dotClass: 'bg-[#EAB308]',
   },
   Hard: {
     label: 'Khó',
@@ -280,7 +280,7 @@ export function ProblemListPage() {
               {easySolved}/{easyTotal}
             </span>
             <span>
-              <span className="font-medium text-[#C2410C] dark:text-[#FB923C]">Trung bình</span>{' '}
+              <span className="font-medium text-[#B45309] dark:text-[#FACC15]">Trung bình</span>{' '}
               {mediumSolved}/{mediumTotal}
             </span>
             <span>
