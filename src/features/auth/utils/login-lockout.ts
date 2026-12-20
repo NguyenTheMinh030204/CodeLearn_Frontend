@@ -26,7 +26,7 @@ function writeLockoutMap(map: LockoutMap): void {
       sessionStorage.setItem(LOGIN_LOCKOUT_STORAGE_KEY, JSON.stringify(map));
     }
   } catch {
-    // Ignore storage errors in restricted browser modes.
+    // Bỏ qua lỗi lưu storage ở chế độ trình duyệt bị hạn chế.
   }
 }
 

@@ -76,7 +76,7 @@ export function AdminCoursesPage() {
   const [sortBy, setSortBy] = useState<SortOption>('newest');
   const [page, setPage] = useState(1);
 
-  // Modal state
+  // Quản lý trạng thái modal tạo/sửa khóa học
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<CourseRow | null>(null);
   const [code, setCode] = useState('');
@@ -116,7 +116,7 @@ export function AdminCoursesPage() {
     void loadData();
   }, [loadData]);
 
-  // Overview stats calculated from active (non-deleted) courses
+  // Thống kê tổng quan chỉ tính các khóa học chưa bị xóa mềm
   const activeCourses = courses.filter((c) => !c.deletedAt);
   const totalActiveCourses = activeCourses.length;
   const publishedCount = activeCourses.filter((c) => c.isPublished).length;

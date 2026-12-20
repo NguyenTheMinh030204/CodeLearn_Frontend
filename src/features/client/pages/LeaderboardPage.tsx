@@ -204,7 +204,7 @@ export function LeaderboardPage() {
   const safePage = Math.min(page, totalPages);
   const startIndex = (safePage - 1) * LEADERBOARD_PAGE_SIZE;
   const visibleEntries = entries.slice(startIndex, startIndex + LEADERBOARD_PAGE_SIZE);
-  // Desktop podium layout places #1 in center, #2 left, #3 right; mobile stacks #1 -> #2 -> #3.
+  // Trên desktop xếp hạng #1 ở giữa, #2 bên trái, #3 bên phải; trên mobile xếp dọc #1 -> #2 -> #3.
   const getPodiumOrderClass = (rank: number) => {
     if (topThree.length < 3) return '';
     if (rank === 1) return 'order-1 md:order-2';

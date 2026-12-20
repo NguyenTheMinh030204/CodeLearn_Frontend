@@ -262,7 +262,7 @@ export function SubmissionCodeViewer({
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
-      // Clipboard API unavailable
+      // Trình duyệt không hỗ trợ Clipboard API
     }
   };
 

@@ -56,7 +56,7 @@ function CopyMiniButton({ value, label }: { value: string; label: string }) {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1400);
     } catch {
-      // Clipboard unavailable
+      // Trình duyệt không hỗ trợ Clipboard API
     }
   };
 
@@ -86,7 +86,7 @@ export function SubmissionTestCasesPanel({ detail }: SubmissionTestCasesPanelPro
   const passedTests = passedSample + hiddenSummary.passedHidden;
   const passRate = totalTests > 0 ? Math.round((passedTests / totalTests) * 100) : null;
 
-  // Auto-expand the first failing sample test case (or the first sample test case if all passed).
+  // Tự mở sẵn sample test case đầu tiên bị sai (hoặc sample đầu tiên nếu pass hết).
   const defaultExpandedId = useMemo(() => {
     const firstFailed = sampleResults.find((t) => t.status !== 'Accepted');
     return firstFailed?.id ?? sampleResults[0]?.id ?? null;

@@ -112,7 +112,7 @@ export function FloatingAiWidget() {
     moved: boolean;
   }>({ active: false, startX: 0, startY: 0, originX: 0, originY: 0, moved: false });
 
-  // Infer optional active context without locking the global chatbot to a page
+  // Tự lấy ngữ cảnh trang hiện tại nếu có, không khóa chatbot vào một màn hình cố định
   const courseMatch = location.pathname.match(/^\/app\/courses\/([^/]+)/);
   const lessonMatch = location.pathname.match(/^\/app\/lessons\/([^/]+)/);
   const problemMatch = location.pathname.match(/^\/app\/problems\/([^/]+)/);

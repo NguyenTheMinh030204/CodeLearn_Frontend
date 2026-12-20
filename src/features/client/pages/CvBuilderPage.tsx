@@ -249,7 +249,7 @@ export function CvBuilderPage() {
     if (!sheet) return;
     setDownloadingPdf(true);
     try {
-      // Ensure Inter web font finishes loading before rasterizing to PDF.
+      // Đợi font Inter tải xong trước khi chụp sang PDF.
       if ('fonts' in document) {
         await document.fonts.ready;
       }

@@ -321,7 +321,7 @@ export const analyticsMockService = {
 
   async getPublicProfile(userId: string): Promise<PublicLearnerProfile> {
     await simulateDelay(120);
-    // Restrict public profile projection to active Client accounts without PII fields.
+    // Chỉ trả hồ sơ công khai cho tài khoản Client đang hoạt động, không lộ thông tin cá nhân (PII).
     const user = mockStore.users.find((u) => u.id === userId && u.role === 'Client' && !u.isLocked);
     if (!user) {
       throw new Error('Không tìm thấy hồ sơ học viên.');

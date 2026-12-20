@@ -151,12 +151,12 @@ export function AdminLessonsPage() {
   const [savedSnapshot, setSavedSnapshot] = useState('');
   const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
 
-  // View-model editor metadata (frontend-only, not DB columns)
+  // Metadata chỉ dùng trên editor frontend, không lưu thành cột DB
   const [objectivesText, setObjectivesText] = useState('');
   const [prerequisitesText, setPrerequisitesText] = useState('');
   const [summaryText, setSummaryText] = useState('');
 
-  // Inline resource creation inside Studio
+  // Tạo nhanh tài liệu đính kèm ngay trong Studio
   const [resTitle, setResTitle] = useState('');
   const [resType, setResType] = useState<LearningResourceType>('Link');
   const [resUrl, setResUrl] = useState('');
@@ -755,7 +755,7 @@ export function AdminLessonsPage() {
     },
   ];
 
-  // ==================== SCREEN 2: LESSON STUDIO ====================
+  // ==================== MÀN HÌNH 2: STUDIO SOẠN BÀI HỌC ====================
   if (studioOpen) {
     const ragMeta = editing
       ? RAG_META[editing.embeddingStatus] ?? {
@@ -1546,7 +1546,7 @@ export function AdminLessonsPage() {
     );
   }
 
-  // ==================== SCREEN 1: LESSON MANAGEMENT LIST ====================
+  // ==================== MÀN HÌNH 1: DANH SÁCH BÀI HỌC ====================
   return (
     <div className="space-y-5">
       <PageHeader

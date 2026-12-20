@@ -17,7 +17,7 @@ export function CodeBlock({ code, language, className }: CodeBlockProps) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
-      // Clipboard API unavailable
+      // Trình duyệt không hỗ trợ Clipboard API
     }
   };
 

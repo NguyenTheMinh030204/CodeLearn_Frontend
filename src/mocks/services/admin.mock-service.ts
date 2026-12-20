@@ -915,7 +915,7 @@ export const adminMockService = {
     return { lessons, conversations, usageLogs, modeDistribution };
   },
 
-  // Submissions & Judge Results (Admin only - includes hidden test results)
+  // Danh sách bài nộp và kết quả chấm (chỉ dành cho Admin, gồm cả test ẩn)
   async getSubmissions(): Promise<
     Array<{
       id: string;

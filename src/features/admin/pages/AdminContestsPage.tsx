@@ -58,7 +58,6 @@ export function AdminContestsPage() {
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
 
-  // Modal state
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<ContestSummary | null>(null);
   const [title, setTitle] = useState('');
@@ -71,11 +70,9 @@ export function AdminContestsPage() {
   const [problemToAdd, setProblemToAdd] = useState('');
   const [saving, setSaving] = useState(false);
 
-  // Delete state
   const [deleteTarget, setDeleteTarget] = useState<ContestSummary | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  // Participants modal state
   const [participantsContest, setParticipantsContest] = useState<ContestSummary | null>(null);
 
   const loadData = useCallback(async () => {

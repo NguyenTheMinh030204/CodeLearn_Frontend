@@ -51,7 +51,7 @@ import { Textarea } from '@/shared/components/ui/Textarea';
 import { cn } from '@/shared/utils/cn';
 import { formatFileSize, formatMemoryKb } from '@/shared/utils/format';
 
-// Lazy-load Monaco Editor only inside Coding Workspace.
+// Chỉ lazy-load Monaco Editor khi vào màn hình làm bài lập trình.
 const MonacoEditor = lazy(() => import('@monaco-editor/react'));
 
 type ConsoleTab = 'preview' | 'input' | 'run' | 'submit';
@@ -153,7 +153,7 @@ export function ProblemCodingWorkspace({
   const [mobileTab, setMobileTab] = useState<'description' | 'editor' | 'result'>('description');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
-  // Resizable desktop horizontal split (%) & vertical editor height (px)
+  // Tỷ lệ chia đôi màn hình ngang (%) và chiều cao editor dọc (px) trên desktop
   const [leftWidthPercent, setLeftWidthPercent] = useState(44);
   const [editorHeight, setEditorHeight] = useState(430);
   const [startingAttempt, setStartingAttempt] = useState(false);

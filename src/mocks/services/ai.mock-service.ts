@@ -40,7 +40,7 @@ function buildMockAiReply(payload: SendAiMessagePayload): {
     payload.codeSnapshot &&
     ((payload.codeSnapshot.match(/\bfor\b|\bwhile\b/g)?.length ?? 0) >= 2);
 
-  // Course-grounded study guidance
+  // Gợi ý học tập bám sát nội dung khóa học hiện tại
   if (course && !lesson && !problem) {
     const chapters = mockStore.chapters
       .filter((ch) => ch.courseId === course.id)
@@ -55,7 +55,7 @@ function buildMockAiReply(payload: SendAiMessagePayload): {
     };
   }
 
-  // Learning path / course recommendation grounded strictly in published courses
+  // Gợi ý lộ trình học chỉ dựa trên các khóa học đã xuất bản
   if (
     !lesson &&
     !problem &&

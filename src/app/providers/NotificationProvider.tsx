@@ -89,7 +89,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     });
 
     connection.start().catch(() => {
-      // Realtime push is best-effort; REST polling/refresh still keeps state consistent.
+      // Nhận realtime lỗi thì bỏ qua vì vẫn có REST refresh đồng bộ lại state.
     });
 
     return () => {

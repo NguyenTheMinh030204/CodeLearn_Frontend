@@ -78,7 +78,7 @@ export function CodeShowcase({
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
-      // Clipboard unavailable
+      // Trình duyệt không hỗ trợ Clipboard API
     }
   };
 

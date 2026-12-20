@@ -127,7 +127,7 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
         if (active) setCategories(cats);
       })
       .catch(() => {
-        // Category chips are optional; main course fetch surfaces errors if API is unreachable.
+        // Lỗi tải danh mục thì bỏ qua, lỗi gọi API chính của danh sách khóa học sẽ hiển thị nếu mất kết nối.
       });
     return () => {
       active = false;

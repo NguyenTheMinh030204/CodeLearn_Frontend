@@ -92,7 +92,7 @@ export function LessonLearningPage() {
       const res = await learningService.getLessonDetail(lessonId, user.id);
       setData(res);
     } catch {
-      // Ignore silent refresh failure so workspace state stays intact.
+      // Bỏ qua lỗi refresh ngầm để không làm mất trạng thái đang học.
     }
   };
 

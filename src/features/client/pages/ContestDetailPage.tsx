@@ -84,7 +84,7 @@ export function ContestDetailPage() {
     return () => window.clearInterval(timer);
   }, []);
 
-  // Subscribe to SignalR live standings updates when viewing this contest.
+  // Đăng ký nhận cập nhật bảng xếp hạng realtime qua SignalR khi xem kỳ thi.
   useEffect(() => {
     if (!contestId || !user) return;
     const connection = createContestStandingsHubConnection();
@@ -105,7 +105,7 @@ export function ContestDetailPage() {
         }
       })
       .catch(() => {
-        // Live push is best-effort; manual reload and submission refresh still update standings.
+        // Lỗi kết nối realtime thì bỏ qua, người dùng vẫn tải lại thủ công hoặc cập nhật sau khi nộp bài.
       });
 
     return () => {

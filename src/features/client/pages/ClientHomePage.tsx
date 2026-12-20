@@ -116,7 +116,7 @@ export function ClientHomePage() {
     return grouped;
   }, [courses]);
 
-  // Pick 1 representative course per category first so every track is visible on the home page.
+  // Ưu tiên chọn 1 khóa học đại diện cho mỗi danh mục để trang chủ hiển thị đủ các nhánh.
   const featuredCourses = useMemo(() => {
     const picked: CourseListItem[] = [];
     const seen = new Set<string>();

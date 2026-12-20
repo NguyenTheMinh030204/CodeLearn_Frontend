@@ -93,7 +93,7 @@ export function AdminChaptersPage() {
     void loadData();
   }, [loadData]);
 
-  // Overview stats reflect the active course scope (or all courses)
+  // Thống kê tổng quan theo khóa học đang lọc (hoặc toàn bộ khóa học)
   const totalChapters = chapters.length;
   const totalLessons = chapters.reduce((sum, ch) => sum + ch.lessonCount, 0);
   const coursesWithChaptersCount = new Set(chapters.map((ch) => ch.courseId)).size;

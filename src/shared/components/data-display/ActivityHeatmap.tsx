@@ -37,7 +37,7 @@ function formatVnDate(iso: string): string {
   return `${d}/${m}/${y}`;
 }
 
-// Convert JS getDay() (0=Sun..6=Sat) to Monday-first index (0=Mon..6=Sun).
+// Đổi chỉ số getDay() của JS (0=CN..6=T7) sang thứ Hai đầu tuần (0=T2..6=CN).
 function mondayFirstIndex(date: Date): number {
   return (date.getDay() + 6) % 7;
 }

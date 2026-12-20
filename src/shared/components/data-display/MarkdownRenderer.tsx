@@ -59,7 +59,7 @@ function PreWithCopy({ children, ...props }: ComponentPropsWithoutRef<'pre'>) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      // ignore clipboard errors
+      // Trình duyệt không hỗ trợ Clipboard API
     }
   };
 
