@@ -23,6 +23,7 @@ import { useToast } from '@/shared/components/feedback/Toast';
 import { Badge } from '@/shared/components/ui/Badge';
 import { Button } from '@/shared/components/ui/Button';
 import { ConfirmDialog } from '@/shared/components/ui/ConfirmDialog';
+import { DateTimePicker } from '@/shared/components/ui/DateTimePicker';
 import { Input } from '@/shared/components/ui/Input';
 import { Modal } from '@/shared/components/ui/Modal';
 import { SearchInput } from '@/shared/components/ui/SearchInput';
@@ -431,24 +432,20 @@ export function AdminContestsPage() {
               <label htmlFor="contest-start" className="block text-[13px] font-medium text-[#334155]">
                 Bắt đầu <span className="text-[#DC2626]">*</span>
               </label>
-              <Input
+              <DateTimePicker
                 id="contest-start"
-                type="datetime-local"
                 value={startAtLocal}
-                onChange={(e) => setStartAtLocal(e.target.value)}
-                required
+                onChange={setStartAtLocal}
               />
             </div>
             <div className="space-y-1.5">
               <label htmlFor="contest-end" className="block text-[13px] font-medium text-[#334155]">
                 Kết thúc <span className="text-[#DC2626]">*</span>
               </label>
-              <Input
+              <DateTimePicker
                 id="contest-end"
-                type="datetime-local"
                 value={endAtLocal}
-                onChange={(e) => setEndAtLocal(e.target.value)}
-                required
+                onChange={setEndAtLocal}
               />
             </div>
             <div className="space-y-1.5">
