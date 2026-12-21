@@ -122,7 +122,6 @@ export const clientRoutes = (
         <Route path="courses/:courseId" element={<CourseDetailPage />} />
         <Route path="roadmap" element={<RoadmapPage />} />
         <Route path="contests" element={<ContestListPage />} />
-        <Route path="contests/:contestId" element={<ContestDetailPage />} />
         <Route path="cv-builder" element={<CvBuilderPage />} />
         <Route path="faq" element={<FaqPage />} />
       </Route>
@@ -140,6 +139,7 @@ export const clientRoutes = (
         <Route path="submissions/:submissionId" element={<SubmissionDetailPage />} />
         <Route path="achievements" element={<AchievementsPage />} />
         <Route path="leaderboard" element={<LeaderboardPage />} />
+        <Route path="contests/:contestId" element={<ContestDetailPage />} />
         <Route path="profile" element={<ProfilePage />} />
         <Route path="change-password" element={<ChangePasswordPage />} />
         <Route path="notifications" element={<NotificationsPage />} />
