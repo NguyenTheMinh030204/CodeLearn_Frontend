@@ -326,7 +326,12 @@ export function ProfilePage() {
       setTouched({});
       showToast('Cập nhật hồ sơ thành công.', 'success');
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Cập nhật thất bại.', 'error');
+      const msg = err instanceof Error ? err.message : 'Cập nhật thất bại.';
+      const errorCode = (err as { errorCode?: string } | null)?.errorCode;
+      if (errorCode === 'PHONE_NUMBER_ALREADY_EXISTS' || msg.toLowerCase().includes('số điện thoại')) {
+        setFieldErrors((prev) => ({ ...prev, phoneNumber: msg }));
+      }
+      showToast(msg, 'error');
     } finally {
       setSaving(false);
     }
