@@ -30,6 +30,7 @@ import { useToast } from '@/shared/components/feedback/Toast';
 import { ProblemCodingWorkspace } from '@/features/client/components/ProblemCodingWorkspace';
 import { Breadcrumb } from '@/shared/components/navigation/Breadcrumb';
 import { Badge } from '@/shared/components/ui/Badge';
+import { BookmarkButton } from '@/shared/components/ui/BookmarkButton';
 import { Button } from '@/shared/components/ui/Button';
 import { IconButton } from '@/shared/components/ui/IconButton';
 import { Tabs } from '@/shared/components/ui/Tabs';
@@ -414,14 +415,17 @@ export function LessonLearningPage() {
           )}
         >
           <header className="pb-4 border-b border-[#E5E1EF] space-y-2.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge tone={catTheme.badgeTone} icon={<BookOpen className="h-3 w-3" />}>
-                {data.chapter.title}
-              </Badge>
-              <Badge tone="neutral" icon={<Clock className="h-3 w-3" />}>
-                {data.lesson.durationMinutes} phút học
-              </Badge>
-              {data.isCompleted && <Badge tone="success">Đã hoàn thành</Badge>}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge tone={catTheme.badgeTone} icon={<BookOpen className="h-3 w-3" />}>
+                  {data.chapter.title}
+                </Badge>
+                <Badge tone="neutral" icon={<Clock className="h-3 w-3" />}>
+                  {data.lesson.durationMinutes} phút học
+                </Badge>
+                {data.isCompleted && <Badge tone="success">Đã hoàn thành</Badge>}
+              </div>
+              <BookmarkButton targetType="Lesson" targetId={data.lesson.id} />
             </div>
             <h1 className="text-[24px] sm:text-[28px] font-bold text-[#17243A] tracking-tight leading-snug">
               {data.lesson.title}

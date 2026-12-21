@@ -28,6 +28,7 @@ import { PageSkeleton } from '@/shared/components/feedback/LoadingState';
 import { useToast } from '@/shared/components/feedback/Toast';
 import { Breadcrumb } from '@/shared/components/navigation/Breadcrumb';
 import { Badge } from '@/shared/components/ui/Badge';
+import { BookmarkButton } from '@/shared/components/ui/BookmarkButton';
 import { Button } from '@/shared/components/ui/Button';
 import { getCourseLevelMeta } from '@/shared/types/learning.types';
 import { cn } from '@/shared/utils/cn';
@@ -570,6 +571,12 @@ export function CourseDetailPage() {
                   </p>
                 </div>
               )}
+
+              <BookmarkButton
+                targetType="Course"
+                targetId={course.id}
+                className="w-full"
+              />
 
               <dl className="divide-y divide-[#F1F5F9] border-t border-[#F1F5F9] pt-1 text-[13px]">
                 <div className="py-2.5 flex items-center justify-between gap-2">

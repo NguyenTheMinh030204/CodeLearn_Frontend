@@ -16,6 +16,7 @@ export const ROUTES = {
     DASHBOARD: '/app/dashboard',
     COURSES: '/app/courses',
     MY_COURSES: '/app/my-courses',
+    BOOKMARKS: '/app/bookmarks',
     COURSE_DETAIL: (courseId = ':courseId') => `/app/courses/${courseId}`,
     LESSON_LEARNING: (lessonId = ':lessonId') => `/app/lessons/${lessonId}`,
     PROBLEMS: '/app/problems',

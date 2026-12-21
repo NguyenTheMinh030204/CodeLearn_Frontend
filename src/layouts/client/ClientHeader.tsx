@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Award,
   Bell,
+  Bookmark,
   BookOpen,
   ChevronDown,
   FileText,
@@ -539,6 +540,14 @@ export function ClientHeader() {
                           <span>Thành tích</span>
                         </Link>
                         <Link
+                          to={ROUTES.CLIENT.BOOKMARKS}
+                          onClick={() => setMenuOpen(false)}
+                          className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#1C1C1E] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
+                        >
+                          <Bookmark className="h-4 w-4 text-[#5A5A5C] dark:text-[#94A3B8]" />
+                          <span>Đã lưu</span>
+                        </Link>
+                        <Link
                           to={ROUTES.CLIENT.CV_BUILDER}
                           onClick={() => setMenuOpen(false)}
                           className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#1C1C1E] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
@@ -694,6 +703,13 @@ export function ClientHeader() {
                           className="block px-3 py-2 rounded-[6px] text-[14px] text-[#334155] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
                         >
                           Thành tích
+                        </Link>
+                        <Link
+                          to={ROUTES.CLIENT.BOOKMARKS}
+                          onClick={() => setMobileOpen(false)}
+                          className="block px-3 py-2 rounded-[6px] text-[14px] text-[#334155] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
+                        >
+                          Đã lưu
                         </Link>
                         <Link
                           to={ROUTES.CLIENT.CV_BUILDER}

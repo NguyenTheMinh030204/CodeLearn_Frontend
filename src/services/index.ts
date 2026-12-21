@@ -10,6 +10,7 @@ import { learningApiService } from '@/services/learning.api-service';
 import { notificationApiService } from '@/services/notification.api-service';
 import { roadmapApiService } from '@/services/roadmap.api-service';
 import { contestApiService } from '@/services/contest.api-service';
+import { bookmarkApiService } from '@/services/bookmark.api-service';
 import { authMockService } from '@/mocks/services/auth.mock-service';
 import { learningMockService } from '@/mocks/services/learning.mock-service';
 import { aiMockService } from '@/mocks/services/ai.mock-service';
@@ -22,6 +23,7 @@ export const judgeService = judgeApiService;
 export const notificationService = notificationApiService;
 export const roadmapService = roadmapApiService;
 export const contestService = contestApiService;
+export const bookmarkService = bookmarkApiService;
 export const aiService = aiMockService;
 export const analyticsService = env.useMock ? analyticsMockService : analyticsApiService;
 export const adminService = env.useMock
@@ -78,3 +80,8 @@ export type {
   PublicLearnerProfile,
 } from '@/mocks/services/analytics.mock-service';
 export type { AdminDashboardStats } from '@/mocks/services/admin.mock-service';
+export type {
+  BookmarkItem,
+  BookmarkTargetType,
+  ToggleBookmarkResponse,
+} from '@/services/bookmark.api-service';

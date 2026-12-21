@@ -22,6 +22,11 @@ const CourseListPage = lazy(() =>
     default: m.CourseListPage,
   }))
 );
+const BookmarksPage = lazy(() =>
+  import('@/features/client/pages/BookmarksPage').then((m) => ({
+    default: m.BookmarksPage,
+  }))
+);
 const CourseDetailPage = lazy(() =>
   import('@/features/client/pages/CourseDetailPage').then((m) => ({
     default: m.CourseDetailPage,
@@ -132,6 +137,7 @@ export const clientRoutes = (
       <Route path={ROUTES.CLIENT.ROOT} element={<ClientLayout />}>
         <Route path="dashboard" element={<ClientDashboardPage />} />
         <Route path="my-courses" element={<CourseListPage enrolledOnly={true} />} />
+        <Route path="bookmarks" element={<BookmarksPage />} />
         <Route path="lessons/:lessonId" element={<LessonLearningPage />} />
         <Route path="problems" element={<ProblemListPage />} />
         <Route path="problems/:problemId" element={<ProblemWorkspacePage />} />
