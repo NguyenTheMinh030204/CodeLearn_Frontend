@@ -1,6 +1,6 @@
 import { apiRequest } from '@/shared/api/http-client';
 
-export type BookmarkTargetType = 'Course' | 'Lesson' | 'Problem';
+export type BookmarkTargetType = 'Lesson' | 'Problem';
 
 export interface BookmarkItem {
   id: string;
@@ -11,6 +11,8 @@ export interface BookmarkItem {
   code?: string | null;
   url: string;
   badge?: string | null;
+  isLocked?: boolean;
+  lockReason?: string | null;
   createdAt: string;
 }
 

@@ -89,7 +89,9 @@ export function BookmarksPage() {
     setError('');
     try {
       const data = await bookmarkService.getBookmarks();
-      setItems(data);
+      setItems(
+        data.filter((x) => x.targetType === 'Lesson' || x.targetType === 'Problem')
+      );
     } catch (err) {
       setError(
         err instanceof Error
@@ -108,7 +110,6 @@ export function BookmarksPage() {
   const counts = useMemo(
     () => ({
       all: items.length,
-      Course: items.filter((x) => x.targetType === 'Course').length,
       Lesson: items.filter((x) => x.targetType === 'Lesson').length,
       Problem: items.filter((x) => x.targetType === 'Problem').length,
     }),
@@ -174,7 +175,6 @@ export function BookmarksPage() {
 
   const tabs: Array<{ key: FilterTab; label: string; count: number }> = [
     { key: 'all', label: 'Tất cả', count: counts.all },
-    { key: 'Course', label: 'Khóa học', count: counts.Course },
     { key: 'Lesson', label: 'Bài học', count: counts.Lesson },
     { key: 'Problem', label: 'Bài tập', count: counts.Problem },
   ];
@@ -197,7 +197,7 @@ export function BookmarksPage() {
             Danh sách đã lưu
           </h1>
           <p className="text-[14px] text-[#475569] dark:text-[#CBD5E1]">
-            Tập hợp những khóa học, bài học và bài tập bạn muốn xem lại.
+            Tập hợp những bài học và bài tập bạn muốn xem lại.
           </p>
         </div>
         <p className="text-[13px] font-medium text-[#475569] dark:text-[#CBD5E1] tabular-nums shrink-0">
@@ -213,7 +213,7 @@ export function BookmarksPage() {
         <EmptyState
           icon={<Bookmark className="h-5 w-5 text-[#64748B]" />}
           title="Bạn chưa lưu nội dung nào"
-          description="Nhấn nút Lưu yêu thích tại trang khóa học, bài học hoặc bài tập lập trình để lưu lại xem sau."
+          description="Nhấn nút Lưu yêu thích tại trang bài học hoặc bài tập lập trình để lưu lại xem sau."
           action={
             <Link to={ROUTES.CLIENT.COURSES}>
               <Button variant="outline" size="sm">
@@ -230,7 +230,7 @@ export function BookmarksPage() {
               <SearchInput
                 value={searchQuery}
                 onChange={setSearchQuery}
-                placeholder="Tìm theo tên khóa học, bài học, bài tập hoặc mã..."
+                placeholder="Tìm theo tên bài học, tên khóa học, bài tập hoặc mã..."
                 ariaLabel="Tìm kiếm trong danh sách đã lưu"
                 className="sm:max-w-md border-[#CBD5E1] dark:border-[#4C3885] bg-white focus:border-[#6558C8]"
               />

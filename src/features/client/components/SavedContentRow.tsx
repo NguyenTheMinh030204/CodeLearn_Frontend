@@ -1,9 +1,8 @@
-import { ArrowRight, BookOpen, Code2, GraduationCap, Trash2 } from 'lucide-react';
+import { ArrowRight, BookOpen, Code2, Lock, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ROUTES } from '@/app/routes/route-paths';
 import type { BookmarkItem, BookmarkTargetType } from '@/services';
 import { getProblemDifficultyLabel } from '@/shared/types/judge.types';
-import { getCourseLevelMeta } from '@/shared/types/learning.types';
 import { cn } from '@/shared/utils/cn';
 import { formatDateTime, formatRelativeTime } from '@/shared/utils/format';
 
@@ -23,14 +22,6 @@ const TYPE_META: Record<
     labelClass: string;
   }
 > = {
-  Course: {
-    label: 'Khóa học',
-    actionLabel: 'Xem khóa học',
-    icon: GraduationCap,
-    iconBoxClass:
-      'bg-[#EEF2FF] text-[#4338CA] border-[#C7D2FE] dark:bg-[#312E81]/50 dark:text-[#A5B4FC] dark:border-[#4338CA]/60',
-    labelClass: 'text-[#3730A3] dark:text-[#C7D2FE]',
-  },
   Lesson: {
     label: 'Bài học',
     actionLabel: 'Mở bài học',
@@ -50,9 +41,12 @@ const TYPE_META: Record<
 };
 
 export function getBookmarkTargetUrl(item: BookmarkItem): string {
+  // Khi nội dung bị khóa do gắn vào khóa học chưa đăng ký hoặc chưa học tới, điều hướng theo URL từ Backend.
+  if (item.isLocked && item.url) {
+    return item.url;
+  }
+
   switch (item.targetType) {
-    case 'Course':
-      return ROUTES.CLIENT.COURSE_DETAIL(item.targetId);
     case 'Lesson':
       return ROUTES.CLIENT.LESSON_LEARNING(item.targetId);
     case 'Problem':
@@ -68,6 +62,12 @@ export function SavedContentRow({
   const meta = TYPE_META[item.targetType];
   const Icon = meta.icon;
   const targetUrl = getBookmarkTargetUrl(item);
+  const isLocked = Boolean(item.isLocked);
+  const actionLabel = isLocked
+    ? item.url?.startsWith('/app/courses/')
+      ? 'Xem khóa học'
+      : 'Xem chi tiết'
+    : meta.actionLabel;
 
   return (
     <article className="flex flex-col justify-between rounded-[10px] border border-[#DDE1EA] dark:border-[#3E2B75] bg-white dark:bg-[#1E143B] p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all hover:border-[#A5B4FC] dark:hover:border-[#6D28D9] hover:shadow-[0_2px_6px_rgba(15,23,42,0.06)]">
@@ -110,25 +110,7 @@ export function SavedContentRow({
         </Link>
 
         {/* Metadata đặc trưng, độ tương phản rõ ràng */}
-        <div className="mt-2.5 min-h-[20px] text-[13px] text-[#475569] dark:text-[#CBD5E1]">
-          {item.targetType === 'Course' && (
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              {item.code && (
-                <span className="rounded-[4px] bg-[#F1F5F9] dark:bg-[#2E1F59] px-1.5 py-0.5 font-mono text-[12px] font-semibold text-[#20243A] dark:text-[#E2E8F0]">
-                  {item.code}
-                </span>
-              )}
-              {item.badge && (
-                <span className="font-medium">
-                  Cấp độ:{' '}
-                  <strong className="font-semibold text-[#20243A] dark:text-[#F8FAFC]">
-                    {getCourseLevelMeta(item.badge).label}
-                  </strong>
-                </span>
-              )}
-            </div>
-          )}
-
+        <div className="mt-2.5 min-h-[20px] space-y-1.5 text-[13px] text-[#475569] dark:text-[#CBD5E1]">
           {item.targetType === 'Lesson' && item.subtitle && (
             <p className="truncate" title={item.subtitle}>
               Khóa học:{' '}
@@ -155,6 +137,15 @@ export function SavedContentRow({
               )}
             </div>
           )}
+
+          {isLocked && (
+            <p className="flex items-start gap-1.5 text-[12.5px] font-medium text-[#B45309] dark:text-[#FBBF24]">
+              <Lock className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+              <span>
+                {item.lockReason || 'Nội dung hiện thuộc khóa học bạn chưa đăng ký.'}
+              </span>
+            </p>
+          )}
         </div>
       </div>
 
@@ -172,7 +163,7 @@ export function SavedContentRow({
           to={targetUrl}
           className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#F3F1FC] dark:bg-[#2E1F59] px-3 py-1.5 text-[12.5px] font-semibold text-[#6558C8] dark:text-[#E9D5FF] hover:bg-[#6558C8] hover:text-white dark:hover:bg-[#6D28D9] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6558C8]/40"
         >
-          <span>{meta.actionLabel}</span>
+          <span>{actionLabel}</span>
           <ArrowRight className="h-3.5 w-3.5" />
         </Link>
       </div>
