@@ -39,6 +39,7 @@ export interface LeaderboardEntry {
   totalPoints: number;
   acceptedCount: number;
   isCurrentUser: boolean;
+  totalSolveDurationSeconds?: number | null;
 }
 
 export interface ActivityHeatmapDay {

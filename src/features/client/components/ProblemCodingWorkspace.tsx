@@ -119,6 +119,37 @@ function buildPreviewSrcDoc(sourceCode: string, langCode?: string): string {
 </html>`;
 }
 
+const DRAFT_CODE_PREFIX = 'codelearn:draft:code';
+const DRAFT_LANG_PREFIX = 'codelearn:draft:lang';
+
+function getDraftCodeKey(userId: string, problemUuid: string, languageId: string): string {
+  return `${DRAFT_CODE_PREFIX}:${userId}:${problemUuid}:${languageId}`;
+}
+
+function getDraftLangKey(userId: string, problemUuid: string): string {
+  return `${DRAFT_LANG_PREFIX}:${userId}:${problemUuid}`;
+}
+
+function readDraftStorage(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeDraftStorage(key: string, value: string | null): void {
+  try {
+    if (value === null) {
+      window.localStorage.removeItem(key);
+    } else {
+      window.localStorage.setItem(key, value);
+    }
+  } catch {
+    // Bỏ qua nếu trình duyệt chặn hoặc đầy localStorage.
+  }
+}
+
 export function ProblemCodingWorkspace({
   problemId,
   contestId,
@@ -207,9 +238,16 @@ export function ProblemCodingWorkspace({
       setWorkspace(res);
       onWorkspaceLoaded?.(res);
       if (res.allowedLanguages.length > 0) {
-        const first = res.allowedLanguages[0];
-        setSelectedLangId(first.id);
-        setCode(first.starterCode);
+        const savedLangId = readDraftStorage(getDraftLangKey(user.id, res.problem.id));
+        const matchedLang = savedLangId
+          ? res.allowedLanguages.find((l) => l.id === savedLangId)
+          : undefined;
+        const initialLang = matchedLang ?? res.allowedLanguages[0];
+        const savedCode = readDraftStorage(
+          getDraftCodeKey(user.id, res.problem.id, initialLang.id)
+        );
+        setSelectedLangId(initialLang.id);
+        setCode(savedCode ?? initialLang.starterCode);
       } else {
         setSelectedLangId('');
         setCode('');
@@ -232,14 +270,33 @@ export function ProblemCodingWorkspace({
     setSelectedLangId(newLangId);
     const langObj = workspace?.allowedLanguages.find((l) => l.id === newLangId);
     if (langObj) {
-      setCode(langObj.starterCode);
+      if (user && workspace) {
+        writeDraftStorage(getDraftLangKey(user.id, workspace.problem.id), newLangId);
+        const savedCode = readDraftStorage(
+          getDraftCodeKey(user.id, workspace.problem.id, newLangId)
+        );
+        setCode(savedCode ?? langObj.starterCode);
+      } else {
+        setCode(langObj.starterCode);
+      }
     }
+  };
+
+  const handleCodeChange = (nextCode: string) => {
+    setCode(nextCode);
+    if (!user || !workspace || !activeLang) return;
+    const key = getDraftCodeKey(user.id, workspace.problem.id, activeLang.id);
+    // Chỉ lưu nháp khi khác mã mẫu để tránh rác bộ nhớ trình duyệt.
+    writeDraftStorage(key, nextCode === activeLang.starterCode ? null : nextCode);
   };
 
   const handleRequestResetCode = () => {
     if (!activeLang) return;
     if (code.trim() === activeLang.starterCode.trim()) {
       setCode(activeLang.starterCode);
+      if (user && workspace) {
+        writeDraftStorage(getDraftCodeKey(user.id, workspace.problem.id, activeLang.id), null);
+      }
       showToast('Mã nguồn hiện tại đã giống mã mẫu.', 'info');
       return;
     }
@@ -249,15 +306,20 @@ export function ProblemCodingWorkspace({
   const handleConfirmResetCode = () => {
     if (activeLang) {
       setCode(activeLang.starterCode);
+      if (user && workspace) {
+        writeDraftStorage(getDraftCodeKey(user.id, workspace.problem.id, activeLang.id), null);
+      }
       showToast('Đã khôi phục mã nguồn mẫu.', 'info');
     }
     setResetConfirmOpen(false);
   };
 
+  const isPracticeScope =
+    workspace?.problem.scope ? workspace.problem.scope === 'Practice' : !workspace?.problem.lessonId;
   const hasTimedAttempt = Boolean(
     workspace &&
       !lessonContext &&
-      !workspace.problem.lessonId &&
+      isPracticeScope &&
       workspace.problem.attemptDurationMinutes &&
       workspace.problem.attemptDurationMinutes > 0 &&
       !workspace.isSolved
@@ -509,8 +571,7 @@ export function ProblemCodingWorkspace({
                 <Cpu className="h-3.5 w-3.5 text-[#94A3B8]" />
                 Giới hạn bộ nhớ: <strong className="font-medium text-[#334155]">{formatMemoryKb(problem.memoryLimitKb)}</strong>
               </span>
-              {!lessonContext &&
-                !problem.lessonId &&
+              {isPracticeScope &&
                 problem.attemptDurationMinutes != null &&
                 problem.attemptDurationMinutes > 0 && (
                   <span
@@ -790,7 +851,7 @@ export function ProblemCodingWorkspace({
             theme="vs-dark"
             language={activeLang?.monacoLanguage ?? 'cpp'}
             value={code}
-            onChange={(val) => setCode(val ?? '')}
+            onChange={(val) => handleCodeChange(val ?? '')}
             options={{
               minimap: { enabled: false },
               fontSize: editorFontSize,

@@ -32,6 +32,17 @@ import { formatDate } from '@/shared/utils/format';
 
 const LEADERBOARD_PAGE_SIZE = 10;
 
+function formatSolveDuration(seconds?: number | null): string {
+  if (seconds == null || seconds <= 0) return '—';
+  const total = Math.floor(seconds);
+  const hrs = Math.floor(total / 3600);
+  const mins = Math.floor((total % 3600) / 60);
+  const secs = total % 60;
+  if (hrs > 0) return `${hrs}h ${mins}m`;
+  if (mins > 0) return `${mins}m ${secs}s`;
+  return `${secs}s`;
+}
+
 const PERIOD_OPTIONS: Array<{ key: LeaderboardPeriod; label: string }> = [
   { key: 'week', label: 'Tuần này' },
   { key: 'month', label: 'Tháng này' },
@@ -234,7 +245,7 @@ export function LeaderboardPage() {
               Bảng xếp hạng
             </h1>
             <p className="text-[15px] leading-relaxed text-[#625B75] dark:text-[#B4ACC9] max-w-2xl">
-              Ghi nhận thành tích và khám phá những học viên nổi bật nhất trên CodeLearn.
+              Xếp hạng tính theo điểm và số bài giải đúng từ kho bài tập công khai (mục Luyện tập), không tính bài tập trong khóa học.
             </p>
           </div>
 
@@ -277,7 +288,7 @@ export function LeaderboardPage() {
           <EmptyState
             icon={<Trophy className="h-6 w-6 text-[#625B75]" />}
             title="Chưa có dữ liệu xếp hạng trong khoảng thời gian này"
-            description="Hãy bắt đầu giải các bài tập lập trình để tích lũy điểm và ghi tên lên bảng xếp hạng."
+            description="Hãy bắt đầu giải các bài tập công khai trong mục Luyện tập để tích lũy điểm và ghi tên lên bảng xếp hạng."
           />
         </div>
       ) : (
@@ -384,6 +395,17 @@ export function LeaderboardPage() {
                         </strong>{' '}
                         Accepted
                       </span>
+                      {entry.totalSolveDurationSeconds != null && entry.totalSolveDurationSeconds > 0 && (
+                        <span
+                          className="text-[#625B75] dark:text-[#94A3B8]"
+                          title="Tổng thời gian hoàn thành bài tập có tính giờ"
+                        >
+                          TG:{' '}
+                          <strong className="tabular-nums font-medium text-[#171329] dark:text-[#E2E8F0]">
+                            {formatSolveDuration(entry.totalSolveDurationSeconds)}
+                          </strong>
+                        </span>
+                      )}
                     </div>
                   </button>
                 );
@@ -417,9 +439,15 @@ export function LeaderboardPage() {
                   <tr className="bg-[#F8FAFC] dark:bg-[#241747] border-b border-[#E5E1EF] dark:border-[#32225C] text-[12.5px] font-semibold uppercase tracking-wider text-[#625B75] dark:text-[#B4ACC9]">
                     <th className="py-3 pl-5 pr-3 w-[104px]">Hạng</th>
                     <th className="py-3 px-4">Học viên</th>
-                    <th className="py-3 px-4 text-right w-[140px]">Bài đã giải</th>
-                    <th className="py-3 px-4 text-right w-[150px]">Lượt Accepted</th>
-                    <th className="py-3 pl-4 pr-5 text-right w-[160px]">Điểm tích lũy</th>
+                    <th className="py-3 px-4 text-right w-[130px]">Bài đã giải</th>
+                    <th className="py-3 px-4 text-right w-[140px]">Lượt Accepted</th>
+                    <th
+                      className="py-3 px-4 text-right w-[130px]"
+                      title="Tổng thời gian hoàn thành các bài tập công khai có giới hạn giờ"
+                    >
+                      Thời gian
+                    </th>
+                    <th className="py-3 pl-4 pr-5 text-right w-[150px]">Điểm tích lũy</th>
                     <th className="py-3 pr-4 w-[44px]" aria-label="Xem hồ sơ" />
                   </tr>
                 </thead>
@@ -455,6 +483,9 @@ export function LeaderboardPage() {
                         </td>
                         <td className="py-3.5 px-4 text-right tabular-nums text-[15px] text-[#4E4663] dark:text-[#C4B5FD]">
                           {row.acceptedCount}
+                        </td>
+                        <td className="py-3.5 px-4 text-right tabular-nums text-[14.5px] text-[#4E4663] dark:text-[#C4B5FD]">
+                          {formatSolveDuration(row.totalSolveDurationSeconds)}
                         </td>
                         <td className="py-3.5 pl-4 pr-5 text-right tabular-nums text-[16px] font-bold text-[#008C6B] dark:text-[#34D399]">
                           {row.totalPoints}
@@ -516,6 +547,14 @@ export function LeaderboardPage() {
                           {row.acceptedCount}
                         </strong>
                       </span>
+                      {row.totalSolveDurationSeconds != null && row.totalSolveDurationSeconds > 0 && (
+                        <span>
+                          TG:{' '}
+                          <strong className="tabular-nums text-[#171329] dark:text-[#F8FAFC]">
+                            {formatSolveDuration(row.totalSolveDurationSeconds)}
+                          </strong>
+                        </span>
+                      )}
                     </div>
                   </button>
                 );

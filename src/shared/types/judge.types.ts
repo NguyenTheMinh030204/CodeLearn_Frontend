@@ -56,6 +56,7 @@ export interface CategoryLanguage {
 export interface Problem {
   id: string;
   categoryId: string;
+  scope?: 'Practice' | 'Lesson' | 'Contest';
   lessonId: string | null;
   code: string;
   title: string;
