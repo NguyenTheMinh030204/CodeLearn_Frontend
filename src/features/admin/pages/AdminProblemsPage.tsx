@@ -1,7 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { AdminRefreshButton } from '@/features/admin/components/AdminRefreshButton';
+import {
+  InlineTestCasesEditor,
+  saveDraftTestCases,
+  type DraftTestCase,
+} from '@/features/admin/components/InlineTestCasesEditor';
 import { ProblemTestCasesModal } from '@/features/admin/components/ProblemTestCasesModal';
-import { AlertTriangle, CheckCircle2, Eye, EyeOff, FileCode2, FlaskConical, Gauge, Pencil, Plus, Trash2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Copy, Eye, EyeOff, FileCode2, FlaskConical, Gauge, Pencil, Plus, Trash2 } from 'lucide-react';
 import { adminService } from '@/services';
 import { FilterBar } from '@/shared/components/data-display/FilterBar';
 import { PageHeader } from '@/shared/components/data-display/PageHeader';
@@ -54,6 +59,7 @@ export function AdminProblemsPage() {
   const [error, setError] = useState('');
 
   const [search, setSearch] = useState('');
+  const [scopeFilter, setScopeFilter] = useState<'all' | 'Practice' | 'Lesson' | 'Contest'>('all');
   const [difficultyFilter, setDifficultyFilter] = useState<ProblemDifficulty | ''>('');
   const [page, setPage] = useState(1);
 
@@ -62,6 +68,7 @@ export function AdminProblemsPage() {
   const [code, setCode] = useState('');
   const [title, setTitle] = useState('');
   const [categoryId, setCategoryId] = useState('');
+  const [scope, setScope] = useState<'Practice' | 'Lesson' | 'Contest'>('Practice');
   const [difficulty, setDifficulty] = useState<ProblemDifficulty>('Easy');
   const [problemType, setProblemType] = useState<ProblemType>('Algorithm');
   const [timeLimitMs, setTimeLimitMs] = useState(2000);
@@ -70,10 +77,16 @@ export function AdminProblemsPage() {
   const [sqlInitScript, setSqlInitScript] = useState('');
   const [isPublished, setIsPublished] = useState(true);
   const [selectedLangIds, setSelectedLangIds] = useState<string[]>([]);
+  const [draftTestCases, setDraftTestCases] = useState<DraftTestCase[]>([]);
   const [saving, setSaving] = useState(false);
 
   const [deleteTarget, setDeleteTarget] = useState<ProblemRow | null>(null);
   const [deleting, setDeleting] = useState(false);
+
+  const [cloneTarget, setCloneTarget] = useState<ProblemRow | null>(null);
+  const [cloneScope, setCloneScope] = useState<'Practice' | 'Lesson' | 'Contest'>('Lesson');
+  const [cloneTitle, setCloneTitle] = useState('');
+  const [cloning, setCloning] = useState(false);
 
   const loadData = async () => {
     setLoading(true);
@@ -108,7 +121,9 @@ export function AdminProblemsPage() {
     const q = search.trim().toLowerCase();
     const matchQ = !q || p.title.toLowerCase().includes(q) || p.code.toLowerCase().includes(q);
     const matchDiff = !difficultyFilter || p.difficulty === difficultyFilter;
-    return matchQ && matchDiff;
+    const itemScope = p.scope ?? (p.lessonId ? 'Lesson' : 'Practice');
+    const matchScope = scopeFilter === 'all' || itemScope === scopeFilter;
+    return matchQ && matchDiff && matchScope;
   });
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
@@ -130,6 +145,7 @@ export function AdminProblemsPage() {
     setCode(`CL-${String(maxNum + 1).padStart(3, '0')}`);
     setTitle('');
     setCategoryId(categories[0]?.id ?? '');
+    setScope(scopeFilter === 'all' ? 'Practice' : scopeFilter);
     setDifficulty('Easy');
     setProblemType('Algorithm');
     setTimeLimitMs(2000);
@@ -138,6 +154,7 @@ export function AdminProblemsPage() {
     setSqlInitScript('');
     setIsPublished(true);
     setSelectedLangIds(languages.slice(0, 3).map((l) => l.id));
+    setDraftTestCases([]);
     setModalOpen(true);
   };
 
@@ -146,6 +163,7 @@ export function AdminProblemsPage() {
     setCode(row.code);
     setTitle(row.title);
     setCategoryId(row.categoryId);
+    setScope(row.scope ?? (row.lessonId ? 'Lesson' : 'Practice'));
     setDifficulty(row.difficulty);
     setProblemType(row.problemType);
     setTimeLimitMs(row.timeLimitMs);
@@ -156,6 +174,7 @@ export function AdminProblemsPage() {
     setSqlInitScript(row.sqlInitScript ?? '');
     setIsPublished(row.isPublished);
     setSelectedLangIds(row.languageIds);
+    setDraftTestCases([]);
     setModalOpen(true);
   };
 
@@ -183,26 +202,35 @@ export function AdminProblemsPage() {
       showToast('Giới hạn chạy code (ms) phải lớn hơn 0.', 'error');
       return;
     }
+    if (!editing && draftTestCases.some((tc) => !tc.expectedOutput.trim())) {
+      showToast('Vui lòng nhập kết quả mong đợi cho tất cả test case.', 'error');
+      return;
+    }
     setSaving(true);
     try {
-      await adminService.saveProblem({
+      const saved = await adminService.saveProblem({
         id: editing?.id,
         code: editing ? editing.code : code,
         title,
         categoryId,
-        lessonId: editing?.lessonId ?? null,
+        scope,
+        lessonId: scope === 'Lesson' ? (editing?.lessonId ?? null) : null,
         difficulty,
         problemType,
         timeLimitMs,
         memoryLimitKb: editing?.memoryLimitKb ?? 262144,
-        attemptDurationMinutes: attemptDurationMinutes.trim()
-          ? Math.max(1, Number.parseInt(attemptDurationMinutes, 10) || 0)
-          : null,
+        attemptDurationMinutes:
+          scope === 'Practice' && attemptDurationMinutes.trim()
+            ? Math.max(1, Number.parseInt(attemptDurationMinutes, 10) || 0)
+            : null,
         descriptionMarkdown,
         sqlInitScript: problemType === 'DatabaseSQL' ? sqlInitScript : '',
         isPublished,
         languageIds: selectedLangIds,
       });
+      if (!editing && draftTestCases.length > 0) {
+        await saveDraftTestCases(saved.id, draftTestCases);
+      }
       showToast(editing ? 'Đã cập nhật bài tập.' : 'Đã tạo bài tập mới.', 'success');
       setModalOpen(false);
       await loadData();
@@ -225,6 +253,25 @@ export function AdminProblemsPage() {
       await loadData();
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Không thể cập nhật trạng thái.', 'error');
+    }
+  };
+
+  const handleConfirmClone = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!cloneTarget || cloning) return;
+    setCloning(true);
+    try {
+      const cloned = await adminService.cloneProblem(cloneTarget.id, {
+        targetScope: cloneScope,
+        title: cloneTitle.trim() || null,
+      });
+      showToast(`Đã nhân bản thành bài "${cloned.code}" (${cloneScope}).`, 'success');
+      setCloneTarget(null);
+      await loadData();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Nhân bản bài tập thất bại.', 'error');
+    } finally {
+      setCloning(false);
     }
   };
 
@@ -253,12 +300,18 @@ export function AdminProblemsPage() {
     {
       key: 'title',
       header: 'Tên bài tập',
-      render: (row) => (
-        <div>
-          <p className="font-medium text-[#0A0A0A]">{row.title}</p>
-          <p className="text-[12px] text-[#888888]">{row.categoryName}</p>
-        </div>
-      ),
+      render: (row) => {
+        const sc = row.scope ?? (row.lessonId ? 'Lesson' : 'Practice');
+        const scopeLabel = sc === 'Lesson' ? 'Khóa học' : sc === 'Contest' ? 'Kỳ thi' : 'Luyện tập';
+        return (
+          <div>
+            <p className="font-medium text-[#0A0A0A]">{row.title}</p>
+            <p className="text-[12px] text-[#888888]">
+              {row.categoryName} • {scopeLabel}
+            </p>
+          </div>
+        );
+      },
     },
     {
       key: 'difficulty',
@@ -312,6 +365,18 @@ export function AdminProblemsPage() {
             onClick={() => handleTogglePublish(row)}
           >
             {row.isPublished ? 'Ẩn' : 'Hiện'}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            leftIcon={<Copy className="h-3.5 w-3.5" />}
+            onClick={() => {
+              setCloneTarget(row);
+              setCloneScope('Lesson');
+              setCloneTitle('');
+            }}
+          >
+            Nhân bản
           </Button>
           <Button variant="outline" size="sm" leftIcon={<Pencil className="h-3.5 w-3.5" />} onClick={() => openEdit(row)}>
             Sửa
@@ -447,6 +512,50 @@ export function AdminProblemsPage() {
         </Card>
       </div>
 
+      <div className="flex flex-wrap items-center gap-1.5 border-b border-[#E5E7EB] pb-2">
+        {(
+          [
+            { key: 'all', label: 'Tất cả', count: problems.length },
+            {
+              key: 'Practice',
+              label: 'Luyện tập',
+              count: problems.filter((p) => (p.scope ?? (p.lessonId ? 'Lesson' : 'Practice')) === 'Practice').length,
+            },
+            {
+              key: 'Lesson',
+              label: 'Khóa học',
+              count: problems.filter((p) => (p.scope ?? (p.lessonId ? 'Lesson' : 'Practice')) === 'Lesson').length,
+            },
+            {
+              key: 'Contest',
+              label: 'Kỳ thi',
+              count: problems.filter((p) => p.scope === 'Contest').length,
+            },
+          ] as const
+        ).map((tab) => {
+          const active = scopeFilter === tab.key;
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => {
+                setScopeFilter(tab.key);
+                setPage(1);
+              }}
+              className={cn(
+                'inline-flex items-center gap-1.5 rounded-[7px] px-3 py-1.5 text-[13px] font-medium transition-colors cursor-pointer',
+                active
+                  ? 'bg-[#111827] text-white'
+                  : 'bg-[#F1F5F9] text-[#475569] hover:bg-[#E2E8F0]'
+              )}
+            >
+              <span>{tab.label}</span>
+              <span className="text-[11.5px] opacity-80 tabular-nums">({tab.count})</span>
+            </button>
+          );
+        })}
+      </div>
+
       <FilterBar>
         <SearchInput
           value={search}
@@ -510,6 +619,18 @@ export function AdminProblemsPage() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <FormField label="Phạm vi bài tập" htmlFor="prb-scope" required>
+              <Select
+                id="prb-scope"
+                value={scope}
+                onChange={(e) => setScope(e.target.value as 'Practice' | 'Lesson' | 'Contest')}
+                options={[
+                  { value: 'Practice', label: 'Luyện tập công khai (Practice)' },
+                  { value: 'Lesson', label: 'Bài tập khóa học (Lesson)' },
+                  { value: 'Contest', label: 'Bài tập kỳ thi (Contest)' },
+                ]}
+              />
+            </FormField>
             <FormField label="Danh mục" htmlFor="prb-cat" required>
               <Select
                 id="prb-cat"
@@ -550,16 +671,18 @@ export function AdminProblemsPage() {
                 onChange={(e) => setTimeLimitMs(Number(e.target.value) || 0)}
               />
             </FormField>
-            <FormField label="Thời lượng làm bài (phút)" htmlFor="prb-duration">
-              <Input
-                id="prb-duration"
-                type="number"
-                min={1}
-                placeholder="Không giới hạn"
-                value={attemptDurationMinutes}
-                onChange={(e) => setAttemptDurationMinutes(e.target.value)}
-              />
-            </FormField>
+            {scope === 'Practice' && (
+              <FormField label="Thời lượng làm bài (phút)" htmlFor="prb-duration">
+                <Input
+                  id="prb-duration"
+                  type="number"
+                  min={1}
+                  placeholder="Không giới hạn"
+                  value={attemptDurationMinutes}
+                  onChange={(e) => setAttemptDurationMinutes(e.target.value)}
+                />
+              </FormField>
+            )}
           </div>
 
           <FormField label="Đề bài (Markdown)" htmlFor="prb-md" required>
@@ -599,6 +722,10 @@ export function AdminProblemsPage() {
             </div>
           </div>
 
+          {!editing && (
+            <InlineTestCasesEditor drafts={draftTestCases} onChange={setDraftTestCases} />
+          )}
+
           <Switch checked={isPublished} onChange={setIsPublished} label="Hiển thị bài tập cho học viên" />
 
           <div className="flex justify-end gap-2 pt-2">
@@ -631,6 +758,49 @@ export function AdminProblemsPage() {
         onClose={() => setTestCaseProblem(null)}
         onChanged={() => void loadData()}
       />
+
+      <Modal
+        open={Boolean(cloneTarget)}
+        onClose={() => !cloning && setCloneTarget(null)}
+        title="Nhân bản bài tập sang phạm vi khác"
+        size="sm"
+      >
+        <form onSubmit={handleConfirmClone} className="space-y-4">
+          <FormField label="Phạm vi đích" htmlFor="admin-clone-scope">
+            <Select
+              id="admin-clone-scope"
+              value={cloneScope}
+              onChange={(e) => setCloneScope(e.target.value as 'Practice' | 'Lesson' | 'Contest')}
+              options={[
+                { value: 'Practice', label: 'Luyện tập (Practice)' },
+                { value: 'Lesson', label: 'Khóa học (Lesson)' },
+                { value: 'Contest', label: 'Kỳ thi (Contest)' },
+              ]}
+            />
+          </FormField>
+          <FormField label="Tiêu đề mới (tùy chọn)" htmlFor="admin-clone-title">
+            <Input
+              id="admin-clone-title"
+              value={cloneTitle}
+              onChange={(e) => setCloneTitle(e.target.value)}
+              placeholder="Để trống để giữ nguyên tên bài gốc"
+            />
+          </FormField>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setCloneTarget(null)}
+              disabled={cloning}
+            >
+              Hủy
+            </Button>
+            <Button type="submit" loading={cloning}>
+              Nhân bản
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

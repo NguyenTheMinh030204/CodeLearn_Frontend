@@ -85,8 +85,9 @@ export interface Judge0CatalogLanguage {
 }
 
 export const adminJudgeApiService = {
-  async getProblems(): Promise<AdminProblemItem[]> {
-    return apiRequest<AdminProblemItem[]>('/v1/admin/problems');
+  async getProblems(scope?: 'Practice' | 'Lesson' | 'Contest'): Promise<AdminProblemItem[]> {
+    const query = scope ? `?scope=${encodeURIComponent(scope)}` : '';
+    return apiRequest<AdminProblemItem[]>(`/v1/admin/problems${query}`);
   },
 
   async saveProblem(payload: {
@@ -94,6 +95,7 @@ export const adminJudgeApiService = {
     code?: string;
     title: string;
     categoryId: string;
+    scope?: 'Practice' | 'Lesson' | 'Contest';
     lessonId?: string | null;
     difficulty: ProblemDifficulty;
     problemType: ProblemType;
@@ -104,9 +106,10 @@ export const adminJudgeApiService = {
     sqlInitScript: string;
     isPublished: boolean;
     languageIds: string[];
-  }): Promise<Problem> {
+  }): Promise<AdminProblemItem> {
     const body = {
       categoryId: payload.categoryId,
+      scope: payload.scope ?? null,
       lessonId: payload.lessonId || null,
       code: payload.code?.trim() || null,
       title: payload.title.trim(),
@@ -136,6 +139,24 @@ export const adminJudgeApiService = {
     return apiRequest<AdminProblemItem>('/v1/admin/problems', {
       method: 'POST',
       body,
+    });
+  },
+
+  async cloneProblem(
+    problemId: string,
+    payload: {
+      targetScope: 'Practice' | 'Lesson' | 'Contest';
+      lessonId?: string | null;
+      title?: string | null;
+    }
+  ): Promise<AdminProblemItem> {
+    return apiRequest<AdminProblemItem>(`/v1/admin/problems/${problemId}/clone`, {
+      method: 'POST',
+      body: {
+        targetScope: payload.targetScope,
+        lessonId: payload.lessonId || null,
+        title: payload.title?.trim() || null,
+      },
     });
   },
 

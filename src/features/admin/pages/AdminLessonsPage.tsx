@@ -265,8 +265,9 @@ export function AdminLessonsPage() {
   }, [chapters, courses, formChapterId]);
 
   const chapterProblems = useMemo(() => {
-    if (!formCourse) return problems;
-    return problems.filter((p) => p.categoryId === formCourse.categoryId || p.id === problemId);
+    const lessonScoped = problems.filter((p) => (p.scope ?? (p.lessonId ? 'Lesson' : 'Practice')) === 'Lesson');
+    if (!formCourse) return lessonScoped;
+    return lessonScoped.filter((p) => p.categoryId === formCourse.categoryId || p.id === problemId);
   }, [problems, formCourse, problemId]);
 
   // Overview stats
@@ -959,13 +960,13 @@ export function AdminLessonsPage() {
 
                 {lessonType === 'Practice' && (
                   <FormField
-                    label="Bài tập lập trình"
+                    label="Bài tập lập trình (Phạm vi Khóa học)"
                     htmlFor="studio-problem"
                     required
                     hint={
                       formCourse
-                        ? `Chỉ hiển thị bài tập thuộc danh mục của khóa học "${formCourse.title}".`
-                        : undefined
+                        ? `Chỉ hiển thị bài tập phạm vi Khóa học thuộc danh mục "${formCourse.title}". Tạo/nhân bản mới tại Quản lý bài tập.`
+                        : 'Tạo hoặc nhân bản bài tập phạm vi Khóa học tại Quản lý bài tập.'
                     }
                   >
                     <Select
@@ -978,7 +979,7 @@ export function AdminLessonsPage() {
                           label:
                             chapterProblems.length > 0
                               ? '-- Chọn bài tập --'
-                              : '-- Chưa có bài tập thuộc danh mục khóa học này --',
+                              : '-- Chưa có bài tập Khóa học phù hợp --',
                         },
                         ...chapterProblems.map((p) => ({
                           value: p.id,

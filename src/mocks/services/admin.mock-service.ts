@@ -560,7 +560,7 @@ export const adminMockService = {
   },
 
   // Problems
-  async getProblems(): Promise<
+  async getProblems(scope?: 'Practice' | 'Lesson' | 'Contest'): Promise<
     Array<
       Problem & {
         categoryName: string;
@@ -572,19 +572,26 @@ export const adminMockService = {
     >
   > {
     await simulateDelay();
-    return mockStore.problems.map((p) => {
-      const languageIds = mockStore.problemLanguages
-        .filter((pl) => pl.problemId === p.id)
-        .map((pl) => pl.languageId);
-      return {
-        ...p,
-        categoryName: mockStore.categories.find((c) => c.id === p.categoryId)?.name ?? '—',
-        languageIds,
-        languageCount: languageIds.length,
-        testCaseCount: mockStore.testCases.filter((tc) => tc.problemId === p.id).length,
-        submissionCount: mockStore.submissions.filter((s) => s.problemId === p.id).length,
-      };
-    });
+    return mockStore.problems
+      .filter((p) => {
+        if (!scope) return true;
+        const itemScope = p.scope ?? (p.lessonId ? 'Lesson' : 'Practice');
+        return itemScope === scope;
+      })
+      .map((p) => {
+        const languageIds = mockStore.problemLanguages
+          .filter((pl) => pl.problemId === p.id)
+          .map((pl) => pl.languageId);
+        return {
+          ...p,
+          scope: p.scope ?? (p.lessonId ? 'Lesson' : 'Practice'),
+          categoryName: mockStore.categories.find((c) => c.id === p.categoryId)?.name ?? '—',
+          languageIds,
+          languageCount: languageIds.length,
+          testCaseCount: mockStore.testCases.filter((tc) => tc.problemId === p.id).length,
+          submissionCount: mockStore.submissions.filter((s) => s.problemId === p.id).length,
+        };
+      });
   },
 
   async saveProblem(payload: {
@@ -592,16 +599,26 @@ export const adminMockService = {
     code?: string;
     title: string;
     categoryId: string;
+    scope?: 'Practice' | 'Lesson' | 'Contest';
     lessonId?: string | null;
     difficulty: ProblemDifficulty;
     problemType: ProblemType;
     timeLimitMs: number;
     memoryLimitKb?: number;
+    attemptDurationMinutes?: number | null;
     descriptionMarkdown: string;
     sqlInitScript: string;
     isPublished: boolean;
     languageIds: string[];
-  }): Promise<Problem> {
+  }): Promise<
+    Problem & {
+      categoryName: string;
+      languageIds: string[];
+      languageCount: number;
+      testCaseCount: number;
+      submissionCount: number;
+    }
+  > {
     await simulateDelay();
     const now = new Date().toISOString();
     const sqlInitScript =
@@ -661,7 +678,62 @@ export const adminMockService = {
         starterCode: null,
       });
     }
-    return structuredClone(problem);
+    return {
+      ...structuredClone(problem),
+      scope: payload.scope ?? problem.scope ?? (problem.lessonId ? 'Lesson' : 'Practice'),
+      categoryName: mockStore.categories.find((c) => c.id === problem.categoryId)?.name ?? '—',
+      languageIds: payload.languageIds,
+      languageCount: payload.languageIds.length,
+      testCaseCount: mockStore.testCases.filter((tc) => tc.problemId === problem.id).length,
+      submissionCount: mockStore.submissions.filter((s) => s.problemId === problem.id).length,
+    };
+  },
+
+  async cloneProblem(
+    problemId: string,
+    payload: {
+      targetScope: 'Practice' | 'Lesson' | 'Contest';
+      lessonId?: string | null;
+      title?: string | null;
+    }
+  ): Promise<
+    Problem & {
+      categoryName: string;
+      languageIds: string[];
+      languageCount: number;
+      testCaseCount: number;
+      submissionCount: number;
+    }
+  > {
+    await simulateDelay();
+    const source = mockStore.problems.find((p) => p.id === problemId);
+    if (!source) throw new Error('Không tìm thấy bài tập nguồn.');
+    const now = new Date().toISOString();
+    const newCode = `${source.code}-C${Math.floor(100 + Math.random() * 900)}`;
+    const newTitle = payload.title?.trim() || source.title;
+    const cloned: Problem = {
+      ...structuredClone(source),
+      id: generateId('prb'),
+      scope: payload.targetScope,
+      lessonId: payload.targetScope === 'Lesson' ? (payload.lessonId ?? null) : null,
+      code: newCode,
+      title: newTitle,
+      slug: slugify(`${newCode}-${newTitle}`) || newCode.toLowerCase(),
+      createdAt: now,
+      updatedAt: now,
+    };
+    mockStore.problems.unshift(cloned);
+    const languageIds = mockStore.problemLanguages
+      .filter((pl) => pl.problemId === source.id)
+      .map((pl) => pl.languageId);
+    return {
+      ...cloned,
+      categoryName: mockStore.categories.find((c) => c.id === cloned.categoryId)?.name ?? '—',
+      languageIds,
+      languageCount: languageIds.length,
+      testCaseCount: mockStore.testCases.filter((tc) => tc.problemId === source.id).length,
+      submissionCount: 0,
+    };
   },
 
   async deleteProblem(id: string): Promise<void> {

@@ -105,14 +105,16 @@ export function AdminContestsPage() {
 
   const availableProblemOptions = useMemo(() => {
     const chosen = new Set(selectedProblems.map((p) => p.problemId));
-    const remaining = allProblems.filter((p) => !chosen.has(p.id));
+    const remaining = allProblems.filter(
+      (p) => !chosen.has(p.id) && p.scope === 'Contest'
+    );
     return [
       {
         value: '',
         label:
           remaining.length > 0
-            ? '-- Chọn bài tập để thêm vào kỳ thi --'
-            : 'Đã thêm toàn bộ bài tập hiện có',
+            ? '-- Chọn bài tập phạm vi Kỳ thi --'
+            : 'Chưa có bài tập Kỳ thi khả dụng (bấm Tạo mới / Nhân bản)',
       },
       ...remaining.map((p) => ({
         value: p.id,
@@ -500,6 +502,9 @@ export function AdminContestsPage() {
                 Thêm bài
               </Button>
             </div>
+            <p className="text-[12px] text-[#64748B]">
+              Chỉ hiển thị bài tập phạm vi Kỳ thi. Tạo mới hoặc nhân bản tại trang Quản lý bài tập.
+            </p>
 
             {selectedProblems.length === 0 ? (
               <div className="rounded-[8px] border border-dashed border-[#CBD5E1] px-4 py-5 text-center text-[13px] text-[#64748B]">
