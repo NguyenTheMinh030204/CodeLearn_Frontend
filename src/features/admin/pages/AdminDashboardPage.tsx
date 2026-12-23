@@ -68,7 +68,10 @@ export function AdminDashboardPage() {
         publishedProblems: problems.filter((p) => p.isPublished).length,
         ragSynced: aiData.lessons.filter((l) => l.embeddingStatus === 'Synced').length,
         totalRagLessons: aiData.lessons.length,
-        totalConversations: aiData.conversations.length,
+        totalConversations:
+          'totalConversations' in aiData && typeof aiData.totalConversations === 'number'
+            ? aiData.totalConversations
+            : (aiData.conversations?.length ?? 0),
         totalSubmissionsAll: submissions.length,
         acceptedSubmissionsAll: submissions.filter((s) => s.status === 'Accepted').length,
       });

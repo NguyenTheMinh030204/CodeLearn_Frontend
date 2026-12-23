@@ -42,7 +42,10 @@ export function AdminAiStatsPage() {
     try {
       const res = await adminService.getAiMonitoringData();
       setData({
-        totalConversations: res.conversations.length,
+        totalConversations:
+          'totalConversations' in res && typeof res.totalConversations === 'number'
+            ? res.totalConversations
+            : (res.conversations?.length ?? 0),
         usageLogs: res.usageLogs,
         modeDistribution: res.modeDistribution,
       });

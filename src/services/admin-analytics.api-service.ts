@@ -1,6 +1,7 @@
 import { apiRequest } from '@/shared/api/http-client';
 import type { AdminDashboardStats } from '@/mocks/services/admin.mock-service';
-import type { BadgeCriteriaType, BadgeEntity } from '@/shared/types/ai-badge.types';
+import type { AiMode, AiUsageLog, BadgeCriteriaType, BadgeEntity } from '@/shared/types/ai-badge.types';
+import type { Lesson } from '@/shared/types/learning.types';
 
 export interface AdminBadgeItem extends BadgeEntity {
   earnedCount: number;
@@ -59,5 +60,20 @@ export const adminAnalyticsApiService = {
     await apiRequest<void>(`/v1/admin/badges/${id}`, {
       method: 'DELETE',
     });
+  },
+
+  async getAiMonitoringData(): Promise<{
+    lessons: Array<
+      Pick<Lesson, 'id' | 'chapterId' | 'title' | 'embeddingStatus' | 'lastEmbeddedAt'> & {
+        courseTitle: string;
+        chunkCount: number;
+      }
+    >;
+    totalConversations: number;
+    conversations?: Array<{ id: string }>;
+    usageLogs: Array<AiUsageLog & { userName: string }>;
+    modeDistribution: Array<{ mode: AiMode; count: number; tokens: number }>;
+  }> {
+    return apiRequest('/v1/admin/ai/monitoring', { auth: true });
   },
 };

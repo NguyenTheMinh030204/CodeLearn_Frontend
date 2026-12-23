@@ -14,7 +14,10 @@ import { Button } from '@/shared/components/ui/Button';
 import type { Lesson } from '@/shared/types/learning.types';
 import { formatDateTime } from '@/shared/utils/format';
 
-type RagLessonRow = Lesson & { courseTitle: string; chunkCount: number };
+type RagLessonRow = Pick<
+  Lesson,
+  'id' | 'chapterId' | 'title' | 'embeddingStatus' | 'lastEmbeddedAt'
+> & { courseTitle: string; chunkCount: number };
 const PAGE_SIZE = 12;
 
 export function AdminAiMonitoringPage() {
@@ -46,7 +49,7 @@ export function AdminAiMonitoringPage() {
     setSyncingId(lessonId);
     try {
       await adminService.triggerLessonEmbedding(lessonId);
-      showToast('Đã đồng bộ vector embedding cho bài học (mô phỏng).', 'success');
+      showToast('Đã đồng bộ vector embedding cho bài học.', 'success');
       await loadData();
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Đồng bộ thất bại.', 'error');
