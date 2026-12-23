@@ -17,6 +17,7 @@ export const ROUTES = {
     COURSES: '/app/courses',
     MY_COURSES: '/app/my-courses',
     BOOKMARKS: '/app/bookmarks',
+    NOTES: '/app/notes',
     COURSE_DETAIL: (courseId = ':courseId') => `/app/courses/${courseId}`,
     LESSON_LEARNING: (lessonId = ':lessonId') => `/app/lessons/${lessonId}`,
     PROBLEMS: '/app/problems',
@@ -55,6 +56,7 @@ export const ROUTES = {
     AI_MONITORING: '/admin/ai-monitoring',
     AI_STATS: '/admin/ai-stats',
     NOTIFICATIONS: '/admin/notifications',
+    COMMUNITY_CHAT: '/admin/community-chat',
     AUDIT_LOGS: '/admin/audit-logs',
   },
 } as const;

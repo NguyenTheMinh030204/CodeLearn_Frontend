@@ -11,6 +11,8 @@ import { notificationApiService } from '@/services/notification.api-service';
 import { roadmapApiService } from '@/services/roadmap.api-service';
 import { contestApiService } from '@/services/contest.api-service';
 import { bookmarkApiService } from '@/services/bookmark.api-service';
+import { communityChatApiService } from '@/services/community-chat.api-service';
+import { noteApiService } from '@/services/note.api-service';
 import { authMockService } from '@/mocks/services/auth.mock-service';
 import { learningMockService } from '@/mocks/services/learning.mock-service';
 import { aiMockService } from '@/mocks/services/ai.mock-service';
@@ -24,6 +26,8 @@ export const notificationService = notificationApiService;
 export const roadmapService = roadmapApiService;
 export const contestService = contestApiService;
 export const bookmarkService = bookmarkApiService;
+export const noteService = noteApiService;
+export const communityChatService = communityChatApiService;
 export const aiService = aiMockService;
 export const analyticsService = env.useMock ? analyticsMockService : analyticsApiService;
 export const adminService = env.useMock
@@ -32,6 +36,7 @@ export const adminService = env.useMock
       ...adminMockService,
       getUsers: adminUsersApiService.getUsers,
       toggleUserLock: adminUsersApiService.toggleUserLock,
+      getUserPresence: adminUsersApiService.getUserPresence,
       ...adminLearningApiService,
       ...adminJudgeApiService,
       ...adminAnalyticsApiService,
@@ -85,3 +90,19 @@ export type {
   BookmarkTargetType,
   ToggleBookmarkResponse,
 } from '@/services/bookmark.api-service';
+export type {
+  LessonNoteItem,
+  LessonNoteSummaryItem,
+  PagedLessonNotesResponse,
+  CreateLessonNotePayload,
+  UpdateLessonNotePayload,
+} from '@/services/note.api-service';
+export type {
+  CommunityChatStatus,
+  CommunityChatReplyPreview,
+  CommunityChatReactionGroup,
+  CommunityChatMessage,
+  CommunityChatMemberItem,
+  AdminCommunityChatMessage,
+  PagedAdminChatMessagesResponse,
+} from '@/services/community-chat.api-service';

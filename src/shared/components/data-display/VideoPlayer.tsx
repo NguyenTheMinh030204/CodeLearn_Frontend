@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { AlertCircle, Clock, ExternalLink, PlayCircle, Tv } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/Badge';
 import { Button } from '@/shared/components/ui/Button';
@@ -10,9 +10,84 @@ export interface VideoPlayerProps {
   durationLabel?: string;
   summary?: string;
   watchUrl?: string;
+  initialTime?: number | null;
 }
 
-export function normalizeEmbedUrl(rawUrl: string): { embedUrl: string; externalUrl: string } | null {
+export interface VideoPlayerHandle {
+  getCurrentTime: () => number | null;
+  seekTo: (seconds: number) => void;
+  pause: () => void;
+  play: () => void;
+  supportsTimestamps: boolean;
+}
+
+interface YouTubePlayerInstance {
+  getCurrentTime: () => number;
+  seekTo: (seconds: number, allowSeekAhead?: boolean) => void;
+  pauseVideo: () => void;
+  playVideo: () => void;
+  destroy: () => void;
+}
+
+interface YouTubeNamespace {
+  Player: new (
+    element: HTMLElement | string,
+    options: {
+      videoId: string;
+      width?: string | number;
+      height?: string | number;
+      playerVars?: Record<string, string | number>;
+      events?: {
+        onReady?: () => void;
+        onError?: () => void;
+      };
+    }
+  ) => YouTubePlayerInstance;
+}
+
+declare global {
+  interface Window {
+    YT?: YouTubeNamespace;
+    onYouTubeIframeAPIReady?: () => void;
+  }
+}
+
+let ytApiPromise: Promise<YouTubeNamespace | null> | null = null;
+
+function loadYouTubeIframeApi(): Promise<YouTubeNamespace | null> {
+  if (typeof window === 'undefined') return Promise.resolve(null);
+  if (window.YT?.Player) return Promise.resolve(window.YT);
+  if (ytApiPromise) return ytApiPromise;
+
+  ytApiPromise = new Promise((resolve) => {
+    const existingScript = document.querySelector<HTMLScriptElement>(
+      'script[src="https://www.youtube.com/iframe_api"]'
+    );
+
+    const prevCallback = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => {
+      prevCallback?.();
+      resolve(window.YT ?? null);
+    };
+
+    if (!existingScript) {
+      const script = document.createElement('script');
+      script.src = 'https://www.youtube.com/iframe_api';
+      script.async = true;
+      script.onerror = () => {
+        ytApiPromise = null;
+        resolve(null);
+      };
+      document.head.appendChild(script);
+    }
+  });
+
+  return ytApiPromise;
+}
+
+export function normalizeEmbedUrl(
+  rawUrl: string
+): { embedUrl: string; externalUrl: string; youtubeId: string | null } | null {
   const trimmed = rawUrl.trim();
   if (!trimmed) return null;
 
@@ -27,6 +102,7 @@ export function normalizeEmbedUrl(rawUrl: string): { embedUrl: string; externalU
         return {
           embedUrl: `https://www.youtube.com/embed/${videoId}${parsed.search}`,
           externalUrl: `https://www.youtube.com/watch?v=${videoId}`,
+          youtubeId: videoId,
         };
       }
       const v = parsed.searchParams.get('v');
@@ -34,6 +110,7 @@ export function normalizeEmbedUrl(rawUrl: string): { embedUrl: string; externalU
         return {
           embedUrl: `https://www.youtube.com/embed/${v}`,
           externalUrl: trimmed,
+          youtubeId: v,
         };
       }
     }
@@ -44,11 +121,12 @@ export function normalizeEmbedUrl(rawUrl: string): { embedUrl: string; externalU
       return {
         embedUrl: `https://www.youtube.com/embed/${videoId}`,
         externalUrl: `https://www.youtube.com/watch?v=${videoId}`,
+        youtubeId: videoId,
       };
     }
 
     if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
-      return { embedUrl: trimmed, externalUrl: trimmed };
+      return { embedUrl: trimmed, externalUrl: trimmed, youtubeId: null };
     }
     return null;
   } catch {
@@ -56,15 +134,130 @@ export function normalizeEmbedUrl(rawUrl: string): { embedUrl: string; externalU
   }
 }
 
-export function VideoPlayer({
-  videoUrl,
-  title,
-  channel,
-  durationLabel,
-  summary,
-  watchUrl,
-}: VideoPlayerProps) {
+export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(function VideoPlayer(
+  { videoUrl, title, channel, durationLabel, summary, watchUrl, initialTime },
+  ref
+) {
   const [embedError, setEmbedError] = useState(false);
+  const ytContainerRef = useRef<HTMLDivElement | null>(null);
+  const ytPlayerRef = useRef<YouTubePlayerInstance | null>(null);
+  const ytReadyRef = useRef(false);
+  const pendingSeekRef = useRef<number | null>(
+    typeof initialTime === 'number' && initialTime > 0 ? Math.floor(initialTime) : null
+  );
+
+  const normalized = videoUrl ? normalizeEmbedUrl(videoUrl) : null;
+  const youtubeId = normalized?.youtubeId ?? null;
+
+  useEffect(() => {
+    setEmbedError(false);
+  }, [videoUrl]);
+
+  useEffect(() => {
+    if (typeof initialTime !== 'number' || initialTime < 0) return;
+    const target = Math.floor(initialTime);
+    pendingSeekRef.current = target;
+    if (ytReadyRef.current && ytPlayerRef.current) {
+      ytPlayerRef.current.seekTo(target, true);
+      pendingSeekRef.current = null;
+    }
+  }, [initialTime]);
+
+  useEffect(() => {
+    if (!youtubeId || !ytContainerRef.current) return;
+
+    let cancelled = false;
+    ytReadyRef.current = false;
+
+    void loadYouTubeIframeApi().then((YT) => {
+      if (cancelled || !YT?.Player || !ytContainerRef.current) return;
+
+      ytContainerRef.current.innerHTML = '';
+      const mountEl = document.createElement('div');
+      mountEl.className = 'w-full h-full';
+      ytContainerRef.current.appendChild(mountEl);
+
+      const startSec =
+        pendingSeekRef.current !== null && pendingSeekRef.current > 0
+          ? pendingSeekRef.current
+          : undefined;
+
+      const player = new YT.Player(mountEl, {
+        videoId: youtubeId,
+        width: '100%',
+        height: '100%',
+        playerVars: {
+          rel: 0,
+          modestbranding: 1,
+          ...(startSec !== undefined ? { start: startSec } : {}),
+        },
+        events: {
+          onReady: () => {
+            if (cancelled) return;
+            ytReadyRef.current = true;
+            if (pendingSeekRef.current !== null && pendingSeekRef.current > 0) {
+              player.seekTo(pendingSeekRef.current, true);
+              pendingSeekRef.current = null;
+            }
+          },
+          onError: () => {
+            if (!cancelled) setEmbedError(true);
+          },
+        },
+      });
+
+      ytPlayerRef.current = player;
+    });
+
+    return () => {
+      cancelled = true;
+      ytReadyRef.current = false;
+      if (ytPlayerRef.current) {
+        try {
+          ytPlayerRef.current.destroy();
+        } catch {
+          // Bỏ qua lỗi khi iframe đã bị gỡ khỏi DOM.
+        }
+        ytPlayerRef.current = null;
+      }
+    };
+  }, [youtubeId]);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      supportsTimestamps: Boolean(youtubeId),
+      getCurrentTime: () => {
+        if (!ytReadyRef.current || !ytPlayerRef.current) return null;
+        try {
+          const current = ytPlayerRef.current.getCurrentTime();
+          return Number.isFinite(current) ? Math.max(0, Math.floor(current)) : null;
+        } catch {
+          return null;
+        }
+      },
+      seekTo: (seconds: number) => {
+        const clamped = Math.max(0, Math.floor(seconds));
+        if (!ytReadyRef.current || !ytPlayerRef.current) {
+          pendingSeekRef.current = clamped;
+          return;
+        }
+        ytPlayerRef.current.seekTo(clamped, true);
+        ytPlayerRef.current.playVideo();
+      },
+      pause: () => {
+        if (ytReadyRef.current && ytPlayerRef.current) {
+          ytPlayerRef.current.pauseVideo();
+        }
+      },
+      play: () => {
+        if (ytReadyRef.current && ytPlayerRef.current) {
+          ytPlayerRef.current.playVideo();
+        }
+      },
+    }),
+    [youtubeId]
+  );
 
   if (!videoUrl || !videoUrl.trim()) {
     return (
@@ -84,7 +277,6 @@ export function VideoPlayer({
     );
   }
 
-  const normalized = normalizeEmbedUrl(videoUrl);
   const resolvedWatchUrl = watchUrl ?? normalized?.externalUrl ?? videoUrl;
 
   if (!normalized || embedError) {
@@ -113,15 +305,19 @@ export function VideoPlayer({
   return (
     <div className="rounded-[12px] border border-[#E3E9F2] bg-[#F8FAFC] overflow-hidden shadow-xs">
       <div className="relative w-full aspect-video bg-[#0F172A]">
-        <iframe
-          src={normalized.embedUrl}
-          title={title ?? 'Video bài giảng CodeLearn'}
-          className="absolute inset-0 w-full h-full border-0"
-          allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-          allowFullScreen
-          loading="lazy"
-          onError={() => setEmbedError(true)}
-        />
+        {youtubeId ? (
+          <div ref={ytContainerRef} className="absolute inset-0 w-full h-full" />
+        ) : (
+          <iframe
+            src={normalized.embedUrl}
+            title={title ?? 'Video bài giảng CodeLearn'}
+            className="absolute inset-0 w-full h-full border-0"
+            allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowFullScreen
+            loading="lazy"
+            onError={() => setEmbedError(true)}
+          />
+        )}
       </div>
 
       <div className="p-4 bg-white border-t border-[#E3E9F2] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -140,12 +336,7 @@ export function VideoPlayer({
           {summary && <p className="text-[13px] text-[#64748B]">{summary}</p>}
         </div>
 
-        <a
-          href={resolvedWatchUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="shrink-0"
-        >
+        <a href={resolvedWatchUrl} target="_blank" rel="noopener noreferrer" className="shrink-0">
           <Button variant="outline" size="sm" rightIcon={<ExternalLink className="h-3.5 w-3.5" />}>
             Mở video gốc
           </Button>
@@ -153,4 +344,4 @@ export function VideoPlayer({
       </div>
     </div>
   );
-}
+});
