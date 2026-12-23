@@ -103,6 +103,11 @@ const AdminNotificationsPage = lazy(() =>
     default: m.AdminNotificationsPage,
   }))
 );
+const AdminCommunityChatPage = lazy(() =>
+  import('@/features/admin/pages/AdminCommunityChatPage').then((m) => ({
+    default: m.AdminCommunityChatPage,
+  }))
+);
 
 export const adminRoutes = (
   <Route element={<RequireAdmin />}>
@@ -125,6 +130,7 @@ export const adminRoutes = (
       <Route path="ai-monitoring" element={<AdminAiMonitoringPage />} />
       <Route path="ai-stats" element={<AdminAiStatsPage />} />
       <Route path="notifications" element={<AdminNotificationsPage />} />
+      <Route path="community-chat" element={<AdminCommunityChatPage />} />
       <Route path="audit-logs" element={<AdminAuditLogsPage />} />
     </Route>
   </Route>

@@ -17,6 +17,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  MessageCircle,
   MessageSquareText,
   ShieldCheck,
   Trophy,
@@ -84,6 +85,7 @@ const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       { to: ROUTES.ADMIN.REVIEWS, label: 'Đánh giá khóa học', icon: <MessageSquareText className="h-4 w-4" /> },
       { to: ROUTES.ADMIN.FAQS, label: 'Câu hỏi FAQ', icon: <HelpCircle className="h-4 w-4" /> },
       { to: ROUTES.ADMIN.NOTIFICATIONS, label: 'Quản lý thông báo', icon: <Bell className="h-4 w-4" /> },
+      { to: ROUTES.ADMIN.COMMUNITY_CHAT, label: 'Chat cộng đồng', icon: <MessageCircle className="h-4 w-4" /> },
       { to: ROUTES.ADMIN.AUDIT_LOGS, label: 'Nhật ký hệ thống', icon: <ShieldCheck className="h-4 w-4" /> },
     ],
   },
@@ -107,6 +109,7 @@ const ADMIN_ROUTE_TITLES: Record<string, string> = {
   [ROUTES.ADMIN.AI_MONITORING]: 'Theo dõi AI và RAG',
   [ROUTES.ADMIN.AI_STATS]: 'Thống kê sử dụng AI',
   [ROUTES.ADMIN.NOTIFICATIONS]: 'Quản lý thông báo',
+  [ROUTES.ADMIN.COMMUNITY_CHAT]: 'Quản lý Chat Cộng Đồng',
   [ROUTES.ADMIN.AUDIT_LOGS]: 'Nhật ký hệ thống',
 };
 

@@ -14,8 +14,10 @@ import {
   Loader2,
   LogOut,
   Menu,
+  MessageCircle,
   Search,
   ShieldCheck,
+  StickyNote,
   User as UserIcon,
   X,
 } from 'lucide-react';
@@ -23,7 +25,14 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { useNotifications } from '@/app/providers/NotificationProvider';
 import { ROUTES } from '@/app/routes/route-paths';
-import { learningService, type CourseListItem } from '@/services';
+import {
+  communityChatService,
+  learningService,
+  type CommunityChatMessage,
+  type CourseListItem,
+} from '@/services';
+import { createCommunityChatHubConnection } from '@/services/community-chat.api-service';
+import { CommunityChatWidget } from '@/features/client/components/CommunityChatWidget';
 import { Avatar } from '@/shared/components/ui/Avatar';
 import { BrandLogo } from '@/shared/components/ui/BrandLogo';
 import { Button } from '@/shared/components/ui/Button';
@@ -57,7 +66,11 @@ export function ClientHeader() {
   const debouncedSearch = useDebounce(searchQuery.trim(), 250);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatUnreadCount, setChatUnreadCount] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
+  const chatOpenRef = useRef(false);
+  chatOpenRef.current = chatOpen;
 
   const recentNotifications = [...notifications]
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
@@ -66,6 +79,7 @@ export function ClientHeader() {
   const searchRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
+  const chatRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -75,6 +89,9 @@ export function ClientHeader() {
       }
       if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
         setNotifOpen(false);
+      }
+      if (chatRef.current && !chatRef.current.contains(e.target as Node)) {
+        setChatOpen(false);
       }
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
         setMenuOpen(false);
@@ -92,6 +109,40 @@ export function ClientHeader() {
       document.removeEventListener('keydown', handleKeyDown);
     };
   }, []);
+
+  useEffect(() => {
+    if (!user) {
+      setChatUnreadCount(0);
+      return;
+    }
+
+    let active = true;
+    let conn: ReturnType<typeof createCommunityChatHubConnection> | null = null;
+
+    communityChatService
+      .getStatus()
+      .then((res) => {
+        if (!active) return;
+        setChatUnreadCount(res.unreadCount ?? 0);
+        if (!res.hasJoined) return;
+
+        conn = createCommunityChatHubConnection();
+        conn.on('MessageCreated', (incoming: CommunityChatMessage) => {
+          if (!chatOpenRef.current && incoming.senderId !== user.id) {
+            setChatUnreadCount((prev) => prev + 1);
+          }
+        });
+        void conn.start().catch(() => {});
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+      if (conn) {
+        void conn.stop();
+      }
+    };
+  }, [user]);
 
   useEffect(() => {
     if (searchOpen) {
@@ -338,6 +389,35 @@ export function ClientHeader() {
 
           <ThemeToggle size="md" />
 
+          {/* Community Chat */}
+          <div className="relative" ref={chatRef}>
+            <IconButton
+              label="Chat cộng đồng"
+              variant="outline"
+              size="md"
+              className="relative"
+              onClick={() => {
+                setNotifOpen(false);
+                setMenuOpen(false);
+                setChatOpen((prev) => {
+                  const next = !prev;
+                  if (next) {
+                    setChatUnreadCount(0);
+                  }
+                  return next;
+                });
+              }}
+            >
+              <MessageCircle className="h-4 w-4" />
+              {chatUnreadCount > 0 && (
+                <span className="absolute -top-1 -right-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#6D28D9] px-1 text-[10px] font-bold text-white tabular-nums">
+                  {chatUnreadCount > 9 ? '9+' : chatUnreadCount}
+                </span>
+              )}
+            </IconButton>
+            <CommunityChatWidget open={chatOpen} onClose={() => setChatOpen(false)} />
+          </div>
+
           {/* Notifications (Authenticated only) */}
           {user && (
             <div className="relative" ref={notifRef}>
@@ -548,6 +628,14 @@ export function ClientHeader() {
                           <span>Đã lưu</span>
                         </Link>
                         <Link
+                          to={ROUTES.CLIENT.NOTES}
+                          onClick={() => setMenuOpen(false)}
+                          className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#1C1C1E] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
+                        >
+                          <StickyNote className="h-4 w-4 text-[#5A5A5C] dark:text-[#94A3B8]" />
+                          <span>Ghi chú của tôi</span>
+                        </Link>
+                        <Link
                           to={ROUTES.CLIENT.CV_BUILDER}
                           onClick={() => setMenuOpen(false)}
                           className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#1C1C1E] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
@@ -710,6 +798,13 @@ export function ClientHeader() {
                           className="block px-3 py-2 rounded-[6px] text-[14px] text-[#334155] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
                         >
                           Đã lưu
+                        </Link>
+                        <Link
+                          to={ROUTES.CLIENT.NOTES}
+                          onClick={() => setMobileOpen(false)}
+                          className="block px-3 py-2 rounded-[6px] text-[14px] text-[#334155] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
+                        >
+                          Ghi chú của tôi
                         </Link>
                         <Link
                           to={ROUTES.CLIENT.CV_BUILDER}
