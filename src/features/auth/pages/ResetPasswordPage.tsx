@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ROUTES } from '@/app/routes/route-paths';
@@ -8,7 +8,7 @@ import { authService } from '@/services';
 import { useToast } from '@/shared/components/feedback/Toast';
 import { Button } from '@/shared/components/ui/Button';
 import { FormField } from '@/shared/components/ui/FormField';
-import { OtpInput } from '@/shared/components/ui/OtpInput';
+import { OtpInput, type OtpInputStatus } from '@/shared/components/ui/OtpInput';
 import { PasswordInput } from '@/shared/components/ui/PasswordInput';
 import { PasswordRulesChecklist } from '@/shared/components/ui/PasswordRulesChecklist';
 import {
@@ -31,8 +31,11 @@ export function ResetPasswordPage() {
   const [resendCooldown, setResendCooldown] = useState(60);
   const [resending, setResending] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [otpStatus, setOtpStatus] = useState<OtpInputStatus>('idle');
+  const [otpShakeKey, setOtpShakeKey] = useState(0);
   const [errorMsg, setErrorMsg] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const verifyingCodeRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!email) {
@@ -51,12 +54,56 @@ export function ResetPasswordPage() {
     return () => window.clearInterval(timer);
   }, [step, otpExpiresIn, resendCooldown]);
 
+  const verifyOtpCode = useCallback(
+    async (code: string) => {
+      if (submitting || otpExpiresIn <= 0 || verifyingCodeRef.current === code) return;
+
+      setErrorMsg('');
+      const otpErr = validateOtp(code);
+      if (otpErr) {
+        setFieldErrors({ otp: otpErr });
+        setOtpStatus('error');
+        setOtpShakeKey((prev) => prev + 1);
+        return;
+      }
+      setFieldErrors({});
+
+      verifyingCodeRef.current = code;
+      setOtpStatus('verifying');
+      setSubmitting(true);
+      try {
+        await authService.verifyResetOtp(email, code);
+        setOtpStatus('success');
+        setStep('password');
+      } catch (err) {
+        setOtpStatus('error');
+        setOtpShakeKey((prev) => prev + 1);
+        setErrorMsg(err instanceof Error ? err.message : 'Mã OTP không chính xác.');
+      } finally {
+        setSubmitting(false);
+      }
+    },
+    [email, otpExpiresIn, submitting]
+  );
+
   if (!email) return null;
 
   const formatCountdown = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
     return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  };
+
+  const handleOtpChange = (nextVal: string) => {
+    setOtp(nextVal);
+    if (verifyingCodeRef.current && verifyingCodeRef.current !== nextVal) {
+      verifyingCodeRef.current = null;
+    }
+    if (otpStatus === 'error') {
+      setOtpStatus('idle');
+      setErrorMsg('');
+      setFieldErrors((prev) => (prev.otp ? { ...prev, otp: undefined as unknown as string } : prev));
+    }
   };
 
   const handleResendOtp = async () => {
@@ -66,6 +113,8 @@ export function ResetPasswordPage() {
     try {
       const res = await authService.requestPasswordReset(email);
       setOtp('');
+      setOtpStatus('idle');
+      verifyingCodeRef.current = null;
       setOtpExpiresIn(120);
       setResendCooldown(60);
       showToast(
@@ -83,23 +132,7 @@ export function ResetPasswordPage() {
 
   const handleVerifyOtp = async (e: FormEvent) => {
     e.preventDefault();
-    setErrorMsg('');
-    const otpErr = validateOtp(otp);
-    if (otpErr) {
-      setFieldErrors({ otp: otpErr });
-      return;
-    }
-    setFieldErrors({});
-
-    setSubmitting(true);
-    try {
-      await authService.verifyResetOtp(email, otp);
-      setStep('password');
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Mã OTP không chính xác.');
-    } finally {
-      setSubmitting(false);
-    }
+    await verifyOtpCode(otp);
   };
 
   const handleResetPassword = async (e: FormEvent) => {
@@ -157,12 +190,17 @@ export function ResetPasswordPage() {
             <OtpInput
               id="reset-otp"
               value={otp}
-              onChange={setOtp}
+              onChange={handleOtpChange}
+              onComplete={(code) => void verifyOtpCode(code)}
+              status={otpStatus}
+              shakeKey={otpShakeKey}
+              autoFocusFirst
+              disabled={otpExpiresIn <= 0}
               error={Boolean(fieldErrors.otp)}
             />
           </FormField>
           <Button type="submit" className="w-full" loading={submitting} disabled={otpExpiresIn <= 0}>
-            Xác nhận mã OTP
+            {submitting ? 'Đang xác nhận mã OTP...' : 'Xác nhận mã OTP'}
           </Button>
           <div className="flex items-center justify-between text-[13px]">
             <Link

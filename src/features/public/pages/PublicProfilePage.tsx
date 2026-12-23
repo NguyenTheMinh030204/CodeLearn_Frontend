@@ -4,12 +4,9 @@ import {
   Award,
   BookOpen,
   Calendar,
-  Check,
   CheckCircle2,
   Code2,
   GraduationCap,
-  Link2,
-  Printer,
   Target,
   Trophy,
 } from 'lucide-react';
@@ -33,11 +30,9 @@ import {
 import { ActivityHeatmap } from '@/shared/components/data-display/ActivityHeatmap';
 import { ErrorState } from '@/shared/components/feedback/ErrorState';
 import { PageSkeleton } from '@/shared/components/feedback/LoadingState';
-import { useToast } from '@/shared/components/feedback/Toast';
 import { Avatar } from '@/shared/components/ui/Avatar';
 import { Badge } from '@/shared/components/ui/Badge';
 import { BrandLogo } from '@/shared/components/ui/BrandLogo';
-import { Button } from '@/shared/components/ui/Button';
 import { formatDate } from '@/shared/utils/format';
 
 const COURSE_LEVEL_LABELS: Record<string, string> = {
@@ -51,13 +46,11 @@ export function PublicProfilePage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const isAuthenticated = Boolean(user);
-  const { showToast } = useToast();
 
   const [profile, setProfile] = useState<PublicLearnerProfile | null>(null);
   const [heatmap, setHeatmap] = useState<ActivityHeatmapData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [copied, setCopied] = useState(false);
 
   const loadData = async () => {
     if (!userId) {
@@ -84,21 +77,6 @@ export function PublicProfilePage() {
   useEffect(() => {
     void loadData();
   }, [userId]);
-
-  const handleCopyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      setCopied(true);
-      showToast('Đã sao chép liên kết hồ sơ năng lực.', 'success');
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      showToast('Không thể sao chép liên kết. Vui lòng sao chép từ thanh địa chỉ.', 'error');
-    }
-  };
-
-  const handlePrintPdf = () => {
-    window.print();
-  };
 
   const categorySkills = profile?.categorySkills ?? [];
   const completedCourses = profile?.completedCourses ?? [];
@@ -129,26 +107,6 @@ export function PublicProfilePage() {
               <ArrowLeft className="h-4 w-4" />
               <span>Quay lại</span>
             </button>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              leftIcon={copied ? <Check className="h-4 w-4 text-[#008C6B]" /> : <Link2 className="h-4 w-4" />}
-              onClick={() => void handleCopyLink()}
-              disabled={!profile}
-            >
-              {copied ? 'Đã sao chép' : 'Sao chép liên kết'}
-            </Button>
-            <Button
-              size="sm"
-              leftIcon={<Printer className="h-4 w-4" />}
-              onClick={handlePrintPdf}
-              disabled={!profile}
-            >
-              Xuất PDF
-            </Button>
           </div>
         </div>
       </header>

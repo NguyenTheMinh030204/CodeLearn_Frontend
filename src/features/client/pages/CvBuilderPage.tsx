@@ -1,6 +1,4 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
-import { toPng } from 'html-to-image';
-import { jsPDF } from 'jspdf';
 import {
   Download,
   ImagePlus,
@@ -43,6 +41,7 @@ import { Input } from '@/shared/components/ui/Input';
 import { Modal } from '@/shared/components/ui/Modal';
 import { Tabs } from '@/shared/components/ui/Tabs';
 import { Textarea } from '@/shared/components/ui/Textarea';
+import { exportElementToPdf } from '@/shared/utils/pdf';
 
 interface SavedCvPayload {
   templateId: CvTemplateId;
@@ -249,44 +248,10 @@ export function CvBuilderPage() {
     if (!sheet) return;
     setDownloadingPdf(true);
     try {
-      // Đợi font Inter tải xong trước khi chụp sang PDF.
-      if ('fonts' in document) {
-        await document.fonts.ready;
-      }
-      const dataUrl = await toPng(sheet, {
-        pixelRatio: 2,
-        width: sheet.offsetWidth,
-        height: sheet.offsetHeight,
+      const fileName = await exportElementToPdf(sheet, {
+        fileName: `${getSafeFileName()}.pdf`,
         backgroundColor: activeTheme.pageBackground,
-        cacheBust: true,
-        style: {
-          margin: '0',
-          boxShadow: 'none',
-          border: 'none',
-        },
       });
-      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-      const pageWidth = pdf.internal.pageSize.getWidth();
-      const pageHeight = pdf.internal.pageSize.getHeight();
-      const imgProps = pdf.getImageProperties(dataUrl);
-      const imgWidth = pageWidth;
-      const imgHeight = (imgProps.height * imgWidth) / imgProps.width;
-
-      let heightLeft = imgHeight;
-      let position = 0;
-
-      pdf.addImage(dataUrl, 'PNG', 0, position, imgWidth, imgHeight);
-      heightLeft -= pageHeight;
-
-      while (heightLeft > 1) {
-        position = heightLeft - imgHeight;
-        pdf.addPage();
-        pdf.addImage(dataUrl, 'PNG', 0, position, imgWidth, imgHeight);
-        heightLeft -= pageHeight;
-      }
-
-      const fileName = `${getSafeFileName()}.pdf`;
-      pdf.save(fileName);
       showToast(`Đã tải xuống ${fileName}.`, 'success');
     } catch {
       showToast('Không thể xuất PDF trực tiếp. Bạn có thể dùng nút In hoặc Tải HTML.', 'error');

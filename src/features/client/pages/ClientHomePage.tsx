@@ -5,6 +5,7 @@ import {
   Clock,
   Compass,
   FileCode2,
+  Flame,
   Layers,
   PlayCircle,
   Star,
@@ -21,9 +22,11 @@ import { CourseIllustration } from '@/features/client/components/CourseIllustrat
 import { HomeAiShowcase } from '@/features/client/components/HomeAiShowcase';
 import { getProblemDifficultyLabel } from '@/shared/types/judge.types';
 import {
+  analyticsService,
   judgeService,
   learningService,
   roadmapService,
+  type ActivityHeatmapData,
   type CourseListItem,
   type ProblemListItem,
 } from '@/services';
@@ -67,6 +70,7 @@ export function ClientHomePage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [problems, setProblems] = useState<ProblemListItem[]>([]);
   const [roadmaps, setRoadmaps] = useState<RoadmapItem[]>([]);
+  const [streakInfo, setStreakInfo] = useState<ActivityHeatmapData | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -77,13 +81,15 @@ export function ClientHomePage() {
       learningService.getCategories(),
       judgeService.getProblems(userId),
       roadmapService.getRoadmaps().catch(() => [] as RoadmapItem[]),
+      user ? analyticsService.getMyActivityHeatmap(30).catch(() => null) : Promise.resolve(null),
     ])
-      .then(([crs, cats, prbs, rms]) => {
+      .then(([crs, cats, prbs, rms, heatmap]) => {
         if (!active) return;
         setCourses(crs);
         setCategories(cats);
         setProblems(prbs);
         setRoadmaps(rms);
+        setStreakInfo(heatmap);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -91,7 +97,7 @@ export function ClientHomePage() {
     return () => {
       active = false;
     };
-  }, [user?.id]);
+  }, [user]);
 
   const enrolledCourses = useMemo(() => courses.filter((c) => c.isEnrolled), [courses]);
 
@@ -144,10 +150,17 @@ export function ClientHomePage() {
 
   const popularProblems = problems.slice(0, 5);
 
+  const showKeepStreakHint =
+    Boolean(user) &&
+    streakInfo !== null &&
+    streakInfo.currentStreak > 0 &&
+    !streakInfo.isActiveToday;
+
   return (
     <div className="space-y-14 sm:space-y-16">
-      {/* 1. Hero Section — Developer workspace background + Deep Navy & Dark Indigo overlay */}
-      <section className="relative overflow-hidden rounded-[16px] border border-[#7655E8]/35 ring-1 ring-white/10 bg-[#0B1020] text-[#F8FAFC] p-6 sm:p-8 lg:p-10 shadow-[0_14px_36px_-12px_rgba(11,16,32,0.55)]">
+      <div className="space-y-4">
+        {/* 1. Hero Section — Developer workspace background + Deep Navy & Dark Indigo overlay */}
+        <section className="relative overflow-hidden rounded-[16px] border border-[#7655E8]/35 ring-1 ring-white/10 bg-[#0B1020] text-[#F8FAFC] p-6 sm:p-8 lg:p-10 shadow-[0_14px_36px_-12px_rgba(11,16,32,0.55)]">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
           <img
             src={homeHeroBgUrl}
@@ -197,6 +210,35 @@ export function ClientHomePage() {
               Khám phá kiến thức bài bản, thực hành qua các bài tập chấm tự động và phát triển kỹ
               năng lập trình với sự đồng hành của trí tuệ nhân tạo.
             </p>
+
+            {/* Streak reminder callout — đặt ngay trong Hero để người dùng thấy ngay khi vào trang */}
+            {showKeepStreakHint && streakInfo && (
+              <Link
+                to={
+                  activeCourse
+                    ? ROUTES.CLIENT.COURSE_DETAIL(activeCourse.id)
+                    : ROUTES.CLIENT.PROBLEMS
+                }
+                className="flex items-center justify-between gap-3 w-full max-w-[460px] text-left rounded-[10px] border border-[#F59E0B]/70 bg-[#451A03]/85 hover:border-[#FBBF24] hover:bg-[#451A03] px-3.5 py-2.5 transition-colors shadow-sm"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="h-8 w-8 rounded-[8px] bg-[#F59E0B] text-[#0B1020] flex items-center justify-center shrink-0">
+                    <Flame className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-[13px] font-bold text-[#FDE68A] leading-tight">
+                      Đang giữ chuỗi {streakInfo.currentStreak} ngày
+                    </p>
+                    <p className="text-[12px] text-[#FEF3C7]/90 leading-snug mt-0.5">
+                      Hoàn thành 1 bài học hoặc nộp 1 bài tập hôm nay để nối dài chuỗi.
+                    </p>
+                  </div>
+                </div>
+                <span className="shrink-0 rounded-[6px] bg-[#F59E0B] text-[#0B1020] px-2.5 py-1 text-[12px] font-semibold">
+                  Học ngay
+                </span>
+              </Link>
+            )}
 
             {/* Personalized continue-learning bar for authenticated learners */}
             {user && activeCourse && (
@@ -272,6 +314,7 @@ export function ClientHomePage() {
           </div>
         </div>
       </section>
+      </div>
 
       {/* 2. Featured Courses Showcase — Khóa học nổi bật (6 khóa / 2 hàng gọn gàng) */}
       <section aria-labelledby="home-courses-heading" className="space-y-6">
