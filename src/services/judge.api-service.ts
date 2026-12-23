@@ -220,8 +220,14 @@ export const judgeApiService = {
     sourceCode: string,
     contestId?: string
   ): Promise<SubmissionDetailView> {
+    const idempotencyKey =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
     const accepted = await apiRequest<SubmitCodeAcceptedResponse>('/v1/judge/submit', {
       method: 'POST',
+      headers: { 'Idempotency-Key': idempotencyKey },
       body: {
         problemId,
         languageId,

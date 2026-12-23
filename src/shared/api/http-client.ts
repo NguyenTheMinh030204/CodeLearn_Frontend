@@ -104,6 +104,7 @@ export interface RequestOptions {
   skipRefresh?: boolean;
   keepalive?: boolean;
   signal?: AbortSignal;
+  headers?: Record<string, string>;
 }
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
@@ -114,10 +115,11 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     skipRefresh = false,
     keepalive = false,
     signal,
+    headers: extraHeaders,
   } = options;
 
   const execute = async (): Promise<Response> => {
-    const headers = new Headers();
+    const headers = new Headers(extraHeaders);
     const isFormData = body instanceof FormData;
 
     if (!isFormData && body !== undefined) {
