@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from 'react';
-import { GripHorizontal, Send, Sparkles, X } from 'lucide-react';
-import { useLocation } from 'react-router-dom';
+import { GripHorizontal, RotateCcw, Send, Sparkles, X } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { ROUTES } from '@/app/routes/route-paths';
 import { useAiContext } from '@/app/providers/AiContextProvider';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { aiService } from '@/services';
+import type { AiMode } from '@/shared/types/ai-badge.types';
 import { MarkdownRenderer } from '@/shared/components/data-display/MarkdownRenderer';
 import { useToast } from '@/shared/components/feedback/Toast';
 import { Button } from '@/shared/components/ui/Button';
@@ -74,10 +75,12 @@ export function FloatingAiWidget() {
   const { context: workspaceCtx } = useAiContext();
   const { showToast } = useToast();
   const location = useLocation();
+  const navigate = useNavigate();
 
   const [open, setOpen] = useState(false);
   const [showGreeting, setShowGreeting] = useState(true);
   const [conversationId, setConversationId] = useState<string | undefined>(undefined);
+  const [selectedMode, setSelectedMode] = useState<AiMode | null>(null);
   const [messages, setMessages] = useState<Array<{ role: 'User' | 'Assistant'; content: string }>>(
     []
   );
@@ -120,6 +123,22 @@ export function FloatingAiWidget() {
   const activeCourseId = courseMatch?.[1] ?? null;
   const activeLessonId = workspaceCtx.lessonId ?? lessonMatch?.[1] ?? null;
   const activeProblemId = workspaceCtx.problemId ?? problemMatch?.[1] ?? null;
+  const defaultMode: AiMode = activeProblemId ? 'Hint' : activeLessonId ? 'LessonQA' : 'Tutor';
+  const effectiveMode: AiMode = selectedMode ?? defaultMode;
+
+  const availableModes: Array<{ value: AiMode; label: string }> = activeProblemId
+    ? [
+        { value: 'Hint', label: 'Gợi ý' },
+        { value: 'ExplainCode', label: 'Giải thích' },
+        { value: 'DebugAssistant', label: 'Gỡ lỗi' },
+        { value: 'CodeReview', label: 'Review' },
+      ]
+    : activeLessonId
+      ? [
+          { value: 'LessonQA', label: 'Hỏi bài học' },
+          { value: 'Tutor', label: 'Gia sư' },
+        ]
+      : [{ value: 'Tutor', label: 'Gia sư' }];
 
   useEffect(() => {
     const handleResize = () => {
@@ -190,10 +209,20 @@ export function FloatingAiWidget() {
     window.addEventListener('pointerup', handleUp);
   };
 
+  const handleNewConversation = () => {
+    setConversationId(undefined);
+    setMessages([]);
+    setSelectedMode(null);
+  };
+
   const handleSend = async (e?: FormEvent, overridePrompt?: string) => {
     e?.preventDefault();
     const content = (overridePrompt ?? input).trim();
     if (!content || sending) return;
+    if (!user) {
+      showToast('Vui lòng đăng nhập để sử dụng Trợ lý AI.', 'error');
+      return;
+    }
 
     if (!overridePrompt) setInput('');
     setSending(true);
@@ -201,9 +230,9 @@ export function FloatingAiWidget() {
 
     try {
       const res = await aiService.sendMessage({
-        userId: user?.id ?? 'guest',
+        userId: user.id,
         conversationId,
-        mode: activeProblemId ? 'Hint' : activeLessonId ? 'LessonQA' : 'Tutor',
+        mode: effectiveMode,
         content,
         courseId: activeCourseId,
         lessonId: activeLessonId,
@@ -214,6 +243,8 @@ export function FloatingAiWidget() {
       setConversationId(res.conversation.id);
       setMessages((prev) => [...prev, { role: 'Assistant', content: res.assistantMessage.content }]);
     } catch (err) {
+      setMessages((prev) => prev.slice(0, -1));
+      if (!overridePrompt) setInput(content);
       showToast(err instanceof Error ? err.message : 'Không thể gửi câu hỏi AI.', 'error');
     } finally {
       setSending(false);
@@ -255,19 +286,62 @@ export function FloatingAiWidget() {
                 <p className="text-[11px] text-[#C4B5FD]">Hỗ trợ học tập & lập trình 24/7</p>
               </div>
             </div>
-            <IconButton
-              data-no-drag="true"
-              label="Đóng Trợ lý AI"
-              size="sm"
-              className="text-[#D8D2E8] hover:bg-[#241747] hover:text-white shrink-0"
-              onClick={() => toggleOpen(false)}
-            >
-              <X className="h-4 w-4" />
-            </IconButton>
+            <div className="flex items-center gap-1 shrink-0">
+              {messages.length > 0 && (
+                <IconButton
+                  data-no-drag="true"
+                  label="Cuộc trò chuyện mới"
+                  size="sm"
+                  className="text-[#D8D2E8] hover:bg-[#241747] hover:text-white shrink-0"
+                  onClick={handleNewConversation}
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                </IconButton>
+              )}
+              <IconButton
+                data-no-drag="true"
+                label="Đóng Trợ lý AI"
+                size="sm"
+                className="text-[#D8D2E8] hover:bg-[#241747] hover:text-white shrink-0"
+                onClick={() => toggleOpen(false)}
+              >
+                <X className="h-4 w-4" />
+              </IconButton>
+            </div>
           </div>
 
+          {availableModes.length > 1 && (
+            <div className="px-3 py-2 border-b border-[#E5E1EF] dark:border-[#362666] bg-[#F8FAFC] dark:bg-[#1A1033] flex items-center gap-1.5 overflow-x-auto">
+              {availableModes.map((m) => (
+                <button
+                  key={m.value}
+                  type="button"
+                  onClick={() => setSelectedMode(m.value)}
+                  className={cn(
+                    'px-2.5 py-1 rounded-[6px] text-[11.5px] font-medium whitespace-nowrap transition-colors',
+                    effectiveMode === m.value
+                      ? 'bg-[#6D28D9] text-white'
+                      : 'bg-white dark:bg-[#241747] text-[#625B75] dark:text-[#B4ACC9] border border-[#E5E1EF] dark:border-[#362666] hover:border-[#6D28D9]'
+                  )}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+          )}
+
           {/* Messages Area */}
-          <div className="flex-1 overflow-y-auto p-3.5 space-y-3 text-[13px] select-text">
+          <div
+            className="flex-1 overflow-y-auto p-3.5 space-y-3 text-[13px] select-text"
+            onClick={(e) => {
+              const anchor = (e.target as HTMLElement).closest('a');
+              const href = anchor?.getAttribute('href');
+              if (href && href.startsWith('/app/')) {
+                e.preventDefault();
+                navigate(href);
+              }
+            }}
+          >
             {messages.length === 0 ? (
               <div className="space-y-3 py-1">
                 <div className="p-3 rounded-[10px] border border-[#E5E1EF] dark:border-[#362666] bg-[#F5F3FF] dark:bg-[#2E1F59] text-[#171329] dark:text-[#F8FAFC] space-y-1">

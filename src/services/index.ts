@@ -1,5 +1,6 @@
 import { env } from '@/config/env';
 import { authApiService } from '@/services/auth.api-service';
+import { aiApiService } from '@/services/ai.api-service';
 import { adminUsersApiService } from '@/services/admin.api-service';
 import { adminLearningApiService } from '@/services/admin-learning.api-service';
 import { adminJudgeApiService } from '@/services/admin-judge.api-service';
@@ -28,7 +29,7 @@ export const contestService = contestApiService;
 export const bookmarkService = bookmarkApiService;
 export const noteService = noteApiService;
 export const communityChatService = communityChatApiService;
-export const aiService = aiMockService;
+export const aiService = env.useMock ? aiMockService : aiApiService;
 export const analyticsService = env.useMock ? analyticsMockService : analyticsApiService;
 export const adminService = env.useMock
   ? adminMockService

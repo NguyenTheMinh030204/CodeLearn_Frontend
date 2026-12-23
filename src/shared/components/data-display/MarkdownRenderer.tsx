@@ -100,6 +100,14 @@ export function MarkdownRenderer({ content, className }: MarkdownRendererProps) 
         remarkPlugins={[remarkGfm]}
         components={{
           pre: PreWithCopy,
+          a: ({ children, ...props }) => (
+            <a
+              className="text-[#6D28D9] dark:text-[#C084FC] font-medium underline underline-offset-2 hover:opacity-80"
+              {...props}
+            >
+              {children}
+            </a>
+          ),
           h2: ({ children, ...props }) => {
             const text = String(children ?? '');
             return (
