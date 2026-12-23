@@ -33,7 +33,7 @@ interface NotificationContextValue {
 const NotificationContext = createContext<NotificationContextValue | null>(null);
 
 export function NotificationProvider({ children }: { children: ReactNode }) {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -82,6 +82,27 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       });
     });
 
+    connection.on(
+      'UserPresenceChanged',
+      (payload: { userId: string; isOnline: boolean; lastActiveAt?: string; onlineCount: number }) => {
+        if (disposed) return;
+        window.dispatchEvent(new CustomEvent('codelearn:presence-changed', { detail: payload }));
+      }
+    );
+
+    connection.on(
+      'UserLockChanged',
+      (payload: { userId: string; isLocked: boolean; lockedReason?: string | null }) => {
+        if (disposed) return;
+        window.dispatchEvent(new CustomEvent('codelearn:user-lock-changed', { detail: payload }));
+      }
+    );
+
+    connection.on('AccountLocked', () => {
+      if (disposed) return;
+      void logout();
+    });
+
     connection.onreconnected(() => {
       if (!disposed && activeUserIdRef.current === userId) {
         void fetchNotifications(userId);
@@ -96,7 +117,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       disposed = true;
       void connection.stop().catch(() => {});
     };
-  }, [user?.id, fetchNotifications]);
+  }, [user?.id, fetchNotifications, logout]);
 
   const unreadCount = useMemo(
     () => notifications.filter((n) => !n.isRead).length,

@@ -10,6 +10,16 @@ export interface AdminUsersFilterParams {
   pageSize?: number;
 }
 
+export interface UserPresenceItem {
+  isOnline: boolean;
+  lastActiveAt?: string | null;
+}
+
+export interface AdminUserPresenceResponse {
+  onlineCount: number;
+  users: Record<string, UserPresenceItem>;
+}
+
 export const adminUsersApiService = {
   async getUsers(params: AdminUsersFilterParams = {}): Promise<User[]> {
     const searchParams = new URLSearchParams();
@@ -31,5 +41,10 @@ export const adminUsersApiService = {
         lockedReason: lock ? reason?.trim() || null : null,
       },
     });
+  },
+
+  async getUserPresence(userIds: string[]): Promise<AdminUserPresenceResponse> {
+    const query = userIds.length > 0 ? `?userIds=${encodeURIComponent(userIds.join(','))}` : '';
+    return apiRequest<AdminUserPresenceResponse>(`/v1/admin/users/presence${query}`);
   },
 };

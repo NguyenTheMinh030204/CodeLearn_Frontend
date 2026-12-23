@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AdminRefreshButton } from '@/features/admin/components/AdminRefreshButton';
 import { Lock, Unlock, UserCheck, Users } from 'lucide-react';
 import { adminService } from '@/services';
+import { adminUsersApiService, type UserPresenceItem } from '@/services/admin.api-service';
 import { FilterBar } from '@/shared/components/data-display/FilterBar';
 import { PageHeader } from '@/shared/components/data-display/PageHeader';
 import { Table, type ColumnDef } from '@/shared/components/data-display/Table';
@@ -16,7 +17,13 @@ import { SearchInput } from '@/shared/components/ui/SearchInput';
 import { Select } from '@/shared/components/ui/Select';
 import { Textarea } from '@/shared/components/ui/Textarea';
 import type { User, UserRole } from '@/shared/types/user.types';
-import { formatDate, formatUserRole, maskEmail, maskPhoneNumber } from '@/shared/utils/format';
+import {
+  formatDate,
+  formatRelativeTime,
+  formatUserRole,
+  maskEmail,
+  maskPhoneNumber,
+} from '@/shared/utils/format';
 
 const PAGE_SIZE = 10;
 
@@ -35,6 +42,19 @@ export function AdminUsersPage() {
   const [lockTarget, setLockTarget] = useState<User | null>(null);
   const [lockReason, setLockReason] = useState('');
   const [processing, setProcessing] = useState(false);
+  const [presenceMap, setPresenceMap] = useState<Record<string, UserPresenceItem>>({});
+  const [onlineCount, setOnlineCount] = useState(0);
+
+  const loadPresence = useCallback(async (userList: User[]) => {
+    if (userList.length === 0) return;
+    try {
+      const res = await adminUsersApiService.getUserPresence(userList.map((u) => u.id));
+      setPresenceMap(res.users);
+      setOnlineCount(res.onlineCount);
+    } catch {
+      // Bỏ qua lỗi phụ khi tải trạng thái online.
+    }
+  }, []);
 
   const loadUsers = async () => {
     setLoading(true);
@@ -42,6 +62,7 @@ export function AdminUsersPage() {
     try {
       const list = await adminService.getUsers();
       setUsers(list);
+      void loadPresence(list);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể tải danh sách người dùng.');
     } finally {
@@ -51,6 +72,57 @@ export function AdminUsersPage() {
 
   useEffect(() => {
     void loadUsers();
+  }, []);
+
+  useEffect(() => {
+    if (users.length === 0) return;
+    const timer = window.setInterval(() => {
+      void loadPresence(users);
+    }, 20000);
+    return () => window.clearInterval(timer);
+  }, [users, loadPresence]);
+
+  useEffect(() => {
+    const handlePresence = (e: Event) => {
+      const detail = (
+        e as CustomEvent<{
+          userId: string;
+          isOnline: boolean;
+          lastActiveAt?: string;
+          onlineCount: number;
+        }>
+      ).detail;
+      if (!detail?.userId) return;
+      setOnlineCount(detail.onlineCount);
+      setPresenceMap((prev) => ({
+        ...prev,
+        [detail.userId]: {
+          isOnline: detail.isOnline,
+          lastActiveAt: detail.lastActiveAt ?? prev[detail.userId]?.lastActiveAt,
+        },
+      }));
+    };
+
+    const handleUserLock = (e: Event) => {
+      const detail = (
+        e as CustomEvent<{ userId: string; isLocked: boolean; lockedReason?: string | null }>
+      ).detail;
+      if (!detail?.userId) return;
+      setUsers((prev) =>
+        prev.map((u) =>
+          u.id === detail.userId
+            ? { ...u, isLocked: detail.isLocked, lockedReason: detail.lockedReason ?? null }
+            : u
+        )
+      );
+    };
+
+    window.addEventListener('codelearn:presence-changed', handlePresence);
+    window.addEventListener('codelearn:user-lock-changed', handleUserLock);
+    return () => {
+      window.removeEventListener('codelearn:presence-changed', handlePresence);
+      window.removeEventListener('codelearn:user-lock-changed', handleUserLock);
+    };
   }, []);
 
   const totalUsers = users.length;
@@ -136,6 +208,27 @@ export function AdminUsersPage() {
         ),
     },
     {
+      key: 'presence',
+      header: 'Online',
+      render: (row) => {
+        const presence = presenceMap[row.id];
+        if (presence?.isOnline) {
+          return (
+            <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#16A34A]">
+              <span className="h-2 w-2 rounded-full bg-[#22C55E]" />
+              Đang hoạt động
+            </span>
+          );
+        }
+        const lastTime = presence?.lastActiveAt ?? row.updatedAt;
+        return (
+          <span className="text-[12.5px] text-[#64748B]">
+            Hoạt động {formatRelativeTime(lastTime)}
+          </span>
+        );
+      },
+    },
+    {
       key: 'createdAt',
       header: 'Ngày tạo',
       render: (row) => <span className="text-[13px] text-[#5A5A5C]">{formatDate(row.createdAt)}</span>,
@@ -169,7 +262,15 @@ export function AdminUsersPage() {
       <PageHeader
         title="Quản lý người dùng"
         description="Xem danh sách tài khoản, lọc theo vai trò/trạng thái và khóa hoặc mở khóa tài khoản học viên."
-        actions={<AdminRefreshButton onRefresh={loadUsers} loading={loading} />}
+        actions={
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#BBF7D0] bg-[#F0FDF4] px-3 py-1 text-[12.5px] font-semibold text-[#15803D]">
+              <span className="h-2 w-2 rounded-full bg-[#22C55E]" />
+              {onlineCount} đang hoạt động
+            </span>
+            <AdminRefreshButton onRefresh={loadUsers} loading={loading} />
+          </div>
+        }
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
