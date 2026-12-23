@@ -52,7 +52,7 @@ export function getCourseLevelMeta(level: string | null | undefined): {
 }
 export type EmbeddingStatus = 'Pending' | 'Processing' | 'Synced' | 'Failed';
 export type LearningResourceType = 'File' | 'Link' | 'Slide' | 'SourceCode';
-export type LessonType = 'Theory' | 'Practice';
+export type LessonType = 'Theory' | 'Practice' | 'Quiz';
 
 export interface Category {
   id: string;
@@ -99,6 +99,8 @@ export interface Lesson {
   orderIndex: number;
   lessonType?: LessonType;
   problemId?: string | null;
+  passScorePercent?: number;
+  quizQuestionCount?: number | null;
   isPublished: boolean;
   embeddingStatus: EmbeddingStatus;
   lastEmbeddedAt: string | null;

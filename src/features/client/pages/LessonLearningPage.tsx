@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
   CheckCircle2,
@@ -12,7 +12,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
 } from 'lucide-react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAiContext } from '@/app/providers/AiContextProvider';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { ROUTES } from '@/app/routes/route-paths';
@@ -23,7 +23,9 @@ import {
   MarkdownRenderer,
 } from '@/shared/components/data-display/MarkdownRenderer';
 import { ProgressBar } from '@/shared/components/data-display/ProgressBar';
-import { VideoPlayer } from '@/shared/components/data-display/VideoPlayer';
+import { VideoPlayer, type VideoPlayerHandle } from '@/shared/components/data-display/VideoPlayer';
+import { LessonNotesPanel } from '@/features/client/components/LessonNotesPanel';
+import { LessonQuizWorkspace } from '@/features/client/components/LessonQuizWorkspace';
 import { ErrorState } from '@/shared/components/feedback/ErrorState';
 import { PageSkeleton } from '@/shared/components/feedback/LoadingState';
 import { useToast } from '@/shared/components/feedback/Toast';
@@ -50,6 +52,15 @@ function formatCountdown(totalSeconds: number): string {
 
 export function LessonLearningPage() {
   const { lessonId = '' } = useParams();
+  const [searchParams] = useSearchParams();
+  const videoContainerRef = useRef<HTMLDivElement | null>(null);
+  const videoPlayerRef = useRef<VideoPlayerHandle | null>(null);
+  const initialVideoTime = useMemo(() => {
+    const raw = searchParams.get('t');
+    if (!raw) return null;
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) && parsed >= 0 ? Math.floor(parsed) : null;
+  }, [searchParams]);
   const { user } = useAuth();
   const { setAiContext, clearAiContext } = useAiContext();
   const navigate = useNavigate();
@@ -76,9 +87,10 @@ export function LessonLearningPage() {
       setData(res);
       const isPractice =
         res.lesson.lessonType?.toLowerCase() === 'practice' && Boolean(res.lesson.problemId);
+      const isQuiz = res.lesson.lessonType?.toLowerCase() === 'quiz';
       setSidebarOpen(!isPractice);
       setRemainingSeconds(
-        isPractice || res.isCompleted ? 0 : Math.max(0, res.remainingStudySeconds ?? 0)
+        isPractice || isQuiz || res.isCompleted ? 0 : Math.max(0, res.remainingStudySeconds ?? 0)
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể tải bài học.');
@@ -108,7 +120,8 @@ export function LessonLearningPage() {
 
       const isPractice =
         data?.lesson.lessonType?.toLowerCase() === 'practice' && Boolean(data.lesson.problemId);
-      if (visible && data && !isPractice && !data.isCompleted && user?.role !== 'Admin') {
+      const isQuiz = data?.lesson.lessonType?.toLowerCase() === 'quiz';
+      if (visible && data && !isPractice && !isQuiz && !data.isCompleted && user?.role !== 'Admin') {
         void learningService
           .recordLessonHeartbeat(data.lesson.id, true)
           .then((res) => setRemainingSeconds(Math.max(0, res.remainingStudySeconds)))
@@ -123,9 +136,11 @@ export function LessonLearningPage() {
   useEffect(() => {
     const isPractice =
       data?.lesson.lessonType?.toLowerCase() === 'practice' && Boolean(data.lesson.problemId);
+    const isQuiz = data?.lesson.lessonType?.toLowerCase() === 'quiz';
     if (
       !data ||
       isPractice ||
+      isQuiz ||
       data.isCompleted ||
       user?.role === 'Admin' ||
       !isTabVisible ||
@@ -209,7 +224,9 @@ export function LessonLearningPage() {
   const isAdmin = user?.role === 'Admin';
   const isPracticeLesson =
     data.lesson.lessonType?.toLowerCase() === 'practice' && Boolean(data.lesson.problemId);
-  const isWaitingMinStudy = !isPracticeLesson && !data.isCompleted && !isAdmin && remainingSeconds > 0;
+  const isQuizLesson = data.lesson.lessonType?.toLowerCase() === 'quiz';
+  const isWaitingMinStudy =
+    !isPracticeLesson && !isQuizLesson && !data.isCompleted && !isAdmin && remainingSeconds > 0;
   const nextLessonMeta = data.nextLessonId
     ? allLessons.find((l) => l.id === data.nextLessonId)
     : null;
@@ -365,6 +382,10 @@ export function LessonLearningPage() {
                 Bài tiếp theo
               </Button>
             </>
+          ) : isQuizLesson ? (
+            <Badge tone={data.isCompleted ? 'success' : 'purple'}>
+              {data.isCompleted ? 'Đã vượt qua Quiz' : 'Đạt Quiz để hoàn thành'}
+            </Badge>
           ) : (
             <Button
               variant={data.isCompleted ? 'secondary' : 'primary'}
@@ -398,6 +419,18 @@ export function LessonLearningPage() {
                 lessonContentMarkdown: data.lesson.contentMarkdown,
                 resources: data.resources,
               }}
+            />
+          </div>
+        </div>
+      ) : isQuizLesson ? (
+        <div className={cn(sidebarOpen || mobileSyllabusOpen ? 'grid grid-cols-1 lg:grid-cols-12 gap-6 items-start' : '')}>
+          {syllabusSidebar}
+          <div className={cn('min-w-0', sidebarOpen && 'lg:col-span-9')}>
+            <LessonQuizWorkspace
+              lessonId={data.lesson.id}
+              lessonTitle={data.lesson.title}
+              chapterTitle={data.chapter.title}
+              onPassed={refreshLessonQuietly}
             />
           </div>
         </div>
@@ -436,14 +469,28 @@ export function LessonLearningPage() {
           </header>
 
           {/* Video Lecture Area */}
-          <VideoPlayer
-            videoUrl={data.lesson.videoUrl}
-            title={videoMeta?.title ?? data.lesson.title}
-            channel={videoMeta?.channel}
-            durationLabel={videoMeta?.durationLabel}
-            summary={videoMeta?.summary}
-            watchUrl={videoMeta?.watchUrl}
-          />
+          <div ref={videoContainerRef} className="space-y-4">
+            <VideoPlayer
+              ref={videoPlayerRef}
+              videoUrl={data.lesson.videoUrl}
+              title={videoMeta?.title ?? data.lesson.title}
+              channel={videoMeta?.channel}
+              durationLabel={videoMeta?.durationLabel}
+              summary={videoMeta?.summary}
+              watchUrl={videoMeta?.watchUrl}
+              initialTime={initialVideoTime}
+            />
+            <LessonNotesPanel
+              lessonId={data.lesson.id}
+              hasVideo={Boolean(data.lesson.videoUrl?.trim())}
+              onGetCurrentTime={() => videoPlayerRef.current?.getCurrentTime() ?? null}
+              onPauseVideo={() => videoPlayerRef.current?.pause()}
+              onSeekTo={(seconds) => {
+                videoPlayerRef.current?.seekTo(seconds);
+                videoContainerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+              }}
+            />
+          </div>
 
           {/* Markdown Lesson Body */}
           {data.lesson.contentMarkdown.trim() ? (

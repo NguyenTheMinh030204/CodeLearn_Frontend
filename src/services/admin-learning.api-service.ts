@@ -78,6 +78,8 @@ interface BackendAdminLessonDto {
   orderIndex: number;
   lessonType?: LessonType;
   problemId?: string | null;
+  passScorePercent?: number;
+  quizQuestionCount?: number | null;
   isPublished: boolean;
   embeddingStatus: EmbeddingStatus;
   lastEmbeddedAt: string | null;
@@ -140,6 +142,8 @@ function mapAdminLesson(
     orderIndex: dto.orderIndex,
     lessonType: dto.lessonType ?? 'Theory',
     problemId: dto.problemId ?? null,
+    passScorePercent: dto.passScorePercent ?? 80,
+    quizQuestionCount: dto.quizQuestionCount ?? null,
     isPublished: dto.isPublished,
     embeddingStatus: dto.embeddingStatus,
     lastEmbeddedAt: dto.lastEmbeddedAt,
@@ -370,6 +374,8 @@ export const adminLearningApiService = {
     lessonType?: LessonType;
     problemId?: string | null;
     insertAfterLessonId?: string | null;
+    passScorePercent?: number;
+    quizQuestionCount?: number | null;
   }): Promise<Lesson> {
     const resolvedSlug = payload.slug?.trim() || slugify(payload.title);
     const body = {
@@ -384,6 +390,8 @@ export const adminLearningApiService = {
       lessonType: payload.lessonType ?? 'Theory',
       problemId: payload.lessonType === 'Practice' ? payload.problemId ?? null : null,
       insertAfterLessonId: payload.insertAfterLessonId ?? null,
+      passScorePercent: payload.lessonType === 'Quiz' ? (payload.passScorePercent ?? 80) : 80,
+      quizQuestionCount: payload.lessonType === 'Quiz' ? (payload.quizQuestionCount ?? null) : null,
     };
 
     const dto = payload.id

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AdminRefreshButton } from '@/features/admin/components/AdminRefreshButton';
+import { AdminQuizQuestionsTab } from '@/features/admin/components/AdminQuizQuestionsTab';
 import {
   ArrowLeft,
   Bold,
@@ -67,7 +68,7 @@ import { cn } from '@/shared/utils/cn';
 import { formatDateTime, slugify } from '@/shared/utils/format';
 
 type LessonRow = Lesson & { chapterTitle: string; courseTitle: string };
-type StudioTab = 'content' |'video' |'resources' |'preview';
+type StudioTab = 'content' | 'video' | 'resources' | 'quiz' | 'preview';
 type MarkdownViewMode = 'source' |'split' |'preview';
 type PublishFilter = '' |'published' |'hidden';
 type VideoFilter = '' |'has_video' |'no_video';
@@ -142,8 +143,10 @@ export function AdminLessonsPage() {
   const [videoUrl, setVideoUrl] = useState('');
   const [durationMinutes, setDurationMinutes] = useState(20);
   const [orderIndex, setOrderIndex] = useState(1);
-  const [lessonType, setLessonType] = useState<'Theory' | 'Practice'>('Theory');
+  const [lessonType, setLessonType] = useState<'Theory' | 'Practice' | 'Quiz'>('Theory');
   const [problemId, setProblemId] = useState('');
+  const [passScorePercent, setPassScorePercent] = useState(80);
+  const [quizQuestionCount, setQuizQuestionCount] = useState<string>('');
   const [insertAfterLessonId, setInsertAfterLessonId] = useState('');
   const [isPublished, setIsPublished] = useState(true);
   const [fieldErrors, setFieldErrors] = useState<StudioFieldErrors>({});
@@ -395,6 +398,8 @@ export function AdminLessonsPage() {
     setOrderIndex(row.orderIndex);
     setLessonType(row.lessonType ?? 'Theory');
     setProblemId(row.problemId ?? '');
+    setPassScorePercent(row.passScorePercent ?? 80);
+    setQuizQuestionCount(row.quizQuestionCount ? String(row.quizQuestionCount) : '');
     setInsertAfterLessonId('');
     setIsPublished(row.isPublished);
     setObjectivesText(meta?.objectives.join('\n') ?? '');
@@ -491,6 +496,11 @@ export function AdminLessonsPage() {
         isPublished: nextPublished,
         lessonType,
         problemId: lessonType === 'Practice' ? problemId || null : null,
+        passScorePercent: lessonType === 'Quiz' ? passScorePercent : 80,
+        quizQuestionCount:
+          lessonType === 'Quiz' && quizQuestionCount.trim()
+            ? Math.max(1, Number(quizQuestionCount) || 1)
+            : null,
         insertAfterLessonId: !editing && insertAfterLessonId ? insertAfterLessonId : null,
       });
 
@@ -945,7 +955,7 @@ export function AdminLessonsPage() {
                     id="studio-type"
                     value={lessonType}
                     onChange={(e) => {
-                      const next = e.target.value as 'Theory' | 'Practice';
+                      const next = e.target.value as 'Theory' | 'Practice' | 'Quiz';
                       setLessonType(next);
                       if (next === 'Practice' && !problemId && chapterProblems[0]) {
                         setProblemId(chapterProblems[0].id);
@@ -954,9 +964,47 @@ export function AdminLessonsPage() {
                     options={[
                       { value: 'Theory', label: 'Bài học lý thuyết (Video/Markdown)' },
                       { value: 'Practice', label: 'Bài tập thực hành (Code)' },
+                      { value: 'Quiz', label: 'Kiểm tra cuối chương (Quiz)' },
                     ]}
                   />
                 </FormField>
+
+                {lessonType === 'Quiz' && (
+                  <>
+                    <FormField
+                      label="Điểm đạt tối thiểu (%)"
+                      htmlFor="studio-pass-score"
+                      hint="Từ 50% đến 100%"
+                    >
+                      <Input
+                        id="studio-pass-score"
+                        type="number"
+                        min={50}
+                        max={100}
+                        value={passScorePercent}
+                        onChange={(e) =>
+                          setPassScorePercent(
+                            Math.min(100, Math.max(50, Number(e.target.value) || 80))
+                          )
+                        }
+                      />
+                    </FormField>
+                    <FormField
+                      label="Số câu mỗi lượt thi"
+                      htmlFor="studio-quiz-count"
+                      hint="Để trống nếu thi toàn bộ ngân hàng câu hỏi"
+                    >
+                      <Input
+                        id="studio-quiz-count"
+                        type="number"
+                        min={1}
+                        value={quizQuestionCount}
+                        onChange={(e) => setQuizQuestionCount(e.target.value)}
+                        placeholder="Tất cả"
+                      />
+                    </FormField>
+                  </>
+                )}
 
                 {lessonType === 'Practice' && (
                   <FormField
@@ -1037,9 +1085,31 @@ export function AdminLessonsPage() {
                     label: `Tài nguyên (${lessonResources.length})`,
                     icon: <Paperclip className="h-3.5 w-3.5" />,
                   },
+                  ...(lessonType === 'Quiz'
+                    ? [
+                        {
+                          key: 'quiz',
+                          label: 'Ngân hàng câu hỏi Quiz',
+                          icon: <CheckCircle2 className="h-3.5 w-3.5" />,
+                        },
+                      ]
+                    : []),
                   { key: 'preview', label: 'Xem thử góc nhìn Client', icon: <Eye className="h-3.5 w-3.5" /> },
                 ]}
               />
+
+              {studioTab === 'quiz' && lessonType === 'Quiz' && (
+                editing ? (
+                  <AdminQuizQuestionsTab
+                    lessonId={editing.id}
+                    chapterLessons={lessons.filter((l) => l.chapterId === formChapterId)}
+                  />
+                ) : (
+                  <div className="rounded-[10px] border border-[#E5E7EB] bg-[#F8FAFC] p-5 text-[13.5px] text-[#4B5563]">
+                    Vui lòng bấm <strong>Lưu bài học</strong> trước, sau đó bạn có thể thêm ngân hàng câu hỏi trắc nghiệm ngay tại tab này.
+                  </div>
+                )
+              )}
 
               {studioTab === 'content' && (
                 <div className="space-y-3">

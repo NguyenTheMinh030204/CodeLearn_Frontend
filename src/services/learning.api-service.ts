@@ -55,6 +55,8 @@ interface BackendLessonOutlineDto {
   isLocked?: boolean;
   lessonType?: LessonType;
   problemId?: string | null;
+  passScorePercent?: number;
+  quizQuestionCount?: number | null;
 }
 
 interface BackendChapterOutlineDto {
@@ -84,6 +86,8 @@ interface BackendLessonContentDto {
   lastEmbeddedAt: string | null;
   lessonType?: LessonType;
   problemId?: string | null;
+  passScorePercent?: number;
+  quizQuestionCount?: number | null;
 }
 
 interface BackendLessonChapterSummaryDto {
@@ -188,6 +192,8 @@ function mapChapterOutlines(chapters: BackendChapterOutlineDto[]): ChapterWithLe
       orderIndex: l.orderIndex,
       lessonType: l.lessonType ?? 'Theory',
       problemId: l.problemId ?? null,
+      passScorePercent: l.passScorePercent ?? 80,
+      quizQuestionCount: l.quizQuestionCount ?? null,
       isPublished: true,
       embeddingStatus: 'Pending',
       lastEmbeddedAt: null,
@@ -284,6 +290,8 @@ export const learningApiService = {
         orderIndex: dto.lesson.orderIndex,
         lessonType: dto.lesson.lessonType ?? 'Theory',
         problemId: dto.lesson.problemId ?? null,
+        passScorePercent: dto.lesson.passScorePercent ?? 80,
+        quizQuestionCount: dto.lesson.quizQuestionCount ?? null,
         isPublished: dto.lesson.isPublished,
         embeddingStatus: dto.lesson.embeddingStatus,
         lastEmbeddedAt: dto.lesson.lastEmbeddedAt,

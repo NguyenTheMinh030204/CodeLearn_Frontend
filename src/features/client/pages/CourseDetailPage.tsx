@@ -420,6 +420,8 @@ export function CourseDetailPage() {
                                       <PlayCircle className="h-4 w-4 text-[#6D28D9] shrink-0" />
                                     ) : lesson.lessonType === 'Practice' ? (
                                       <Code2 className="h-4 w-4 text-[#087F8C] shrink-0" />
+                                    ) : lesson.lessonType === 'Quiz' ? (
+                                      <CheckCircle2 className="h-4 w-4 text-[#6D28D9] shrink-0" />
                                     ) : (
                                       <FileText className="h-4 w-4 text-[#94A3B8] shrink-0" />
                                     )}
@@ -458,6 +460,11 @@ export function CourseDetailPage() {
                                     {lesson.lessonType === 'Practice' && (
                                       <span className="hidden sm:inline-flex items-center rounded-full bg-[#E0F2FE] px-2 py-0.5 text-[11px] font-medium text-[#0369A1]">
                                         Bài tập
+                                      </span>
+                                    )}
+                                    {lesson.lessonType === 'Quiz' && (
+                                      <span className="hidden sm:inline-flex items-center rounded-full bg-[#F3E8FF] px-2 py-0.5 text-[11px] font-medium text-[#6D28D9]">
+                                        Kiểm tra
                                       </span>
                                     )}
                                     {course.isEnrolled && lesson.isCompleted && (
