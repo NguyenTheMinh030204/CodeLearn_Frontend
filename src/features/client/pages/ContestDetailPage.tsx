@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   CheckCircle2,
   Clock,
   Code2,
   ListOrdered,
+  Lock,
+  Maximize2,
   ShieldAlert,
   Trophy,
   Users,
@@ -17,8 +19,10 @@ import { ProblemCodingWorkspace } from '@/features/client/components/ProblemCodi
 import {
   contestApiService,
   createContestStandingsHubConnection,
+  type ContestProctoringStatus,
   type ContestStandings,
   type ContestSummary,
+  type ContestViolationType,
 } from '@/services/contest.api-service';
 import { EmptyState } from '@/shared/components/feedback/EmptyState';
 import { ErrorState } from '@/shared/components/feedback/ErrorState';
@@ -55,6 +59,12 @@ export function ContestDetailPage() {
   const [activeProblemId, setActiveProblemId] = useState<string>('');
   const [registering, setRegistering] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const [proctoringStatus, setProctoringStatus] = useState<ContestProctoringStatus | null>(null);
+  const [examEntered, setExamEntered] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(
+    () => typeof document !== 'undefined' && document.fullscreenElement !== null
+  );
+  const lastViolationAtRef = useRef(0);
 
   const loadAll = useCallback(async () => {
     if (!contestId) return;
@@ -83,6 +93,113 @@ export function ContestDetailPage() {
     const timer = window.setInterval(() => setNowMs(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, []);
+
+  const isRunningContest = Boolean(
+    contest && nowMs >= new Date(contest.startAt).getTime() && nowMs <= new Date(contest.endAt).getTime()
+  );
+  const proctoringActive = Boolean(
+    isRunningContest && contest?.isRegistered && contest?.requireProctoring
+  );
+
+  // Tải trạng thái giám sát từ Backend để không bị mất khi thí sinh F5 trang.
+  useEffect(() => {
+    if (!contestId || !user || !contest?.isRegistered || !contest?.requireProctoring) {
+      setProctoringStatus(null);
+      return;
+    }
+
+    let active = true;
+    void contestApiService
+      .getProctoringStatus(contestId)
+      .then((status) => {
+        if (active) setProctoringStatus(status);
+      })
+      .catch(() => {
+        // Bỏ qua nếu chưa đủ điều kiện truy cập trạng thái giám sát
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [contestId, user, contest?.isRegistered, contest?.requireProctoring]);
+
+  const recordViolation = useCallback(
+    async (type: ContestViolationType, details: string) => {
+      if (!contestId || !proctoringActive || proctoringStatus?.isLocked) return;
+      const now = Date.now();
+      // Debounce 1.8 giây để tránh đếm trùng 1 lần Alt+Tab thành cả blur và visibilitychange.
+      if (now - lastViolationAtRef.current < 1800) return;
+      lastViolationAtRef.current = now;
+
+      try {
+        const updated = await contestApiService.reportViolation(contestId, type, details);
+        setProctoringStatus(updated);
+        if (updated.isLocked) {
+          showToast(
+            updated.lockReason ?? 'Bài thi của bạn đã bị khóa do vượt quá giới hạn vi phạm.',
+            'error'
+          );
+          if (document.fullscreenElement) {
+            void document.exitFullscreen().catch(() => {});
+          }
+        } else {
+          showToast(
+            `Cảnh báo vi phạm (${updated.violationCount}/${updated.maxViolations}): ${details}`,
+            'warning'
+          );
+        }
+      } catch {
+        // Tránh làm sập UI nếu mạng chập chờn
+      }
+    },
+    [contestId, proctoringActive, proctoringStatus?.isLocked, showToast]
+  );
+
+  useEffect(() => {
+    if (!proctoringActive || activeTab !== 'workspace' || !examEntered || proctoringStatus?.isLocked) {
+      return;
+    }
+
+    const handleFullscreenChange = () => {
+      const full = document.fullscreenElement !== null;
+      setIsFullscreen(full);
+      if (!full) {
+        void recordViolation('ExitFullscreen', 'Thoát chế độ toàn màn hình khi đang thi');
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        void recordViolation('TabSwitch', 'Chuyển tab hoặc thu nhỏ trình duyệt khi đang thi');
+      }
+    };
+
+    const handleWindowBlur = () => {
+      void recordViolation('WindowBlur', 'Rời khỏi cửa sổ trình duyệt khi đang thi');
+    };
+
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('blur', handleWindowBlur);
+
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('blur', handleWindowBlur);
+    };
+  }, [proctoringActive, activeTab, examEntered, proctoringStatus?.isLocked, recordViolation]);
+
+  const handleEnterExamFullscreen = async () => {
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+      }
+      setIsFullscreen(true);
+      setExamEntered(true);
+    } catch {
+      showToast('Trình duyệt chặn chế độ toàn màn hình. Vui lòng cấp quyền để vào thi.', 'error');
+    }
+  };
 
   // Đăng ký nhận cập nhật bảng xếp hạng realtime qua SignalR khi xem kỳ thi.
   useEffect(() => {
@@ -386,45 +503,116 @@ export function ContestDetailPage() {
       {/* TAB 2: Exam Workspace */}
       {activeTab === 'workspace' && activeProblemId && (
         <div className="space-y-4">
-          {/* Quick Problem Switcher A | B | C | D */}
-          <div className="flex flex-wrap items-center gap-2 rounded-[10px] border border-[#E5E1EF] dark:border-[#362666] bg-white dark:bg-[#241747] p-2.5">
-            <span className="text-[12px] font-semibold uppercase tracking-wider text-[#64748B] px-2">
-              Chọn bài:
-            </span>
-            {contest.problems.map((p) => {
-              const selected = p.problemId === activeProblemId;
-              return (
-                <button
-                  key={p.problemId}
-                  type="button"
-                  onClick={() => setActiveProblemId(p.problemId)}
-                  className={cn(
-                    'inline-flex items-center gap-1.5 rounded-[7px] px-3 py-1.5 text-[13px] font-semibold border transition-colors cursor-pointer',
-                    selected
-                      ? 'bg-[#6D28D9] text-white border-[#6D28D9]'
-                      : p.myStatus === 'Accepted'
-                        ? 'bg-[#F0FDF4] text-[#15803D] border-[#BBF7D0] dark:bg-[#14532D]/30 dark:text-[#4ADE80] dark:border-[#166534]'
-                        : 'bg-[#F8FAFC] dark:bg-[#1A1033] text-[#334155] dark:text-[#E2E8F0] border-[#E5E7EB] dark:border-[#362666] hover:border-[#7655E8]'
-                  )}
-                >
-                  <span className="font-mono">{p.label}</span>
-                  <span className="hidden sm:inline max-w-[140px] truncate font-medium">
-                    {p.problemTitle}
+          {proctoringActive && proctoringStatus?.isLocked ? (
+            <div className="rounded-[12px] border border-[#FECACA] bg-[#FEF2F2] dark:bg-[#450A0A]/40 dark:border-[#991B1B] p-8 text-center space-y-3 max-w-xl mx-auto my-6">
+              <div className="h-12 w-12 rounded-full bg-[#DC2626]/15 text-[#DC2626] mx-auto flex items-center justify-center">
+                <Lock className="h-6 w-6" />
+              </div>
+              <h2 className="text-[18px] font-bold text-[#991B1B] dark:text-[#FCA5A5]">
+                Bài thi của bạn đã bị khóa
+              </h2>
+              <p className="text-[13.5px] text-[#7F1D1D] dark:text-[#FECACA]">
+                {proctoringStatus.lockReason ??
+                  `Bạn đã vượt quá giới hạn vi phạm quy chế kỳ thi (${proctoringStatus.violationCount}/${proctoringStatus.maxViolations}).`}
+              </p>
+              <div className="pt-2">
+                <Button variant="outline" size="sm" onClick={() => setActiveTab('standings')}>
+                  Xem bảng xếp hạng
+                </Button>
+              </div>
+            </div>
+          ) : proctoringActive && (!examEntered || !isFullscreen) ? (
+            <div className="rounded-[12px] border border-[#DDD6FE] bg-[#F5F3FF] dark:bg-[#241747] dark:border-[#4C1D95] p-6 sm:p-8 max-w-xl mx-auto my-6 space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="h-11 w-11 rounded-[10px] bg-[#6D28D9] text-white flex items-center justify-center shrink-0">
+                  <ShieldAlert className="h-5 w-5" />
+                </div>
+                <div>
+                  <h2 className="text-[17px] font-bold text-[#171329] dark:text-[#F8FAFC]">
+                    Phòng thi có giám sát
+                  </h2>
+                  <p className="text-[13px] text-[#625B75] dark:text-[#B4ACC9]">
+                    Vui lòng bật toàn màn hình để bắt đầu hoặc tiếp tục làm bài thi.
+                  </p>
+                </div>
+              </div>
+              <ul className="text-[13px] text-[#334155] dark:text-[#D8D2E8] space-y-1.5 list-disc pl-5">
+                <li>Không thoát chế độ toàn màn hình (ESC) trong thời gian làm bài.</li>
+                <li>Không chuyển sang tab khác hoặc rời khỏi cửa sổ trình duyệt.</li>
+                <li>
+                  Hệ thống tự động khóa quyền nộp bài nếu vượt quá{' '}
+                  <strong>{proctoringStatus?.maxViolations ?? contest.maxViolations ?? 3}</strong> lần vi phạm
+                  {proctoringStatus && proctoringStatus.violationCount > 0
+                    ? ` (hiện tại: ${proctoringStatus.violationCount}/${proctoringStatus.maxViolations})`
+                    : ''}.
+                </li>
+              </ul>
+              <Button
+                variant="primary"
+                size="md"
+                leftIcon={<Maximize2 className="h-4 w-4" />}
+                onClick={() => void handleEnterExamFullscreen()}
+              >
+                {examEntered ? 'Quay lại toàn màn hình để tiếp tục' : 'Vào phòng thi (Toàn màn hình)'}
+              </Button>
+            </div>
+          ) : (
+            <>
+              {proctoringActive && proctoringStatus && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[#DDD6FE] bg-[#F5F3FF] dark:bg-[#2E1F59] dark:border-[#4C1D95] px-3.5 py-2 text-[12.5px]">
+                  <span className="inline-flex items-center gap-1.5 font-medium text-[#5B21B6] dark:text-[#DDD6FE]">
+                    <ShieldAlert className="h-4 w-4 shrink-0" />
+                    Chế độ giám sát kỳ thi đang bật (Toàn màn hình)
                   </span>
-                  {p.myStatus === 'Accepted' && <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />}
-                </button>
-              );
-            })}
-          </div>
+                  <Badge tone={proctoringStatus.violationCount > 0 ? 'warning' : 'success'}>
+                    Vi phạm: {proctoringStatus.violationCount}/{proctoringStatus.maxViolations}
+                  </Badge>
+                </div>
+              )}
 
-          <ProblemCodingWorkspace
-            key={activeProblemId}
-            problemId={activeProblemId}
-            contestId={isRunning ? contest.id : undefined}
-            onSubmitted={() => {
-              void loadAll();
-            }}
-          />
+              {/* Quick Problem Switcher A | B | C | D */}
+              <div className="flex flex-wrap items-center gap-2 rounded-[10px] border border-[#E5E1EF] dark:border-[#362666] bg-white dark:bg-[#241747] p-2.5">
+                <span className="text-[12px] font-semibold uppercase tracking-wider text-[#64748B] px-2">
+                  Chọn bài:
+                </span>
+                {contest.problems.map((p) => {
+                  const selected = p.problemId === activeProblemId;
+                  return (
+                    <button
+                      key={p.problemId}
+                      type="button"
+                      onClick={() => setActiveProblemId(p.problemId)}
+                      className={cn(
+                        'inline-flex items-center gap-1.5 rounded-[7px] px-3 py-1.5 text-[13px] font-semibold border transition-colors cursor-pointer',
+                        selected
+                          ? 'bg-[#6D28D9] text-white border-[#6D28D9]'
+                          : p.myStatus === 'Accepted'
+                            ? 'bg-[#F0FDF4] text-[#15803D] border-[#BBF7D0] dark:bg-[#14532D]/30 dark:text-[#4ADE80] dark:border-[#166534]'
+                            : 'bg-[#F8FAFC] dark:bg-[#1A1033] text-[#334155] dark:text-[#E2E8F0] border-[#E5E7EB] dark:border-[#362666] hover:border-[#7655E8]'
+                      )}
+                    >
+                      <span className="font-mono">{p.label}</span>
+                      <span className="hidden sm:inline max-w-[140px] truncate font-medium">
+                        {p.problemTitle}
+                      </span>
+                      {p.myStatus === 'Accepted' && <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className={cn(proctoringActive && 'select-none')}>
+                <ProblemCodingWorkspace
+                  key={activeProblemId}
+                  problemId={activeProblemId}
+                  contestId={isRunning ? contest.id : undefined}
+                  onSubmitted={() => {
+                    void loadAll();
+                  }}
+                />
+              </div>
+            </>
+          )}
         </div>
       )}
 

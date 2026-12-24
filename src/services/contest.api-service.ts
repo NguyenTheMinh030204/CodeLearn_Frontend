@@ -34,6 +34,8 @@ export interface ContestSummary {
   createdAt: string;
   updatedAt: string;
   problems: ContestProblemItem[];
+  requireProctoring?: boolean;
+  maxViolations?: number;
 }
 
 export interface ContestStandingProblemCell {
@@ -75,6 +77,18 @@ export interface UpsertContestPayload {
   penaltyMinutes: number;
   isPublished: boolean;
   problems: Array<{ problemId: string; points: number }>;
+  requireProctoring?: boolean;
+  maxViolations?: number;
+}
+
+export type ContestViolationType = 'ExitFullscreen' | 'TabSwitch' | 'WindowBlur';
+
+export interface ContestProctoringStatus {
+  requireProctoring: boolean;
+  maxViolations: number;
+  violationCount: number;
+  isLocked: boolean;
+  lockReason?: string | null;
 }
 
 export interface AdminContestParticipant {
@@ -88,6 +102,36 @@ export interface AdminContestParticipant {
   totalPenalty: number;
   submissionCount: number;
   lastSubmittedAt: string | null;
+}
+
+export interface AdminContestViolationLog {
+  id: string;
+  violationType: ContestViolationType | string;
+  details?: string | null;
+  createdAt: string;
+}
+
+export interface AdminContestProctoringParticipant {
+  userId: string;
+  fullName: string;
+  email: string;
+  violationCount: number;
+  isLocked: boolean;
+  lockedAt?: string | null;
+  lockReason?: string | null;
+  lastViolationType?: string | null;
+  lastViolationAt?: string | null;
+}
+
+export interface AdminContestProctoring {
+  contestId: string;
+  requireProctoring: boolean;
+  maxViolations: number;
+  totalParticipants: number;
+  totalViolations: number;
+  warnedParticipants: number;
+  lockedParticipants: number;
+  participants: AdminContestProctoringParticipant[];
 }
 
 function getJudgeHubUrl(): string {
@@ -122,6 +166,26 @@ export const contestApiService = {
 
   async getStandings(contestId: string): Promise<ContestStandings> {
     return apiRequest<ContestStandings>(`/v1/contests/${encodeURIComponent(contestId)}/standings`);
+  },
+
+  async getProctoringStatus(contestId: string): Promise<ContestProctoringStatus> {
+    return apiRequest<ContestProctoringStatus>(
+      `/v1/contests/${encodeURIComponent(contestId)}/proctoring-status`
+    );
+  },
+
+  async reportViolation(
+    contestId: string,
+    violationType: ContestViolationType,
+    details?: string
+  ): Promise<ContestProctoringStatus> {
+    return apiRequest<ContestProctoringStatus>(
+      `/v1/contests/${encodeURIComponent(contestId)}/violations`,
+      {
+        method: 'POST',
+        body: { violationType, details: details ?? null },
+      }
+    );
   },
 
   async getAdminContests(): Promise<ContestSummary[]> {
@@ -159,6 +223,39 @@ export const contestApiService = {
     await apiRequest<void>(
       `/v1/admin/contests/${encodeURIComponent(contestId)}/participants/${encodeURIComponent(userId)}`,
       { method: 'DELETE' }
+    );
+  },
+
+  async getAdminProctoring(contestId: string): Promise<AdminContestProctoring> {
+    return apiRequest<AdminContestProctoring>(
+      `/v1/admin/contests/${encodeURIComponent(contestId)}/proctoring`
+    );
+  },
+
+  async getAdminParticipantViolations(
+    contestId: string,
+    userId: string
+  ): Promise<AdminContestViolationLog[]> {
+    return apiRequest<AdminContestViolationLog[]>(
+      `/v1/admin/contests/${encodeURIComponent(contestId)}/participants/${encodeURIComponent(userId)}/violations`
+    );
+  },
+
+  async unlockParticipant(
+    contestId: string,
+    userId: string,
+    resetViolationCount = true
+  ): Promise<void> {
+    await apiRequest<void>(
+      `/v1/admin/contests/${encodeURIComponent(contestId)}/participants/${encodeURIComponent(userId)}/unlock`,
+      { method: 'POST', body: { resetViolationCount } }
+    );
+  },
+
+  async lockParticipant(contestId: string, userId: string, reason?: string): Promise<void> {
+    await apiRequest<void>(
+      `/v1/admin/contests/${encodeURIComponent(contestId)}/participants/${encodeURIComponent(userId)}/lock`,
+      { method: 'POST', body: { reason: reason ?? null } }
     );
   },
 };
