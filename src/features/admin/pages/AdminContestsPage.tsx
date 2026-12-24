@@ -67,6 +67,8 @@ export function AdminContestsPage() {
   const [endAtLocal, setEndAtLocal] = useState('');
   const [penaltyMinutes, setPenaltyMinutes] = useState(20);
   const [isPublished, setIsPublished] = useState(true);
+  const [requireProctoring, setRequireProctoring] = useState(false);
+  const [maxViolations, setMaxViolations] = useState(3);
   const [selectedProblems, setSelectedProblems] = useState<Array<{ problemId: string; points: number }>>([]);
   const [problemToAdd, setProblemToAdd] = useState('');
   const [saving, setSaving] = useState(false);
@@ -145,6 +147,8 @@ export function AdminContestsPage() {
     setEndAtLocal(toLocalDateTimeInputValue(end.toISOString()));
     setPenaltyMinutes(20);
     setIsPublished(true);
+    setRequireProctoring(false);
+    setMaxViolations(3);
     setSelectedProblems([]);
     setProblemToAdd('');
     setModalOpen(true);
@@ -158,6 +162,8 @@ export function AdminContestsPage() {
     setEndAtLocal(toLocalDateTimeInputValue(item.endAt));
     setPenaltyMinutes(item.penaltyMinutes);
     setIsPublished(item.isPublished);
+    setRequireProctoring(Boolean(item.requireProctoring));
+    setMaxViolations(item.maxViolations ?? 3);
     setSelectedProblems(item.problems.map((p) => ({ problemId: p.problemId, points: p.points })));
     setProblemToAdd('');
     setModalOpen(true);
@@ -215,6 +221,8 @@ export function AdminContestsPage() {
         endAt: endDate.toISOString(),
         penaltyMinutes: Number(penaltyMinutes) || 20,
         isPublished,
+        requireProctoring,
+        maxViolations: Math.min(20, Math.max(1, Number(maxViolations) || 3)),
         problems: selectedProblems,
       };
 
@@ -309,6 +317,9 @@ export function AdminContestsPage() {
                       <Badge tone={c.isPublished ? 'brand' : 'neutral'}>
                         {c.isPublished ? 'Công khai' : 'Bản nháp'}
                       </Badge>
+                      {c.requireProctoring && (
+                        <Badge tone="warning">Giám sát ({c.maxViolations ?? 3} lần)</Badge>
+                      )}
                       <span className="inline-flex items-center gap-1 text-[12px] text-[#64748B] dark:text-[#94A3B8] tabular-nums">
                         <Users className="h-3.5 w-3.5" />
                         {c.participantCount} thí sinh
@@ -471,6 +482,34 @@ export function AdminContestsPage() {
               <p className="text-[12px] text-[#64748B]">Cho phép học viên thấy và đăng ký tham gia.</p>
             </div>
             <Switch checked={isPublished} onChange={setIsPublished} />
+          </div>
+
+          <div className="rounded-[8px] border border-[#E5E7EB] px-3.5 py-2.5 space-y-2.5">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-[13px] font-medium text-[#0F172A]">Bật giám sát phòng thi</p>
+                <p className="text-[12px] text-[#64748B]">
+                  Yêu cầu toàn màn hình, phát hiện chuyển tab và tự khóa khi vượt ngưỡng vi phạm.
+                </p>
+              </div>
+              <Switch checked={requireProctoring} onChange={setRequireProctoring} />
+            </div>
+            {requireProctoring && (
+              <div className="flex items-center justify-between gap-3 pt-2 border-t border-[#F1F5F9]">
+                <label htmlFor="contest-max-violations" className="text-[12.5px] font-medium text-[#334155]">
+                  Số lần vi phạm tối đa trước khi khóa
+                </label>
+                <Input
+                  id="contest-max-violations"
+                  type="number"
+                  min={1}
+                  max={20}
+                  value={maxViolations}
+                  onChange={(e) => setMaxViolations(Number(e.target.value))}
+                  className="w-24"
+                />
+              </div>
+            )}
           </div>
 
           {/* Problem Selection & Ordering */}

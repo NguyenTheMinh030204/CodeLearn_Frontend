@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Trash2, Trophy, Users } from 'lucide-react';
+import { Eye, Lock, ShieldAlert, Trash2, Trophy, Unlock, Users } from 'lucide-react';
 import {
   contestApiService,
   type AdminContestParticipant,
+  type AdminContestProctoring,
+  type AdminContestProctoringParticipant,
+  type AdminContestViolationLog,
   type ContestSummary,
 } from '@/services/contest.api-service';
 import { ProgressBar } from '@/shared/components/data-display/ProgressBar';
@@ -20,6 +23,8 @@ import { useDebounce } from '@/shared/hooks/useDebounce';
 import { formatDateTime, maskEmail } from '@/shared/utils/format';
 
 type ActivityFilter = '' | 'solved' | 'submitted' | 'not_submitted';
+type ModalTab = 'participants' | 'proctoring';
+type ProctoringFilter = '' | 'violated' | 'locked';
 
 export interface ContestParticipantsModalProps {
   open: boolean;
@@ -44,6 +49,15 @@ export function ContestParticipantsModal({
   const [removeTarget, setRemoveTarget] = useState<AdminContestParticipant | null>(null);
   const [removing, setRemoving] = useState(false);
 
+  const [modalTab, setModalTab] = useState<ModalTab>('participants');
+  const [proctoring, setProctoring] = useState<AdminContestProctoring | null>(null);
+  const [loadingProctoring, setLoadingProctoring] = useState(false);
+  const [proctoringFilter, setProctoringFilter] = useState<ProctoringFilter>('');
+  const [selectedLogUser, setSelectedLogUser] = useState<AdminContestProctoringParticipant | null>(null);
+  const [violationLogs, setViolationLogs] = useState<AdminContestViolationLog[]>([]);
+  const [loadingLogs, setLoadingLogs] = useState(false);
+  const [actionUserId, setActionUserId] = useState<string | null>(null);
+
   const loadParticipants = useCallback(async () => {
     if (!contest) return;
     setLoading(true);
@@ -58,11 +72,27 @@ export function ContestParticipantsModal({
     }
   }, [contest, debouncedSearch]);
 
+  const loadProctoring = useCallback(async () => {
+    if (!contest) return;
+    setLoadingProctoring(true);
+    try {
+      const data = await contestApiService.getAdminProctoring(contest.id);
+      setProctoring(data);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Không thể tải dữ liệu giám sát.', 'error');
+    } finally {
+      setLoadingProctoring(false);
+    }
+  }, [contest, showToast]);
+
   useEffect(() => {
     if (open && contest) {
       void loadParticipants();
+      if (modalTab === 'proctoring') {
+        void loadProctoring();
+      }
     }
-  }, [open, contest, loadParticipants]);
+  }, [open, contest, modalTab, loadParticipants, loadProctoring]);
 
   useEffect(() => {
     if (!open) {
@@ -70,8 +100,53 @@ export function ContestParticipantsModal({
       setActivityFilter('');
       setError('');
       setRemoveTarget(null);
+      setModalTab('participants');
+      setProctoring(null);
+      setProctoringFilter('');
+      setSelectedLogUser(null);
+      setViolationLogs([]);
     }
   }, [open]);
+
+  const filteredProctoringParticipants = useMemo(() => {
+    const list = proctoring?.participants ?? [];
+    if (proctoringFilter === 'locked') return list.filter((p) => p.isLocked);
+    if (proctoringFilter === 'violated') return list.filter((p) => p.violationCount > 0);
+    return list;
+  }, [proctoring, proctoringFilter]);
+
+  const handleOpenLogs = async (p: AdminContestProctoringParticipant) => {
+    if (!contest) return;
+    setSelectedLogUser(p);
+    setLoadingLogs(true);
+    try {
+      const logs = await contestApiService.getAdminParticipantViolations(contest.id, p.userId);
+      setViolationLogs(logs);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Không thể tải nhật ký vi phạm.', 'error');
+    } finally {
+      setLoadingLogs(false);
+    }
+  };
+
+  const handleToggleLock = async (p: AdminContestProctoringParticipant) => {
+    if (!contest || actionUserId) return;
+    setActionUserId(p.userId);
+    try {
+      if (p.isLocked) {
+        await contestApiService.unlockParticipant(contest.id, p.userId, true);
+        showToast(`Đã mở khóa và reset vi phạm cho ${p.fullName}.`, 'success');
+      } else {
+        await contestApiService.lockParticipant(contest.id, p.userId);
+        showToast(`Đã khóa bài thi của ${p.fullName}.`, 'success');
+      }
+      await loadProctoring();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Không thể cập nhật trạng thái khóa.', 'error');
+    } finally {
+      setActionUserId(null);
+    }
+  };
 
   const filteredItems = useMemo(() => {
     if (!activityFilter) return items;
@@ -108,7 +183,154 @@ export function ContestParticipantsModal({
         size="xl"
       >
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-[#EDEDED] bg-[#FAFAFA] px-4 py-2.5 text-[13px] text-[#5A5A5C]">
+          <div className="flex items-center gap-2 border-b border-[#EDEDED] pb-2">
+            <button
+              type="button"
+              onClick={() => setModalTab('participants')}
+              className={`px-3 py-1.5 rounded-[7px] text-[13px] font-medium transition-colors cursor-pointer ${
+                modalTab === 'participants'
+                  ? 'bg-[#6D28D9] text-white'
+                  : 'text-[#5A5A5C] hover:bg-[#F5F3FF]'
+              }`}
+            >
+              Danh sách & Tiến độ
+            </button>
+            <button
+              type="button"
+              onClick={() => setModalTab('proctoring')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[7px] text-[13px] font-medium transition-colors cursor-pointer ${
+                modalTab === 'proctoring'
+                  ? 'bg-[#6D28D9] text-white'
+                  : 'text-[#5A5A5C] hover:bg-[#F5F3FF]'
+              }`}
+            >
+              <ShieldAlert className="h-3.5 w-3.5" />
+              Giám sát vi phạm
+            </button>
+          </div>
+
+          {modalTab === 'proctoring' ? (
+            loadingProctoring && !proctoring ? (
+              <div className="py-10 text-center text-[13px] text-[#888888]">
+                Đang tải dữ liệu giám sát...
+              </div>
+            ) : proctoring ? (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  <div className="rounded-[8px] border border-[#EDEDED] bg-[#FAFAFA] p-3">
+                    <p className="text-[11.5px] text-[#64748B]">Tổng thí sinh</p>
+                    <p className="text-[18px] font-bold text-[#0F172A]">{proctoring.totalParticipants}</p>
+                  </div>
+                  <div className="rounded-[8px] border border-[#EDEDED] bg-[#FAFAFA] p-3">
+                    <p className="text-[11.5px] text-[#64748B]">Tổng lượt vi phạm</p>
+                    <p className="text-[18px] font-bold text-[#0F172A]">{proctoring.totalViolations}</p>
+                  </div>
+                  <div className="rounded-[8px] border border-[#FDE68A] bg-[#FFFBEB] p-3">
+                    <p className="text-[11.5px] text-[#92400E]">Đang cảnh báo</p>
+                    <p className="text-[18px] font-bold text-[#B45309]">{proctoring.warnedParticipants}</p>
+                  </div>
+                  <div className="rounded-[8px] border border-[#FECACA] bg-[#FEF2F2] p-3">
+                    <p className="text-[11.5px] text-[#991B1B]">Đã bị khóa</p>
+                    <p className="text-[18px] font-bold text-[#DC2626]">{proctoring.lockedParticipants}</p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[12.5px] text-[#5A5A5C]">
+                    Trạng thái giám sát:{' '}
+                    <strong>{proctoring.requireProctoring ? 'Đang bật' : 'Đang tắt'}</strong> • Ngưỡng khóa:{' '}
+                    <strong>{proctoring.maxViolations} lần</strong>
+                  </span>
+                  <Select
+                    value={proctoringFilter}
+                    onChange={(e) => setProctoringFilter(e.target.value as ProctoringFilter)}
+                    placeholder="Tất cả thí sinh"
+                    options={[
+                      { value: 'violated', label: 'Có vi phạm' },
+                      { value: 'locked', label: 'Đã bị khóa' },
+                    ]}
+                    className="sm:w-48"
+                  />
+                </div>
+
+                {filteredProctoringParticipants.length === 0 ? (
+                  <EmptyState
+                    title="Không có dữ liệu vi phạm"
+                    description="Chưa có thí sinh nào phù hợp với bộ lọc hiện tại."
+                  />
+                ) : (
+                  <div className="max-h-[46vh] overflow-y-auto rounded-[8px] border border-[#EDEDED] divide-y divide-[#EDEDED]">
+                    {filteredProctoringParticipants.map((p) => (
+                      <div
+                        key={p.userId}
+                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3"
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <p className="text-[14px] font-medium text-[#0A0A0A] truncate">
+                              {p.fullName}
+                            </p>
+                            <Badge
+                              tone={
+                                p.isLocked
+                                  ? 'error'
+                                  : p.violationCount > 0
+                                    ? 'warning'
+                                    : 'success'
+                              }
+                            >
+                              {p.isLocked
+                                ? 'Đã khóa'
+                                : p.violationCount > 0
+                                  ? 'Cảnh báo'
+                                  : 'Bình thường'}
+                            </Badge>
+                          </div>
+                          <p className="text-[12px] text-[#888888] truncate">{maskEmail(p.email)}</p>
+                          {p.lastViolationAt && (
+                            <p className="text-[11.5px] text-[#64748B] mt-0.5">
+                              Vi phạm gần nhất: {p.lastViolationType} ({formatDateTime(p.lastViolationAt)})
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                          <Badge tone={p.violationCount >= proctoring.maxViolations ? 'error' : 'neutral'}>
+                            {p.violationCount}/{proctoring.maxViolations} vi phạm
+                          </Badge>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            leftIcon={<Eye className="h-3.5 w-3.5" />}
+                            onClick={() => void handleOpenLogs(p)}
+                          >
+                            Chi tiết
+                          </Button>
+                          <Button
+                            variant={p.isLocked ? 'primary' : 'outline'}
+                            size="sm"
+                            loading={actionUserId === p.userId}
+                            leftIcon={
+                              p.isLocked ? (
+                                <Unlock className="h-3.5 w-3.5" />
+                              ) : (
+                                <Lock className="h-3.5 w-3.5 text-[#DC2626]" />
+                              )
+                            }
+                            onClick={() => void handleToggleLock(p)}
+                          >
+                            {p.isLocked ? 'Mở khóa' : 'Khóa'}
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : null
+          ) : (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-[#EDEDED] bg-[#FAFAFA] px-4 py-2.5 text-[13px] text-[#5A5A5C]">
             <span className="inline-flex items-center gap-1.5 font-medium text-[#0A0A0A]">
               <Users className="h-4 w-4 text-[#6D28D9]" />
               Tổng {items.length} thí sinh đăng ký
@@ -225,7 +447,37 @@ export function ContestParticipantsModal({
               Đóng
             </Button>
           </div>
+            </>
+          )}
         </div>
+      </Modal>
+
+      <Modal
+        open={Boolean(selectedLogUser)}
+        onClose={() => setSelectedLogUser(null)}
+        title={selectedLogUser ? `Nhật ký vi phạm — ${selectedLogUser.fullName}` : 'Nhật ký vi phạm'}
+        size="md"
+      >
+        {loadingLogs ? (
+          <div className="py-8 text-center text-[13px] text-[#888888]">Đang tải nhật ký...</div>
+        ) : violationLogs.length === 0 ? (
+          <EmptyState
+            title="Chưa có vi phạm"
+            description="Thí sinh này chưa ghi nhận vi phạm nào trong kỳ thi."
+          />
+        ) : (
+          <div className="max-h-[50vh] overflow-y-auto divide-y divide-[#EDEDED]">
+            {violationLogs.map((log) => (
+              <div key={log.id} className="py-2.5 space-y-0.5">
+                <div className="flex items-center justify-between gap-2">
+                  <Badge tone="warning">{log.violationType}</Badge>
+                  <span className="text-[12px] text-[#64748B]">{formatDateTime(log.createdAt)}</span>
+                </div>
+                {log.details && <p className="text-[12.5px] text-[#334155]">{log.details}</p>}
+              </div>
+            ))}
+          </div>
+        )}
       </Modal>
 
       <ConfirmDialog
