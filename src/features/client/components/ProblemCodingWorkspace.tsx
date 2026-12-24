@@ -193,6 +193,28 @@ export function ProblemCodingWorkspace({
   const draggingHorizontalRef = useRef(false);
   const draggingVerticalRef = useRef(false);
   const verticalStartYRef = useRef(0);
+  const lastClipboardToastRef = useRef(0);
+
+  const notifyBlockedClipboard = () => {
+    const now = Date.now();
+    if (now - lastClipboardToastRef.current < 2500) return;
+    lastClipboardToastRef.current = now;
+    showToast('Không cho phép sao chép hoặc dán mã nguồn trong trình soạn thảo.', 'warning');
+  };
+
+  const handleBlockedClipboard = (e: React.ClipboardEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    notifyBlockedClipboard();
+  };
+
+  const handleBlockedClipboardKeyDown = (e: React.KeyboardEvent) => {
+    if ((e.ctrlKey || e.metaKey) && ['c', 'v', 'x'].includes(e.key.toLowerCase())) {
+      e.preventDefault();
+      e.stopPropagation();
+      notifyBlockedClipboard();
+    }
+  };
   const verticalStartHeightRef = useRef(430);
 
   useEffect(() => {
@@ -812,7 +834,15 @@ export function ProblemCodingWorkspace({
       </div>
 
       {/* Monaco Editor */}
-      <div style={{ height: `${editorHeight}px` }} className="relative bg-[#1E1E1E] w-full">
+      <div
+        style={{ height: `${editorHeight}px` }}
+        className="relative bg-[#1E1E1E] w-full"
+        onCopyCapture={handleBlockedClipboard}
+        onCutCapture={handleBlockedClipboard}
+        onPasteCapture={handleBlockedClipboard}
+        onKeyDownCapture={handleBlockedClipboardKeyDown}
+        onContextMenu={(e) => e.preventDefault()}
+      >
         {isEditorLocked && (
           <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-[#111827]/85 backdrop-blur-[2px] px-6 text-center">
             <div className="h-11 w-11 rounded-full bg-[#6D28D9]/20 border border-[#8B5CF6]/40 flex items-center justify-center text-[#C4B5FD]">
@@ -852,8 +882,20 @@ export function ProblemCodingWorkspace({
             language={activeLang?.monacoLanguage ?? 'cpp'}
             value={code}
             onChange={(val) => handleCodeChange(val ?? '')}
+            onMount={(editor, monaco) => {
+              editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyC, () =>
+                notifyBlockedClipboard()
+              );
+              editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyV, () =>
+                notifyBlockedClipboard()
+              );
+              editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyX, () =>
+                notifyBlockedClipboard()
+              );
+            }}
             options={{
               minimap: { enabled: false },
+              contextmenu: false,
               fontSize: editorFontSize,
               lineHeight: Math.round(editorFontSize * 1.55),
               fontFamily: 'JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
