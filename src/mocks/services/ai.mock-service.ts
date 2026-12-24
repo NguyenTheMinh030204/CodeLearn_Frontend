@@ -225,4 +225,17 @@ export const aiMockService = {
       assistantMessage: structuredClone(assistantMessage),
     };
   },
+
+  async deleteConversation(conversationId: string): Promise<void> {
+    await simulateDelay(100);
+    const idx = mockStore.aiConversations.findIndex((c) => c.id === conversationId);
+    if (idx !== -1) {
+      mockStore.aiConversations.splice(idx, 1);
+    }
+    for (let i = mockStore.aiMessages.length - 1; i >= 0; i--) {
+      if (mockStore.aiMessages[i].conversationId === conversationId) {
+        mockStore.aiMessages.splice(i, 1);
+      }
+    }
+  },
 };

@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from 'react';
-import { GripHorizontal, RotateCcw, Send, Sparkles, X } from 'lucide-react';
+import { GripHorizontal, History, RotateCcw, Send, Sparkles, Trash2, X } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ROUTES } from '@/app/routes/route-paths';
 import { useAiContext } from '@/app/providers/AiContextProvider';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { aiService } from '@/services';
-import type { AiMode } from '@/shared/types/ai-badge.types';
+import type { AiConversation, AiMode } from '@/shared/types/ai-badge.types';
+import { formatDateTime } from '@/shared/utils/format';
 import { MarkdownRenderer } from '@/shared/components/data-display/MarkdownRenderer';
 import { useToast } from '@/shared/components/feedback/Toast';
 import { Button } from '@/shared/components/ui/Button';
@@ -79,6 +80,9 @@ export function FloatingAiWidget() {
 
   const [open, setOpen] = useState(false);
   const [showGreeting, setShowGreeting] = useState(true);
+  const [showHistory, setShowHistory] = useState(false);
+  const [conversations, setConversations] = useState<AiConversation[]>([]);
+  const [loadingHistory, setLoadingHistory] = useState(false);
   const [conversationId, setConversationId] = useState<string | undefined>(undefined);
   const [selectedMode, setSelectedMode] = useState<AiMode | null>(null);
   const [messages, setMessages] = useState<Array<{ role: 'User' | 'Assistant'; content: string }>>(
@@ -86,6 +90,8 @@ export function FloatingAiWidget() {
   );
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
+  const hydratedUserRef = useRef<string | null>(null);
+  const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
   const isHiddenRoute =
     location.pathname.startsWith('/admin') ||
@@ -150,6 +156,48 @@ export function FloatingAiWidget() {
     return () => window.removeEventListener('resize', handleResize);
   }, [open]);
 
+  // Tự khôi phục cuộc hội thoại gần nhất khi người dùng mở widget lần đầu trong phiên.
+  useEffect(() => {
+    if (!open || !user) return;
+    if (hydratedUserRef.current === user.id) return;
+    hydratedUserRef.current = user.id;
+
+    let active = true;
+    void (async () => {
+      setLoadingHistory(true);
+      try {
+        const list = await aiService.getConversations(user.id);
+        if (!active) return;
+        setConversations(list);
+        if (list.length > 0 && !conversationId) {
+          const latest = list[0];
+          const historyMsgs = await aiService.getMessages(latest.id, user.id);
+          if (!active) return;
+          setConversationId(latest.id);
+          setMessages(
+            historyMsgs
+              .filter((m) => m.role === 'User' || m.role === 'Assistant')
+              .map((m) => ({ role: m.role as 'User' | 'Assistant', content: m.content }))
+          );
+        }
+      } catch {
+        // Bỏ qua lỗi khôi phục ngầm để không làm gián đoạn thao tác mở chat
+      } finally {
+        if (active) setLoadingHistory(false);
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [open, user, conversationId]);
+
+  useEffect(() => {
+    if (open && !showHistory) {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [messages, open, showHistory]);
+
   const toggleOpen = (nextOpen: boolean) => {
     const w = nextOpen ? Math.min(400, window.innerWidth - 16) : 56;
     const h = nextOpen ? Math.min(540, window.innerHeight * 0.84) : 56;
@@ -213,6 +261,55 @@ export function FloatingAiWidget() {
     setConversationId(undefined);
     setMessages([]);
     setSelectedMode(null);
+    setShowHistory(false);
+  };
+
+  const handleToggleHistory = async () => {
+    const next = !showHistory;
+    setShowHistory(next);
+    if (next && user) {
+      setLoadingHistory(true);
+      try {
+        const list = await aiService.getConversations(user.id);
+        setConversations(list);
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : 'Không thể tải lịch sử chat.', 'error');
+      } finally {
+        setLoadingHistory(false);
+      }
+    }
+  };
+
+  const handleSelectConversation = async (conv: AiConversation) => {
+    if (!user) return;
+    setLoadingHistory(true);
+    try {
+      const list = await aiService.getMessages(conv.id, user.id);
+      setConversationId(conv.id);
+      setMessages(
+        list
+          .filter((m) => m.role === 'User' || m.role === 'Assistant')
+          .map((m) => ({ role: m.role as 'User' | 'Assistant', content: m.content }))
+      );
+      setShowHistory(false);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Không thể mở cuộc hội thoại.', 'error');
+    } finally {
+      setLoadingHistory(false);
+    }
+  };
+
+  const handleDeleteConversation = async (convId: string) => {
+    try {
+      await aiService.deleteConversation(convId);
+      setConversations((prev) => prev.filter((c) => c.id !== convId));
+      if (conversationId === convId) {
+        setConversationId(undefined);
+        setMessages([]);
+      }
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Không thể xóa cuộc hội thoại.', 'error');
+    }
   };
 
   const handleSend = async (e?: FormEvent, overridePrompt?: string) => {
@@ -242,6 +339,10 @@ export function FloatingAiWidget() {
       });
       setConversationId(res.conversation.id);
       setMessages((prev) => [...prev, { role: 'Assistant', content: res.assistantMessage.content }]);
+      setConversations((prev) => [
+        res.conversation,
+        ...prev.filter((c) => c.id !== res.conversation.id),
+      ]);
     } catch (err) {
       setMessages((prev) => prev.slice(0, -1));
       if (!overridePrompt) setInput(content);
@@ -287,26 +388,45 @@ export function FloatingAiWidget() {
               </div>
             </div>
             <div className="flex items-center gap-1 shrink-0">
-              {messages.length > 0 && (
-                <IconButton
+              {user && (
+                <button
+                  type="button"
                   data-no-drag="true"
-                  label="Cuộc trò chuyện mới"
-                  size="sm"
-                  className="text-[#D8D2E8] hover:bg-[#241747] hover:text-white shrink-0"
-                  onClick={handleNewConversation}
+                  aria-label="Lịch sử trò chuyện"
+                  title="Lịch sử trò chuyện"
+                  onClick={() => void handleToggleHistory()}
+                  className={cn(
+                    'h-8 w-8 rounded-[6px] inline-flex items-center justify-center transition-colors cursor-pointer shrink-0',
+                    showHistory
+                      ? 'bg-[#6D28D9] text-white'
+                      : 'text-[#E9D5FF] hover:bg-[#362666] hover:text-white'
+                  )}
                 >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                </IconButton>
+                  <History className="h-4 w-4" />
+                </button>
               )}
-              <IconButton
+              {(messages.length > 0 || showHistory) && (
+                <button
+                  type="button"
+                  data-no-drag="true"
+                  aria-label="Cuộc trò chuyện mới"
+                  title="Cuộc trò chuyện mới"
+                  onClick={handleNewConversation}
+                  className="h-8 w-8 rounded-[6px] inline-flex items-center justify-center text-[#E9D5FF] hover:bg-[#362666] hover:text-white transition-colors cursor-pointer shrink-0"
+                >
+                  <RotateCcw className="h-4 w-4" />
+                </button>
+              )}
+              <button
+                type="button"
                 data-no-drag="true"
-                label="Đóng Trợ lý AI"
-                size="sm"
-                className="text-[#D8D2E8] hover:bg-[#241747] hover:text-white shrink-0"
+                aria-label="Đóng Trợ lý AI"
+                title="Đóng Trợ lý AI"
                 onClick={() => toggleOpen(false)}
+                className="h-8 w-8 rounded-[6px] inline-flex items-center justify-center text-[#E9D5FF] hover:bg-[#362666] hover:text-white transition-colors cursor-pointer shrink-0"
               >
                 <X className="h-4 w-4" />
-              </IconButton>
+              </button>
             </div>
           </div>
 
@@ -330,7 +450,7 @@ export function FloatingAiWidget() {
             </div>
           )}
 
-          {/* Messages Area */}
+          {/* Messages / History Area */}
           <div
             className="flex-1 overflow-y-auto p-3.5 space-y-3 text-[13px] select-text"
             onClick={(e) => {
@@ -342,7 +462,67 @@ export function FloatingAiWidget() {
               }
             }}
           >
-            {messages.length === 0 ? (
+            {showHistory ? (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <p className="text-[12px] font-semibold text-[#171329] dark:text-[#F8FAFC]">
+                    Lịch sử trò chuyện
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleNewConversation}
+                    className="text-[11.5px] font-medium text-[#6D28D9] dark:text-[#C084FC] hover:underline"
+                  >
+                    + Đoạn chat mới
+                  </button>
+                </div>
+
+                {loadingHistory ? (
+                  <p className="text-[12px] text-[#625B75] dark:text-[#B4ACC9] py-4 text-center">
+                    Đang tải lịch sử...
+                  </p>
+                ) : conversations.length === 0 ? (
+                  <p className="text-[12px] text-[#625B75] dark:text-[#B4ACC9] py-4 text-center">
+                    Chưa có cuộc hội thoại nào.
+                  </p>
+                ) : (
+                  <div className="space-y-1.5">
+                    {conversations.map((conv) => (
+                      <div
+                        key={conv.id}
+                        className={cn(
+                          'flex items-center justify-between gap-2 p-2.5 rounded-[8px] border transition-colors',
+                          conv.id === conversationId
+                            ? 'border-[#6D28D9] bg-[#F5F3FF] dark:bg-[#2E1F59]'
+                            : 'border-[#E5E1EF] dark:border-[#362666] bg-[#F8FAFC] dark:bg-[#1A1033] hover:border-[#6D28D9]'
+                        )}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => void handleSelectConversation(conv)}
+                          className="flex-1 min-w-0 text-left"
+                        >
+                          <p className="text-[12.5px] font-medium text-[#171329] dark:text-[#F8FAFC] truncate">
+                            {conv.title}
+                          </p>
+                          <p className="text-[11px] text-[#625B75] dark:text-[#B4ACC9] mt-0.5">
+                            {conv.mode} · {formatDateTime(conv.updatedAt)}
+                          </p>
+                        </button>
+                        <IconButton
+                          label="Xóa cuộc hội thoại"
+                          size="sm"
+                          className="text-[#625B75] hover:text-[#DC2626] shrink-0"
+                          onClick={() => void handleDeleteConversation(conv.id)}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </IconButton>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : messages.length === 0 ? (
               <div className="space-y-3 py-1">
                 <div className="p-3 rounded-[10px] border border-[#E5E1EF] dark:border-[#362666] bg-[#F5F3FF] dark:bg-[#2E1F59] text-[#171329] dark:text-[#F8FAFC] space-y-1">
                   <div className="flex items-center gap-1.5 text-[12px] font-semibold text-[#6D28D9] dark:text-[#C084FC]">
@@ -381,10 +561,17 @@ export function FloatingAiWidget() {
                       : 'bg-[#F8FAFC] dark:bg-[#1A1033] border border-[#E5E1EF] dark:border-[#362666] text-[#171329] dark:text-[#F8FAFC] mr-3'
                   )}
                 >
-                  <MarkdownRenderer content={m.content} className="text-[13px]" />
+                  {m.role === 'User' ? (
+                    <p className="text-[13px] text-white whitespace-pre-wrap break-words leading-relaxed">
+                      {m.content}
+                    </p>
+                  ) : (
+                    <MarkdownRenderer content={m.content} className="text-[13px]" />
+                  )}
                 </div>
               ))
             )}
+            <div ref={messagesEndRef} />
           </div>
 
           {/* Input */}
