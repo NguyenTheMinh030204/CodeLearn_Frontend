@@ -463,8 +463,9 @@ export function ProblemCodingWorkspace({
       languageName: lang?.name,
       codeSnapshot: code,
       submitStatus: submitResult?.status,
+      submissionId: submitResult?.id,
     });
-  }, [workspace, selectedLangId, code, submitResult?.status, setAiContext]);
+  }, [workspace, selectedLangId, code, submitResult?.status, submitResult?.id, setAiContext]);
 
   useEffect(() => {
     return () => clearAiContext();

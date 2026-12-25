@@ -336,6 +336,7 @@ export function FloatingAiWidget() {
         problemId: activeProblemId,
         languageId: workspaceCtx.languageId ?? null,
         codeSnapshot: workspaceCtx.codeSnapshot ?? null,
+        submissionId: workspaceCtx.submissionId ?? null,
       });
       setConversationId(res.conversation.id);
       setMessages((prev) => [...prev, { role: 'Assistant', content: res.assistantMessage.content }]);
@@ -447,6 +448,18 @@ export function FloatingAiWidget() {
                   {m.label}
                 </button>
               ))}
+            </div>
+          )}
+
+          {(workspaceCtx.problemTitle || workspaceCtx.lessonTitle) && (
+            <div className="px-3 py-1.5 border-b border-[#E5E1EF] dark:border-[#362666] bg-[#F5F3FF] dark:bg-[#2E1F59] text-[11.5px] text-[#5B21B6] dark:text-[#DDD6FE] truncate">
+              Ngữ cảnh:{' '}
+              <span className="font-semibold">
+                {workspaceCtx.problemTitle
+                  ? `${workspaceCtx.problemCode ? `${workspaceCtx.problemCode} — ` : ''}${workspaceCtx.problemTitle}`
+                  : workspaceCtx.lessonTitle}
+              </span>
+              {workspaceCtx.submitStatus ? ` (${workspaceCtx.submitStatus})` : ''}
             </div>
           )}
 

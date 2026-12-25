@@ -12,6 +12,7 @@ export interface SendAiMessagePayload {
   lessonId?: string | null;
   problemId?: string | null;
   languageId?: string | null;
+  submissionId?: string | null;
 }
 
 function buildMockAiReply(payload: SendAiMessagePayload): {

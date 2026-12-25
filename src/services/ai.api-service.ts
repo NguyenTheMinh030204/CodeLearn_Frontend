@@ -102,7 +102,7 @@ export const aiApiService = {
         lessonId: payload.lessonId ?? null,
         problemId: payload.problemId ?? null,
         languageId: payload.languageId ?? null,
-        submissionId: null,
+        submissionId: payload.submissionId ?? null,
       },
     });
 

@@ -8,6 +8,7 @@ export interface WorkspaceAiContext {
   languageName?: string;
   codeSnapshot?: string;
   submitStatus?: string;
+  submissionId?: string;
   lessonId?: string;
   lessonTitle?: string;
 }
