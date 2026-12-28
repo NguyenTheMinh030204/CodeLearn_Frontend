@@ -156,11 +156,11 @@ export function LessonNotesPanel({
   };
 
   return (
-    <section className="rounded-[12px] border border-[#E3E9F2] bg-white p-4 sm:p-5 space-y-4">
+    <section className="rounded-[12px] border border-[var(--color-hairline)] bg-[var(--color-surface)] p-4 sm:p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <StickyNote className="h-4.5 w-4.5 text-[#6D28D9]" />
-          <h2 className="text-[15px] font-semibold text-[#17243A]">
+          <StickyNote className="h-4.5 w-4.5 text-[#6D28D9] dark:text-[#C4B5FD]" />
+          <h2 className="text-[15px] font-semibold text-[var(--color-ink)]">
             Ghi chú bài học ({notes.length})
           </h2>
         </div>
@@ -168,7 +168,7 @@ export function LessonNotesPanel({
         <div className="flex items-center gap-2">
           <Link
             to={ROUTES.CLIENT.NOTES}
-            className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[#6D28D9] hover:underline"
+            className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[#6D28D9] dark:text-[#C4B5FD] hover:underline"
           >
             <span>Tất cả ghi chú</span>
             <ExternalLink className="h-3.5 w-3.5" />
@@ -187,10 +187,10 @@ export function LessonNotesPanel({
       </div>
 
       {composerOpen && (
-        <div className="rounded-[10px] border border-[#DDD6FE] bg-[#FAF8FF] p-3.5 space-y-3">
+        <div className="rounded-[10px] border border-[#DDD6FE] bg-[#FAF8FF] dark:bg-[#241747] p-3.5 space-y-3">
           <div className="flex items-center justify-between gap-2">
             {draftTimestamp !== null ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EDE9FE] text-[#6D28D9] px-2.5 py-0.5 text-[12px] font-semibold">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EDE9FE] dark:bg-[#2E1F59] text-[#6D28D9] dark:text-[#C4B5FD] px-2.5 py-0.5 text-[12px] font-semibold">
                 <Clock className="h-3 w-3" />
                 Mốc {formatVideoTimestamp(draftTimestamp)}
                 <button
@@ -203,14 +203,14 @@ export function LessonNotesPanel({
                 </button>
               </span>
             ) : (
-              <span className="text-[12px] font-medium text-[#64748B]">
+              <span className="text-[12px] font-medium text-[var(--color-stone)]">
                 Ghi chú chung cho bài học
               </span>
             )}
             <button
               type="button"
               onClick={() => setComposerOpen(false)}
-              className="text-[12px] text-[#64748B] hover:text-[#111827]"
+              className="text-[12px] text-[var(--color-stone)] hover:text-[#111827]"
             >
               Đóng
             </button>
@@ -222,11 +222,11 @@ export function LessonNotesPanel({
             rows={3}
             maxLength={2000}
             placeholder="Nhập điều cần nhớ ở đoạn này..."
-            className="w-full rounded-[8px] border border-[#CBD5E1] bg-white px-3 py-2 text-[13.5px] text-[#17243A] placeholder:text-[#94A3B8] focus:border-[#6D28D9] focus:outline-none"
+            className="w-full rounded-[8px] border border-[#CBD5E1] bg-[var(--color-surface)] px-3 py-2 text-[13.5px] text-[var(--color-ink)] placeholder:text-[#94A3B8] focus:border-[#6D28D9] focus:outline-none"
           />
 
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11.5px] text-[#64748B]">{draftContent.length}/2000</span>
+            <span className="text-[11.5px] text-[var(--color-stone)]">{draftContent.length}/2000</span>
             <div className="flex items-center gap-2">
               <Button
                 variant="ghost"
@@ -257,9 +257,9 @@ export function LessonNotesPanel({
           <div className="h-14 rounded-[8px] bg-[#F1F5F9]" />
         </div>
       ) : notes.length === 0 ? (
-        <p className="text-[13px] text-[#64748B]">
+        <p className="text-[13px] text-[var(--color-stone)]">
           Chưa có ghi chú nào cho bài học này. Bấm{' '}
-          <span className="font-medium text-[#17243A]">
+          <span className="font-medium text-[var(--color-ink)]">
             {hasVideo ? 'Ghi chú tại đoạn đang xem' : 'Thêm ghi chú'}
           </span>{' '}
           để lưu lại điểm quan trọng.
@@ -271,7 +271,7 @@ export function LessonNotesPanel({
             return (
               <li
                 key={note.id}
-                className="rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] p-3 space-y-2"
+                className="rounded-[10px] border border-[var(--color-hairline)] bg-[var(--color-surface-soft)] p-3 space-y-2"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
@@ -280,7 +280,7 @@ export function LessonNotesPanel({
                         type="button"
                         onClick={() => onSeekTo(note.timestampSeconds!)}
                         title="Nhảy tới đoạn video này"
-                        className="inline-flex items-center gap-1 rounded-full bg-[#EDE9FE] hover:bg-[#DDD6FE] text-[#6D28D9] px-2.5 py-0.5 text-[12px] font-semibold transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded-full bg-[#EDE9FE] dark:bg-[#2E1F59] hover:bg-[#DDD6FE] text-[#6D28D9] dark:text-[#C4B5FD] px-2.5 py-0.5 text-[12px] font-semibold transition-colors cursor-pointer"
                       >
                         <Clock className="h-3 w-3" />
                         {formatVideoTimestamp(note.timestampSeconds)}
@@ -290,7 +290,7 @@ export function LessonNotesPanel({
                         Ghi chú chung
                       </span>
                     )}
-                    <span className="text-[11.5px] text-[#64748B]">
+                    <span className="text-[11.5px] text-[var(--color-stone)]">
                       {formatRelativeTime(note.updatedAt)}
                     </span>
                   </div>
@@ -304,7 +304,7 @@ export function LessonNotesPanel({
                           setEditingId(note.id);
                           setEditContent(note.content);
                         }}
-                        className="p-1 rounded hover:bg-[#E2E8F0] text-[#64748B] hover:text-[#17243A]"
+                        className="p-1 rounded hover:bg-[#E2E8F0] text-[var(--color-stone)] hover:text-[var(--color-ink)]"
                       >
                         <Edit2 className="h-3.5 w-3.5" />
                       </button>
@@ -312,7 +312,7 @@ export function LessonNotesPanel({
                         type="button"
                         aria-label="Xóa ghi chú"
                         onClick={() => setDeleteTarget(note)}
-                        className="p-1 rounded hover:bg-[#FEE2E2] text-[#64748B] hover:text-[#DC2626]"
+                        className="p-1 rounded hover:bg-[#FEE2E2] text-[var(--color-stone)] hover:text-[#DC2626]"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -327,7 +327,7 @@ export function LessonNotesPanel({
                       onChange={(e) => setEditContent(e.target.value)}
                       rows={2}
                       maxLength={2000}
-                      className="w-full rounded-[8px] border border-[#CBD5E1] bg-white px-3 py-2 text-[13.5px] text-[#17243A] focus:border-[#6D28D9] focus:outline-none"
+                      className="w-full rounded-[8px] border border-[#CBD5E1] bg-[var(--color-surface)] px-3 py-2 text-[13.5px] text-[var(--color-ink)] focus:border-[#6D28D9] focus:outline-none"
                     />
                     <div className="flex justify-end gap-2">
                       <Button variant="ghost" size="sm" onClick={() => setEditingId(null)}>
@@ -344,7 +344,7 @@ export function LessonNotesPanel({
                     </div>
                   </div>
                 ) : (
-                  <p className="text-[13.5px] text-[#1E293B] whitespace-pre-wrap leading-relaxed">
+                  <p className="text-[13.5px] text-[var(--color-ink)] whitespace-pre-wrap leading-relaxed">
                     {note.content}
                   </p>
                 )}

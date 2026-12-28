@@ -19,7 +19,10 @@ export function Tabs({ items, activeKey, onChange, className }: TabsProps) {
   return (
     <div
       role="tablist"
-      className={cn('flex items-center gap-1 border-b border-[#E5E5E5] overflow-x-auto', className)}
+      className={cn(
+        'flex items-center gap-1 border-b border-[var(--color-hairline)] overflow-x-auto overflow-y-hidden scrollbar-none',
+        className
+      )}
     >
       {items.map((item) => {
         const isActive = item.key === activeKey;

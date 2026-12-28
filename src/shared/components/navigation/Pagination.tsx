@@ -27,13 +27,13 @@ export function Pagination({
   return (
     <div
       className={cn(
-'flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-3 text-[13px] text-[#5A5A5C]',
+        'flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-3 text-[13px] text-[var(--color-stone)]',
         className
       )}
     >
       <span>
-        Hiển thị <strong className="text-[#0A0A0A] font-medium">{start}–{end}</strong> trong tổng số{''}
-        <strong className="text-[#0A0A0A] font-medium">{totalItems}</strong> mục
+        Hiển thị <strong className="text-[var(--color-ink)] font-medium">{start}–{end}</strong> trong tổng số{' '}
+        <strong className="text-[var(--color-ink)] font-medium">{totalItems}</strong> mục
       </span>
       <div className="flex items-center gap-1.5">
         <Button

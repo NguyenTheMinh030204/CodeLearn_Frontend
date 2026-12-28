@@ -12,11 +12,11 @@ interface ActivityHeatmapProps {
 }
 
 const LEVEL_CLASSES: Record<0 | 1 | 2 | 3 | 4, string> = {
-  0: 'bg-[#F1F5F9] dark:bg-[#2A1B52]',
+  0: 'bg-[#F1F5F9] dark:bg-[#241B45]',
   1: 'bg-[#DDD6FE] dark:bg-[#4C1D95]',
   2: 'bg-[#A78BFA] dark:bg-[#6D28D9]',
   3: 'bg-[#7C3AED] dark:bg-[#8B5CF6]',
-  4: 'bg-[#5B21B6] dark:bg-[#C4B5FD]',
+  4: 'bg-[#5B21B6] dark:bg-[#A855F7]',
 };
 
 const WEEKDAY_LABELS = [
@@ -68,6 +68,7 @@ export function ActivityHeatmap({
 
     const result: GridWeek[] = [];
     let lastMonth = -1;
+    let lastLabelIdx = -4;
 
     for (let i = 0; i < padded.length; i += 7) {
       const slice = padded.slice(i, i + 7);
@@ -78,8 +79,12 @@ export function ActivityHeatmap({
       if (firstReal) {
         const dt = parseIsoDate(firstReal.date);
         const m = dt.getMonth();
+        const weekIdx = result.length;
         if (m !== lastMonth) {
-          monthLabel = `Th${m + 1}`;
+          if (weekIdx - lastLabelIdx >= 3) {
+            monthLabel = `Th${m + 1}`;
+            lastLabelIdx = weekIdx;
+          }
           lastMonth = m;
         }
       }

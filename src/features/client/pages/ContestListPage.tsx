@@ -145,14 +145,21 @@ export function ContestListPage() {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return enrichedContests.filter((x) => {
-      const matchTab = activeTab === 'all' || x.liveStatus === activeTab;
-      const matchText =
-        !q ||
-        x.contest.title.toLowerCase().includes(q) ||
-        x.contest.code.toLowerCase().includes(q);
-      return matchTab && matchText;
-    });
+    const order: Record<ContestStatus, number> = { Running: 0, Upcoming: 1, Ended: 2 };
+    return enrichedContests
+      .filter((x) => {
+        const matchTab = activeTab === 'all' || x.liveStatus === activeTab;
+        const matchText =
+          !q ||
+          x.contest.title.toLowerCase().includes(q) ||
+          x.contest.code.toLowerCase().includes(q);
+        return matchTab && matchText;
+      })
+      .sort((a, b) => {
+        const diffStatus = order[a.liveStatus] - order[b.liveStatus];
+        if (diffStatus !== 0) return diffStatus;
+        return new Date(b.contest.startAt).getTime() - new Date(a.contest.startAt).getTime();
+      });
   }, [enrichedContests, activeTab, search]);
 
   const handleRegister = async (contest: ContestSummary, liveStatus: ContestStatus) => {

@@ -185,9 +185,9 @@ export function ProblemListPage() {
     {
       key: 'category',
       header: 'Chủ đề',
-      width: '168px',
+      width: '220px',
       render: (row) => (
-        <span className="block text-[13px] text-[#475569] dark:text-[#CBD5E1] truncate max-w-[156px]">
+        <span className="block text-[13px] text-[#475569] dark:text-[#CBD5E1] truncate max-w-[210px]" title={row.categoryName}>
           {row.categoryName}
         </span>
       ),

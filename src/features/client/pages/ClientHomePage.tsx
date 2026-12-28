@@ -1,15 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
+  BookmarkCheck,
   CheckCircle2,
   Clock,
+  Code2,
   Compass,
+  Cpu,
   FileCode2,
   Flame,
   Layers,
   PlayCircle,
+  RefreshCw,
   Star,
-  Terminal,
   Users,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -132,6 +135,17 @@ const PRACTICE_HIGHLIGHTS = [
   'Lưu đầy đủ lịch sử nộp bài, trạng thái kết quả và mã nguồn để xem lại.',
 ];
 
+// Rút gọn đề bài Markdown thành đoạn xem trước thuần chữ trên thẻ gợi ý.
+function extractProblemExcerpt(markdown: string | undefined): string {
+  if (!markdown) return '';
+  return markdown
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/[#*_>`~]/g, '')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 export function ClientHomePage() {
   const { user, openAuthModal } = useAuth();
   const [courses, setCourses] = useState<CourseListItem[]>([]);
@@ -140,6 +154,7 @@ export function ClientHomePage() {
   const [roadmaps, setRoadmaps] = useState<RoadmapItem[]>([]);
   const [streakInfo, setStreakInfo] = useState<ActivityHeatmapData | null>(null);
   const [selectedTrackId, setSelectedTrackId] = useState<string>('all');
+  const [spotlightIndex, setSpotlightIndex] = useState(0);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -223,7 +238,14 @@ export function ClientHomePage() {
   if (loading) return <PageSkeleton />;
 
   const popularProblems = problems.slice(0, 5);
-  const spotlightProblem = problems.find((p) => !p.isSolved) ?? problems[0] ?? null;
+  const unsolvedProblems = problems.filter((p) => !p.isSolved);
+  const spotlightPool = unsolvedProblems.length > 0 ? unsolvedProblems : problems;
+  const spotlightProblem =
+    spotlightPool.length > 0 ? spotlightPool[spotlightIndex % spotlightPool.length] : null;
+  const spotlightExcerpt = extractProblemExcerpt(spotlightProblem?.descriptionMarkdown);
+  const spotlightMemoryMb = spotlightProblem
+    ? Math.max(1, Math.round(spotlightProblem.memoryLimitKb / 1024))
+    : 256;
 
   const showKeepStreakHint =
     Boolean(user) &&
@@ -414,7 +436,7 @@ export function ClientHomePage() {
         </div>
 
         {categories.length > 0 && (
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-thin">
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
             <button
               type="button"
               onClick={() => setSelectedTrackId('all')}
@@ -464,7 +486,7 @@ export function ClientHomePage() {
                   <Link
                     key={course.id}
                     to={ROUTES.CLIENT.COURSE_DETAIL(course.id)}
-                    className="group min-w-0 rounded-[12px] border border-[#E5E1EF] dark:border-[#362666] bg-white dark:bg-[#241747] overflow-hidden hover:border-[#7655E8] dark:hover:border-[#9B6DFF] hover:shadow-sm transition-all duration-200 flex flex-col justify-between"
+                    className="group min-w-0 rounded-[12px] border border-[#E5E1EF] dark:border-[#362666] bg-white dark:bg-[#241747] overflow-hidden hover:border-[#7655E8] dark:hover:border-[#9B6DFF] hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 flex flex-col justify-between"
                   >
                     <div>
                       <CourseIllustration
@@ -499,7 +521,7 @@ export function ClientHomePage() {
                             <Star className="h-3.5 w-3.5 text-[#F59E0B] fill-[#F59E0B]" />
                             {course.averageRating != null
                               ? `${course.averageRating.toFixed(1)} (${course.ratingCount})`
-                              : 'Chưa có đánh giá'}
+                              : 'Mới ra mắt'}
                           </span>
                         </div>
                       </div>
@@ -622,60 +644,132 @@ export function ClientHomePage() {
           )}
         </div>
 
-        <div
-          className="lg:col-span-5 min-w-0 rounded-[12px] border border-[#1E293B] dark:border-[#362666] bg-[#0F172A] dark:bg-[#1A1333] text-[#F8FAFC] p-6"
-          style={{
-            backgroundImage:
-              'linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px)',
-            backgroundSize: '24px 24px',
-          }}
-        >
-          <div className="space-y-5">
-            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-white/5 text-[#A78BFA] text-[11.5px] font-mono uppercase tracking-wider border border-white/10">
-              <Terminal className="h-3.5 w-3.5" />
-              <span>{spotlightProblem ? 'Thử thách gợi ý hôm nay' : 'Môi trường thực hành'}</span>
-            </div>
-
-            {spotlightProblem ? (
-              <div className="space-y-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-[12px] px-2 py-0.5 rounded bg-white/10 text-[#C4B5FD]">
-                    {spotlightProblem.code}
-                  </span>
-                  <span className="text-[12px] px-2 py-0.5 rounded bg-[#16A34A]/20 text-[#4ADE80] font-medium">
-                    {getProblemDifficultyLabel(spotlightProblem.difficulty)}
-                  </span>
-                  <span className="text-[12px] text-[#94A3B8]">
-                    {spotlightProblem.timeLimitMs} ms
-                  </span>
-                </div>
-                <h3 className="text-[20px] font-semibold leading-snug text-white">
-                  {spotlightProblem.title}
-                </h3>
-                <p className="text-[13px] text-[#94A3B8]">
-                  Chủ đề: <span className="text-[#E2E8F0]">{spotlightProblem.categoryName}</span> •{' '}
-                  {spotlightProblem.allowedLanguageCount} ngôn ngữ hỗ trợ
+        <div className="lg:col-span-5 min-w-0 overflow-hidden rounded-[14px] border-2 border-[var(--color-primary)] bg-[var(--color-surface)] shadow-md flex flex-col">
+          {/* Dải tiêu đề nền đặc theo màu chủ đạo giúp nhận diện ngay là thẻ bài tập gợi ý */}
+          <div className="bg-[var(--color-primary)] text-[var(--color-on-primary)] px-5 py-3.5 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="h-8 w-8 rounded-[8px] bg-white/15 flex items-center justify-center shrink-0">
+                <BookmarkCheck className="h-4.5 w-4.5" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[12.5px] font-bold uppercase tracking-wider leading-tight">
+                  {spotlightProblem ? 'Bài tập gợi ý hôm nay' : 'Môi trường thực hành'}
+                </p>
+                <p className="text-[11.5px] opacity-85 truncate mt-0.5">
+                  {spotlightProblem
+                    ? spotlightProblem.isSolved
+                      ? 'Ôn tập lại bài tập tiêu biểu'
+                      : 'Đề xuất cho bạn luyện tập ngay'
+                    : 'Chạy thử và chấm điểm tự động'}
                 </p>
               </div>
+            </div>
+
+            {spotlightProblem && (
+              <span className="shrink-0 font-mono text-[12px] font-bold px-2.5 py-1 rounded-[6px] bg-white/15 border border-white/25">
+                {spotlightProblem.code}
+              </span>
+            )}
+          </div>
+
+          <div className="p-5 sm:p-6 space-y-5 flex-1 flex flex-col justify-between">
+            {spotlightProblem ? (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge
+                      tone={
+                        spotlightProblem.difficulty === 'Easy'
+                          ? 'success'
+                          : spotlightProblem.difficulty === 'Medium'
+                            ? 'warning'
+                            : 'error'
+                      }
+                    >
+                      {getProblemDifficultyLabel(spotlightProblem.difficulty)}
+                    </Badge>
+                    <span className="text-[12px] font-medium px-2.5 py-0.5 rounded-full bg-[var(--color-surface-soft)] text-[var(--color-stone)] border border-[var(--color-hairline)]">
+                      {spotlightProblem.categoryName}
+                    </span>
+                  </div>
+
+                  {spotlightPool.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => setSpotlightIndex((prev) => prev + 1)}
+                      className="inline-flex items-center gap-1 text-[12px] font-medium text-[var(--color-primary)] hover:underline cursor-pointer"
+                      title="Xem bài tập gợi ý khác"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" />
+                      <span>Đổi bài khác</span>
+                    </button>
+                  )}
+                </div>
+
+                <h3 className="text-[20px] sm:text-[22px] font-bold leading-snug tracking-tight text-[var(--color-ink)]">
+                  {spotlightProblem.title}
+                </h3>
+
+                {spotlightExcerpt && (
+                  <div className="rounded-[8px] bg-[var(--color-surface-soft)] border-l-[3px] border-[var(--color-primary)] px-3.5 py-2.5">
+                    <p className="text-[13.5px] text-[var(--color-slate)] dark:text-[var(--color-stone)] leading-relaxed line-clamp-2">
+                      {spotlightExcerpt}
+                    </p>
+                  </div>
+                )}
+
+                {/* Thông số kỹ thuật thực tế của bài tập */}
+                <div className="grid grid-cols-3 gap-2.5">
+                  <div className="rounded-[8px] border border-[var(--color-hairline)] bg-[var(--color-surface-soft)]/60 px-3 py-2">
+                    <div className="flex items-center gap-1 text-[11px] text-[var(--color-stone)]">
+                      <Clock className="h-3 w-3" />
+                      <span>Thời gian</span>
+                    </div>
+                    <p className="mt-0.5 font-mono text-[13px] font-bold text-[var(--color-ink)] tabular-nums">
+                      {spotlightProblem.timeLimitMs} ms
+                    </p>
+                  </div>
+                  <div className="rounded-[8px] border border-[var(--color-hairline)] bg-[var(--color-surface-soft)]/60 px-3 py-2">
+                    <div className="flex items-center gap-1 text-[11px] text-[var(--color-stone)]">
+                      <Cpu className="h-3 w-3" />
+                      <span>Bộ nhớ</span>
+                    </div>
+                    <p className="mt-0.5 font-mono text-[13px] font-bold text-[var(--color-ink)] tabular-nums">
+                      {spotlightMemoryMb} MB
+                    </p>
+                  </div>
+                  <div className="rounded-[8px] border border-[var(--color-hairline)] bg-[var(--color-surface-soft)]/60 px-3 py-2">
+                    <div className="flex items-center gap-1 text-[11px] text-[var(--color-stone)]">
+                      <Code2 className="h-3 w-3" />
+                      <span>Ngôn ngữ</span>
+                    </div>
+                    <p className="mt-0.5 font-mono text-[13px] font-bold text-[var(--color-ink)] tabular-nums">
+                      {spotlightProblem.allowedLanguageCount} hỗ trợ
+                    </p>
+                  </div>
+                </div>
+              </div>
             ) : (
-              <h3 className="text-[20px] font-semibold leading-snug text-white">
-                Viết mã trực tiếp trên trình duyệt và kiểm chứng ngay với bộ test tự động.
-              </h3>
+              <div className="space-y-3">
+                <h3 className="text-[20px] font-semibold leading-snug text-[var(--color-ink)]">
+                  Viết mã trực tiếp trên trình duyệt và kiểm chứng ngay với bộ test tự động.
+                </h3>
+                <ul className="space-y-2.5 text-[13.5px] text-[var(--color-stone)]">
+                  {PRACTICE_HIGHLIGHTS.map((item) => (
+                    <li key={item} className="flex items-start gap-2.5">
+                      <CheckCircle2 className="h-4 w-4 text-[#16A34A] shrink-0 mt-0.5" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
 
-            <ul className="space-y-2.5 text-[13.5px] text-[#CBD5E1]">
-              {PRACTICE_HIGHLIGHTS.map((item) => (
-                <li key={item} className="flex items-start gap-2.5">
-                  <CheckCircle2 className="h-4 w-4 text-[#4ADE80] shrink-0 mt-0.5" />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-
-            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+            <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-[var(--color-hairline)]">
               {spotlightProblem && (
                 <Link
                   to={ROUTES.CLIENT.PROBLEM_WORKSPACE(spotlightProblem.id)}
+                  className="flex-1"
                   onClick={(e) => {
                     if (!user) {
                       e.preventDefault();
@@ -687,18 +781,16 @@ export function ClientHomePage() {
                     }
                   }}
                 >
-                  <Button rightIcon={<ArrowRight className="h-4 w-4" />}>
-                    Mở IDE làm ngay
+                  <Button
+                    rightIcon={<ArrowRight className="h-4 w-4" />}
+                    className="w-full font-semibold"
+                  >
+                    Giải bài này ngay
                   </Button>
                 </Link>
               )}
               <Link to={ROUTES.CLIENT.PROBLEMS}>
-                <Button
-                  variant="ghost"
-                  className="!bg-white/10 !text-white hover:!bg-white/20 border-transparent"
-                >
-                  Tất cả bài tập
-                </Button>
+                <Button variant="secondary">Tất cả bài tập</Button>
               </Link>
             </div>
           </div>

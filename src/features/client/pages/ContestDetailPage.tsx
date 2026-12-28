@@ -39,10 +39,12 @@ type ContestTab = 'problems' | 'workspace' | 'standings';
 
 function formatCountdown(targetIso: string, nowMs: number): string {
   const diffSec = Math.max(0, Math.floor((new Date(targetIso).getTime() - nowMs) / 1000));
-  const hours = Math.floor(diffSec / 3600);
+  const days = Math.floor(diffSec / 86400);
+  const hours = Math.floor((diffSec % 86400) / 3600);
   const mins = Math.floor((diffSec % 3600) / 60);
   const secs = diffSec % 60;
   const pad = (n: number) => String(n).padStart(2, '0');
+  if (days > 0) return `${days}d ${pad(hours)}:${pad(mins)}:${pad(secs)}`;
   return `${pad(hours)}:${pad(mins)}:${pad(secs)}`;
 }
 

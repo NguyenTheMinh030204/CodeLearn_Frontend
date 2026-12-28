@@ -91,6 +91,7 @@ export function FloatingAiWidget() {
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const hydratedUserRef = useRef<string | null>(null);
+  const hasUserDraggedRef = useRef(false);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
   const isHiddenRoute =
@@ -147,13 +148,24 @@ export function FloatingAiWidget() {
       : [{ value: 'Tutor', label: 'Gia sư' }];
 
   useEffect(() => {
-    const handleResize = () => {
+    if (!showGreeting || open) return;
+    const timer = window.setTimeout(() => setShowGreeting(false), 5000);
+    return () => window.clearTimeout(timer);
+  }, [showGreeting, open]);
+
+  useEffect(() => {
+    const syncPosition = () => {
       const w = open ? Math.min(400, window.innerWidth - 16) : 56;
       const h = open ? Math.min(540, window.innerHeight * 0.84) : 56;
+      if (!open && !hasUserDraggedRef.current) {
+        setPos(clampPosition(window.innerWidth - 80, window.innerHeight - 92, w, h));
+        return;
+      }
       setPos((prev) => clampPosition(prev.x, prev.y, w, h));
     };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    syncPosition();
+    window.addEventListener('resize', syncPosition);
+    return () => window.removeEventListener('resize', syncPosition);
   }, [open]);
 
   // Tự khôi phục cuộc hội thoại gần nhất khi người dùng mở widget lần đầu trong phiên.
@@ -237,6 +249,7 @@ export function FloatingAiWidget() {
       const dy = ev.clientY - dragRef.current.startY;
       if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
         dragRef.current.moved = true;
+        hasUserDraggedRef.current = true;
       }
       setPos(
         clampPosition(dragRef.current.originX + dx, dragRef.current.originY + dy, width, height)

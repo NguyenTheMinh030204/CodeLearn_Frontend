@@ -600,6 +600,50 @@ export function CourseDetailPage() {
           </div>
         </aside>
       </div>
+
+      {/* Mobile Sticky Bottom CTA */}
+      <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-[var(--color-hairline)] bg-[var(--color-surface)]/95 backdrop-blur-sm px-4 py-3 shadow-[0_-6px_20px_rgba(15,23,42,0.08)]">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[13px] font-semibold text-[var(--color-ink)] truncate">
+              {course.title}
+            </p>
+            <p className="text-[11.5px] text-[var(--color-stone)]">
+              {course.isEnrolled
+                ? `${course.completedLessonsCount}/${course.lessonCount} bài học`
+                : `${course.lessonCount} bài học • Miễn phí`}
+            </p>
+          </div>
+          {course.isEnrolled && nextIncompleteLesson ? (
+            <Button
+              size="sm"
+              className="shrink-0"
+              leftIcon={<PlayCircle className="h-4 w-4" />}
+              onClick={() => navigate(ROUTES.CLIENT.LESSON_LEARNING(nextIncompleteLesson.id))}
+            >
+              Tiếp tục học
+            </Button>
+          ) : isAdmin && firstLesson ? (
+            <Button
+              size="sm"
+              className="shrink-0"
+              leftIcon={<PlayCircle className="h-4 w-4" />}
+              onClick={() => navigate(ROUTES.CLIENT.LESSON_LEARNING(firstLesson.id))}
+            >
+              Xem trước
+            </Button>
+          ) : !course.isEnrolled ? (
+            <Button
+              size="sm"
+              className="shrink-0"
+              onClick={handleEnroll}
+              loading={enrolling}
+            >
+              Đăng ký ngay
+            </Button>
+          ) : null}
+        </div>
+      </div>
     </div>
   );
 }
