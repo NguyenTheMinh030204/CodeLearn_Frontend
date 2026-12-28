@@ -15,9 +15,7 @@ import {
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { ROUTES } from '@/app/routes/route-paths';
-import homeHeroBgUrl from '@/assets/images/home-hero-bg.webp';
-import homePracticeBgUrl from '@/assets/images/home-practice-bg.webp';
-import { CodeShowcase } from '@/features/client/components/CodeShowcase';
+import { CodeShowcase, type CodeShowcaseTab } from '@/features/client/components/CodeShowcase';
 import { CourseIllustration } from '@/features/client/components/CourseIllustration';
 import { HomeAiShowcase } from '@/features/client/components/HomeAiShowcase';
 import { getProblemDifficultyLabel } from '@/shared/types/judge.types';
@@ -43,7 +41,14 @@ import { formatCourseDuration } from '@/shared/utils/format';
 
 const MAX_HOME_COURSES = 6;
 
-const HERO_SNIPPET = `#include <iostream>
+const HERO_CODE_TABS: CodeShowcaseTab[] = [
+  {
+    id: 'cpp',
+    label: 'C++',
+    filename: 'two_sum.cpp',
+    language: 'C++ 17',
+    output: '[0, 1]',
+    code: `#include <iostream>
 #include <unordered_map>
 #include <vector>
 using namespace std;
@@ -51,12 +56,75 @@ using namespace std;
 pair<int, int> twoSum(const vector<int>& a, int target) {
     unordered_map<int, int> seen;
     for (int i = 0; i < (int)a.size(); ++i) {
-        int need = target - a[i];
+        int need = __CHALLENGE__;
         if (seen.count(need)) return {seen[need], i};
         seen[a[i]] = i;
     }
     return {-1, -1};
-}`;
+}`,
+    challenge: {
+      prompt: 'Thử thách 10s — Chọn biểu thức tìm giá trị còn thiếu:',
+      placeholder: '__CHALLENGE__',
+      options: [
+        { id: 'cpp-ok', code: 'target - a[i]', isCorrect: true, output: '[0, 1]' },
+        { id: 'cpp-w1', code: 'target + a[i]', isCorrect: false, output: '[-1, -1]' },
+        { id: 'cpp-w2', code: 'a[i] - target', isCorrect: false, output: '[-1, -1]' },
+      ],
+    },
+  },
+  {
+    id: 'python',
+    label: 'Python',
+    filename: 'two_sum.py',
+    language: 'Python 3',
+    output: '[0, 1]',
+    code: `def two_sum(nums: list[int], target: int) -> list[int]:
+    seen: dict[int, int] = {}
+    for i, num in enumerate(nums):
+        need = __CHALLENGE__
+        if need in seen:
+            return [seen[need], i]
+        seen[num] = i
+    return [-1, -1]`,
+    challenge: {
+      prompt: 'Thử thách 10s — Chọn biểu thức tìm giá trị còn thiếu:',
+      placeholder: '__CHALLENGE__',
+      options: [
+        { id: 'py-ok', code: 'target - num', isCorrect: true, output: '[0, 1]' },
+        { id: 'py-w1', code: 'target + num', isCorrect: false, output: '[-1, -1]' },
+        { id: 'py-w2', code: 'num - target', isCorrect: false, output: '[-1, -1]' },
+      ],
+    },
+  },
+  {
+    id: 'csharp',
+    label: 'C#',
+    filename: 'TwoSum.cs',
+    language: 'C# (.NET)',
+    output: '[0, 1]',
+    code: `public class Solution {
+    public int[] TwoSum(int[] nums, int target) {
+        var seen = new Dictionary<int, int>();
+        for (int i = 0; i < nums.Length; i++) {
+            int need = __CHALLENGE__;
+            if (seen.TryGetValue(need, out int idx))
+                return new[] { idx, i };
+            seen[nums[i]] = i;
+        }
+        return Array.Empty<int>();
+    }
+}`,
+    challenge: {
+      prompt: 'Thử thách 10s — Chọn biểu thức tìm giá trị còn thiếu:',
+      placeholder: '__CHALLENGE__',
+      options: [
+        { id: 'cs-ok', code: 'target - nums[i]', isCorrect: true, output: '[0, 1]' },
+        { id: 'cs-w1', code: 'target + nums[i]', isCorrect: false, output: '[]' },
+        { id: 'cs-w2', code: 'nums[i] - target', isCorrect: false, output: '[]' },
+      ],
+    },
+  },
+];
 
 const PRACTICE_HIGHLIGHTS = [
   'Trình soạn thảo mã nguồn trực tuyến hỗ trợ đa ngôn ngữ theo từng danh mục.',
@@ -71,6 +139,7 @@ export function ClientHomePage() {
   const [problems, setProblems] = useState<ProblemListItem[]>([]);
   const [roadmaps, setRoadmaps] = useState<RoadmapItem[]>([]);
   const [streakInfo, setStreakInfo] = useState<ActivityHeatmapData | null>(null);
+  const [selectedTrackId, setSelectedTrackId] = useState<string>('all');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -146,9 +215,15 @@ export function ClientHomePage() {
     return picked;
   }, [categories, courses, coursesByCategory]);
 
+  const trackCourses = useMemo(() => {
+    if (selectedTrackId === 'all') return featuredCourses;
+    return (coursesByCategory.get(selectedTrackId) ?? []).slice(0, MAX_HOME_COURSES);
+  }, [selectedTrackId, featuredCourses, coursesByCategory]);
+
   if (loading) return <PageSkeleton />;
 
   const popularProblems = problems.slice(0, 5);
+  const spotlightProblem = problems.find((p) => !p.isSolved) ?? problems[0] ?? null;
 
   const showKeepStreakHint =
     Boolean(user) &&
@@ -159,164 +234,152 @@ export function ClientHomePage() {
   return (
     <div className="space-y-14 sm:space-y-16">
       <div className="space-y-4">
-        {/* 1. Hero Section — Developer workspace background + Deep Navy & Dark Indigo overlay */}
-        <section className="relative overflow-hidden rounded-[16px] border border-[#7655E8]/35 ring-1 ring-white/10 bg-[#0B1020] text-[#F8FAFC] p-6 sm:p-8 lg:p-10 shadow-[0_14px_36px_-12px_rgba(11,16,32,0.55)]">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-          <img
-            src={homeHeroBgUrl}
-            alt=""
-            decoding="async"
-            fetchPriority="high"
-            className="h-full w-full object-cover object-center scale-[1.04] blur-[2px] brightness-[0.86]"
-          />
-          <div
-            className="absolute inset-0"
-            style={{
-              backgroundImage:
-                'radial-gradient(ellipse 60% 55% at 12% 18%, rgba(118, 85, 232, 0.22), transparent 68%), radial-gradient(ellipse 45% 45% at 88% 82%, rgba(56, 189, 248, 0.12), transparent 70%), linear-gradient(110deg, rgba(11, 16, 32, 0.80) 0%, rgba(23, 21, 47, 0.64) 52%, rgba(11, 16, 32, 0.74) 100%)',
-            }}
-          />
-        </div>
+        {/* 1. Hero Section — Deep Slate Blueprint (tương phản cao, không blur/gradient kiểu AI) */}
+        <section
+          className="relative overflow-hidden rounded-[16px] border border-[#2E2656] bg-[#131024] text-[#F8FAFC] p-6 sm:p-8 lg:p-10 shadow-md"
+          style={{
+            backgroundImage:
+              'linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px), linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px)',
+            backgroundSize: '28px 28px',
+          }}
+        >
+          <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+            <div className="lg:col-span-6 min-w-0 flex flex-col items-start text-left space-y-5">
+              <div className="inline-flex flex-wrap items-center gap-2 px-3 py-1 rounded-full border border-white/15 bg-white/5 text-[12px] font-medium text-[#CBD5E1]">
+                <span className="h-2 w-2 rounded-full bg-[#4ADE80]" />
+                {user ? (
+                  <span>Xin chào, {user.fullName}</span>
+                ) : (
+                  <span className="font-mono">
+                    {courses.length} khóa học • {problems.length} bài tập chấm tự động
+                  </span>
+                )}
+              </div>
 
-        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-          <div className="lg:col-span-6 min-w-0 flex flex-col items-center text-center space-y-5">
-            {user && (
-              <p className="text-[13px] font-medium text-[#38BDF8]">
-                Chào mừng trở lại, {user.fullName}
+              <h1 className="text-[32px] sm:text-[40px] lg:text-[44px] font-extrabold tracking-[-0.03em] text-white leading-[1.15] max-w-[540px]">
+                {user && activeCourse ? (
+                  <>
+                    Tiếp tục hành trình
+                    <br />
+                    <span className="text-[#C4B5FD]">làm chủ lập trình.</span>
+                  </>
+                ) : (
+                  <>
+                    Học lập trình bài bản,
+                    <br />
+                    <span className="text-[#C4B5FD]">thực hành thực chiến.</span>
+                  </>
+                )}
+              </h1>
+
+              <p className="text-[15px] sm:text-[16px] text-[#CBD5E1] leading-[1.65] max-w-[490px]">
+                Lộ trình rõ ràng theo từng chương, trình soạn thảo code trực tuyến với bộ test tự
+                động và theo dõi tiến độ học tập hằng ngày.
               </p>
-            )}
 
-            <h1 className="text-[34px] sm:text-[42px] lg:text-[46px] font-extrabold tracking-[-0.03em] text-white leading-[1.12] max-w-[540px] drop-shadow-[0_4px_16px_rgba(11,16,32,0.9)]">
-              {user && activeCourse ? (
-                <>
-                  Tiếp tục hành trình
-                  <br />
-                  <span className="bg-gradient-to-r from-[#C4B5FD] via-[#9B6DFF] to-[#38BDF8] bg-clip-text text-transparent">
-                    làm chủ lập trình.
-                  </span>
-                </>
-              ) : (
-                <>
-                  Làm chủ lập trình,
-                  <br />
-                  <span className="bg-gradient-to-r from-[#C4B5FD] via-[#9B6DFF] to-[#38BDF8] bg-clip-text text-transparent">
-                    bắt đầu từ hôm nay.
-                  </span>
-                </>
+              {/* Bento gọn: Chuỗi ngày học + Khóa học đang dở */}
+              {user && (showKeepStreakHint || activeCourse) && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-[520px]">
+                  {activeCourse && (
+                    <Link
+                      to={ROUTES.CLIENT.COURSE_DETAIL(activeCourse.id)}
+                      className={cn(
+                        'block rounded-[10px] border border-white/15 bg-white/5 hover:border-[#A78BFA] p-3.5 transition-colors',
+                        !showKeepStreakHint && 'sm:col-span-2'
+                      )}
+                    >
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <span className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-[#C4B5FD]">
+                          <PlayCircle className="h-3.5 w-3.5" />
+                          Học tiếp
+                        </span>
+                        <span className="text-[11.5px] font-mono text-[#94A3B8]">
+                          {activeCourse.completedLessonsCount}/{activeCourse.lessonCount} bài
+                        </span>
+                      </div>
+                      <p className="text-[13.5px] font-semibold text-white truncate mb-2">
+                        {activeCourse.title}
+                      </p>
+                      <div className="h-1.5 w-full rounded-full bg-white/15 overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-[#8B5CF6] transition-all"
+                          style={{
+                            width: `${
+                              activeCourse.lessonCount > 0
+                                ? Math.round(
+                                    (activeCourse.completedLessonsCount / activeCourse.lessonCount) *
+                                      100
+                                  )
+                                : 0
+                            }%`,
+                          }}
+                        />
+                      </div>
+                    </Link>
+                  )}
+
+                  {showKeepStreakHint && streakInfo && (
+                    <Link
+                      to={
+                        activeCourse
+                          ? ROUTES.CLIENT.COURSE_DETAIL(activeCourse.id)
+                          : ROUTES.CLIENT.PROBLEMS
+                      }
+                      className="flex flex-col justify-between rounded-[10px] border border-[#F59E0B]/50 bg-[#451A03]/70 hover:border-[#FBBF24] p-3.5 transition-colors"
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className="h-6 w-6 rounded-[6px] bg-[#F59E0B] text-[#0B1020] flex items-center justify-center shrink-0">
+                          <Flame className="h-3.5 w-3.5" />
+                        </span>
+                        <span className="text-[13px] font-bold text-[#FDE68A]">
+                          Chuỗi {streakInfo.currentStreak} ngày
+                        </span>
+                      </div>
+                      <p className="text-[12px] text-[#FEF3C7]/90 mt-1.5 leading-snug">
+                        Hoàn thành 1 bài hôm nay để giữ chuỗi.
+                      </p>
+                    </Link>
+                  )}
+                </div>
               )}
-            </h1>
 
-            <p className="text-[15.5px] sm:text-[16.5px] text-[#E2E8F0] leading-[1.68] max-w-[490px] drop-shadow-[0_1px_6px_rgba(11,16,32,0.8)]">
-              Khám phá kiến thức bài bản, thực hành qua các bài tập chấm tự động và phát triển kỹ
-              năng lập trình với sự đồng hành của trí tuệ nhân tạo.
-            </p>
-
-            {/* Streak reminder callout — đặt ngay trong Hero để người dùng thấy ngay khi vào trang */}
-            {showKeepStreakHint && streakInfo && (
-              <Link
-                to={
-                  activeCourse
-                    ? ROUTES.CLIENT.COURSE_DETAIL(activeCourse.id)
-                    : ROUTES.CLIENT.PROBLEMS
-                }
-                className="flex items-center justify-between gap-3 w-full max-w-[460px] text-left rounded-[10px] border border-[#F59E0B]/70 bg-[#451A03]/85 hover:border-[#FBBF24] hover:bg-[#451A03] px-3.5 py-2.5 transition-colors shadow-sm"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <span className="h-8 w-8 rounded-[8px] bg-[#F59E0B] text-[#0B1020] flex items-center justify-center shrink-0">
-                    <Flame className="h-4 w-4" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-[13px] font-bold text-[#FDE68A] leading-tight">
-                      Đang giữ chuỗi {streakInfo.currentStreak} ngày
-                    </p>
-                    <p className="text-[12px] text-[#FEF3C7]/90 leading-snug mt-0.5">
-                      Hoàn thành 1 bài học hoặc nộp 1 bài tập hôm nay để nối dài chuỗi.
-                    </p>
-                  </div>
-                </div>
-                <span className="shrink-0 rounded-[6px] bg-[#F59E0B] text-[#0B1020] px-2.5 py-1 text-[12px] font-semibold">
-                  Học ngay
-                </span>
-              </Link>
-            )}
-
-            {/* Personalized continue-learning bar for authenticated learners */}
-            {user && activeCourse && (
-              <Link
-                to={ROUTES.CLIENT.COURSE_DETAIL(activeCourse.id)}
-                className="block w-full max-w-[460px] text-left rounded-[10px] border border-[#9B6DFF]/40 bg-[#0B1020]/90 hover:border-[#9B6DFF] p-3.5 transition-colors shadow-sm"
-              >
-                <div className="flex items-center justify-between gap-2 mb-2">
-                  <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-[#38BDF8]">
-                    <PlayCircle className="h-3.5 w-3.5" />
-                    Đang học gần đây
-                  </span>
-                  <span className="text-[11.5px] text-[#CBD5E1]">
-                    {activeCourse.completedLessonsCount}/{activeCourse.lessonCount} bài học
-                  </span>
-                </div>
-                <p className="text-[14px] font-semibold text-white truncate mb-2">
-                  {activeCourse.title}
-                </p>
-                <div className="h-1.5 w-full rounded-full bg-white/15 overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-[#9B6DFF] transition-all"
-                    style={{
-                      width: `${
-                        activeCourse.lessonCount > 0
-                          ? Math.round(
-                              (activeCourse.completedLessonsCount / activeCourse.lessonCount) * 100
-                            )
-                          : 0
-                      }%`,
-                    }}
-                  />
-                </div>
-              </Link>
-            )}
-
-            <div className="flex flex-wrap items-center justify-center gap-3.5 pt-2">
-              <Link
-                to={
-                  user && activeCourse
-                    ? ROUTES.CLIENT.COURSE_DETAIL(activeCourse.id)
-                    : ROUTES.CLIENT.COURSES
-                }
-              >
-                <Button
-                  size="lg"
-                  leftIcon={<Compass className="h-4 w-4" />}
-                  className="h-11 px-6 text-[15px] font-semibold bg-[#7655E8] hover:bg-[#9B6DFF] text-white border-transparent"
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <Link
+                  to={
+                    user && activeCourse
+                      ? ROUTES.CLIENT.COURSE_DETAIL(activeCourse.id)
+                      : ROUTES.CLIENT.COURSES
+                  }
                 >
-                  {user && activeCourse ? 'Tiếp tục học' : 'Khám phá khóa học'}
-                </Button>
-              </Link>
-              <Link to={ROUTES.CLIENT.PROBLEMS}>
-                <Button
-                  variant="ghost"
-                  size="lg"
-                  rightIcon={<ArrowRight className="h-4 w-4" />}
-                  className="h-11 px-6 text-[15px] font-semibold !bg-white !text-[#0B1020] hover:!bg-[#EDE9FE] hover:!text-[#17152F] border-transparent"
-                >
-                  Bắt đầu luyện tập
-                </Button>
-              </Link>
+                  <Button size="lg" leftIcon={<Compass className="h-4 w-4" />}>
+                    {user && activeCourse ? 'Tiếp tục học' : 'Khám phá khóa học'}
+                  </Button>
+                </Link>
+                <Link to={ROUTES.CLIENT.PROBLEMS}>
+                  <Button
+                    variant="ghost"
+                    size="lg"
+                    rightIcon={<ArrowRight className="h-4 w-4" />}
+                    className="!bg-white !text-[#131024] hover:!bg-[#EDE9FE] border-transparent font-semibold"
+                  >
+                    Bắt đầu luyện tập
+                  </Button>
+                </Link>
+              </div>
+            </div>
+
+            <div className="lg:col-span-6 min-w-0">
+              <CodeShowcase
+                tabs={HERO_CODE_TABS}
+                animated
+                caption="Two Sum — Nhấn Chạy mẫu để kiểm thử"
+              />
             </div>
           </div>
-
-          <div className="lg:col-span-6 min-w-0">
-            <CodeShowcase
-              filename="two_sum.cpp"
-              language="C++ 17"
-              code={HERO_SNIPPET}
-              caption="Minh họa trình soạn thảo & chấm bài trực tuyến"
-            />
-          </div>
-        </div>
-      </section>
+        </section>
       </div>
 
-      {/* 2. Featured Courses Showcase — Khóa học nổi bật (6 khóa / 2 hàng gọn gàng) */}
+      {/* 2. Featured Courses Showcase + Track Explorer */}
       <section aria-labelledby="home-courses-heading" className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div className="space-y-1">
@@ -327,22 +390,67 @@ export function ClientHomePage() {
               id="home-courses-heading"
               className="text-[22px] sm:text-[24px] font-bold tracking-tight text-[#171329] dark:text-[#F8FAFC]"
             >
-              Khóa học nổi bật
+              Khám phá theo nhánh công nghệ
             </h2>
             <p className="text-[14px] text-[#475569] dark:text-[#94A3B8]">
-              Các khóa học tiêu biểu từ nền tảng đến chuyên sâu. Xem và lọc đầy đủ theo danh mục tại trang Khóa học.
+              Chọn nhanh lĩnh vực bạn quan tâm hoặc xem toàn bộ khóa học từ nền tảng đến chuyên sâu.
             </p>
           </div>
           <Link
-            to={ROUTES.CLIENT.COURSES}
+            to={
+              selectedTrackId === 'all'
+                ? ROUTES.CLIENT.COURSES
+                : `${ROUTES.CLIENT.COURSES}?category=${encodeURIComponent(selectedTrackId)}`
+            }
             className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[#6D28D9] dark:text-[#C4B5FD] hover:underline shrink-0"
           >
-            <span>Xem tất cả {courses.length} khóa học</span>
+            <span>
+              {selectedTrackId === 'all'
+                ? `Xem tất cả ${courses.length} khóa học`
+                : 'Xem tất cả trong nhánh này'}
+            </span>
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
 
-        {featuredCourses.length === 0 ? (
+        {categories.length > 0 && (
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-thin">
+            <button
+              type="button"
+              onClick={() => setSelectedTrackId('all')}
+              className={cn(
+                'shrink-0 px-3.5 py-1.5 rounded-full text-[13px] font-medium border transition-colors cursor-pointer',
+                selectedTrackId === 'all'
+                  ? 'border-[#6D28D9] bg-[#6D28D9] text-white dark:border-[#8B5CF6] dark:bg-[#8B5CF6]'
+                  : 'border-[var(--color-hairline)] bg-[var(--color-surface)] text-[var(--color-stone)] hover:text-[var(--color-ink)] hover:border-[#6D28D9]/40'
+              )}
+            >
+              Tất cả ({courses.length})
+            </button>
+            {categories.map((cat) => {
+              const count = coursesByCategory.get(cat.id)?.length ?? 0;
+              if (count === 0) return null;
+              const active = selectedTrackId === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setSelectedTrackId(cat.id)}
+                  className={cn(
+                    'shrink-0 px-3.5 py-1.5 rounded-full text-[13px] font-medium border transition-colors cursor-pointer',
+                    active
+                      ? 'border-[#6D28D9] bg-[#6D28D9] text-white dark:border-[#8B5CF6] dark:bg-[#8B5CF6]'
+                      : 'border-[var(--color-hairline)] bg-[var(--color-surface)] text-[var(--color-stone)] hover:text-[var(--color-ink)] hover:border-[#6D28D9]/40'
+                  )}
+                >
+                  {cat.name} ({count})
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {trackCourses.length === 0 ? (
           <EmptyState
             title="Chưa có khóa học để hiển thị"
             description="Các khóa học lập trình sẽ xuất hiện tại đây sau khi được xuất bản."
@@ -350,7 +458,7 @@ export function ClientHomePage() {
         ) : (
           <div className="space-y-5">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {featuredCourses.map((course) => {
+              {trackCourses.map((course) => {
                 const theme = getCategoryTheme(course.categoryId);
                 return (
                   <Link
@@ -514,48 +622,85 @@ export function ClientHomePage() {
           )}
         </div>
 
-        <div className="lg:col-span-5 min-w-0 relative overflow-hidden rounded-[12px] border border-[#7655E8]/35 ring-1 ring-white/10 bg-[#17152F] text-[#F8FAFC] p-6 shadow-[0_14px_32px_-12px_rgba(11,16,32,0.5)]">
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-            <img
-              src={homePracticeBgUrl}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              className="h-full w-full object-cover object-center scale-[1.04] blur-[2px] brightness-[0.84]"
-            />
-            <div
-              className="absolute inset-0"
-              style={{
-                backgroundImage:
-                  'radial-gradient(ellipse 55% 50% at 85% 15%, rgba(56, 189, 248, 0.14), transparent 68%), radial-gradient(ellipse 50% 50% at 15% 90%, rgba(118, 85, 232, 0.2), transparent 70%), linear-gradient(155deg, rgba(11, 16, 32, 0.78) 0%, rgba(23, 21, 47, 0.68) 55%, rgba(11, 16, 32, 0.82) 100%)',
-              }}
-            />
-          </div>
-
-          <div className="relative z-10 space-y-5">
-            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-[#0B1020]/90 text-[#38BDF8] text-[12px] uppercase tracking-wider border border-[#38BDF8]/30 shadow-xs">
+        <div
+          className="lg:col-span-5 min-w-0 rounded-[12px] border border-[#1E293B] dark:border-[#362666] bg-[#0F172A] dark:bg-[#1A1333] text-[#F8FAFC] p-6"
+          style={{
+            backgroundImage:
+              'linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px)',
+            backgroundSize: '24px 24px',
+          }}
+        >
+          <div className="space-y-5">
+            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-white/5 text-[#A78BFA] text-[11.5px] font-mono uppercase tracking-wider border border-white/10">
               <Terminal className="h-3.5 w-3.5" />
-              <span>Môi trường thực hành</span>
+              <span>{spotlightProblem ? 'Thử thách gợi ý hôm nay' : 'Môi trường thực hành'}</span>
             </div>
-            <h3 className="text-[20px] font-semibold leading-snug text-white drop-shadow-[0_2px_8px_rgba(11,16,32,0.85)]">
-              Viết mã trực tiếp trên trình duyệt và kiểm chứng ngay với bộ test tự động.
-            </h3>
-            <ul className="space-y-2.5 text-[13.5px] text-[#E2E8F0] drop-shadow-[0_1px_5px_rgba(11,16,32,0.75)]">
+
+            {spotlightProblem ? (
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-[12px] px-2 py-0.5 rounded bg-white/10 text-[#C4B5FD]">
+                    {spotlightProblem.code}
+                  </span>
+                  <span className="text-[12px] px-2 py-0.5 rounded bg-[#16A34A]/20 text-[#4ADE80] font-medium">
+                    {getProblemDifficultyLabel(spotlightProblem.difficulty)}
+                  </span>
+                  <span className="text-[12px] text-[#94A3B8]">
+                    {spotlightProblem.timeLimitMs} ms
+                  </span>
+                </div>
+                <h3 className="text-[20px] font-semibold leading-snug text-white">
+                  {spotlightProblem.title}
+                </h3>
+                <p className="text-[13px] text-[#94A3B8]">
+                  Chủ đề: <span className="text-[#E2E8F0]">{spotlightProblem.categoryName}</span> •{' '}
+                  {spotlightProblem.allowedLanguageCount} ngôn ngữ hỗ trợ
+                </p>
+              </div>
+            ) : (
+              <h3 className="text-[20px] font-semibold leading-snug text-white">
+                Viết mã trực tiếp trên trình duyệt và kiểm chứng ngay với bộ test tự động.
+              </h3>
+            )}
+
+            <ul className="space-y-2.5 text-[13.5px] text-[#CBD5E1]">
               {PRACTICE_HIGHLIGHTS.map((item) => (
                 <li key={item} className="flex items-start gap-2.5">
-                  <CheckCircle2 className="h-4 w-4 text-[#38BDF8] shrink-0 mt-0.5" />
+                  <CheckCircle2 className="h-4 w-4 text-[#4ADE80] shrink-0 mt-0.5" />
                   <span>{item}</span>
                 </li>
               ))}
             </ul>
-            <Link to={ROUTES.CLIENT.PROBLEMS} className="inline-block pt-1">
-              <Button
-                rightIcon={<ArrowRight className="h-4 w-4" />}
-                className="bg-[#7655E8] hover:bg-[#9B6DFF] text-white border-transparent"
-              >
-                Khám phá bài tập
-              </Button>
-            </Link>
+
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+              {spotlightProblem && (
+                <Link
+                  to={ROUTES.CLIENT.PROBLEM_WORKSPACE(spotlightProblem.id)}
+                  onClick={(e) => {
+                    if (!user) {
+                      e.preventDefault();
+                      openAuthModal({
+                        mode: 'login',
+                        message: 'Vui lòng đăng nhập hoặc đăng ký để vào làm bài tập.',
+                        redirectTo: ROUTES.CLIENT.PROBLEM_WORKSPACE(spotlightProblem.id),
+                      });
+                    }
+                  }}
+                >
+                  <Button rightIcon={<ArrowRight className="h-4 w-4" />}>
+                    Mở IDE làm ngay
+                  </Button>
+                </Link>
+              )}
+              <Link to={ROUTES.CLIENT.PROBLEMS}>
+                <Button
+                  variant="ghost"
+                  className="!bg-white/10 !text-white hover:!bg-white/20 border-transparent"
+                >
+                  Tất cả bài tập
+                </Button>
+              </Link>
+            </div>
           </div>
         </div>
       </section>
