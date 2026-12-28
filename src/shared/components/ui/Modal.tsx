@@ -60,16 +60,16 @@ export function Modal({
       />
       <div
         className={cn(
-          'relative z-10 w-full bg-white border border-[#E5E5E5] rounded-[12px] shadow-lg flex flex-col max-h-[90vh] animate-modal-in',
+          'relative z-10 w-full bg-[var(--color-surface)] border border-[var(--color-hairline)] rounded-[12px] shadow-lg flex flex-col max-h-[90vh] animate-modal-in',
           sizeClasses[size]
         )}
       >
-        <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-[#EDEDED] shrink-0">
+        <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-[var(--color-hairline)] shrink-0">
           <div>
-            <h2 id="modal-title" className="text-[16px] font-semibold text-[#0A0A0A]">
+            <h2 id="modal-title" className="text-[16px] font-semibold text-[var(--color-ink)]">
               {title}
             </h2>
-            {description && <p className="text-[13px] text-[#5A5A5C] mt-0.5">{description}</p>}
+            {description && <p className="text-[13px] text-[var(--color-stone)] mt-0.5">{description}</p>}
           </div>
           <IconButton label="Đóng hộp thoại" onClick={onClose} size="sm">
             <X className="h-4 w-4" />
@@ -77,7 +77,7 @@ export function Modal({
         </div>
         <div className="p-5 overflow-y-auto">{children}</div>
         {footer && (
-          <div className="flex items-center justify-end gap-2.5 px-5 py-3.5 border-t border-[#EDEDED] bg-[#FAFAFA] rounded-b-[12px] shrink-0">
+          <div className="flex items-center justify-end gap-2.5 px-5 py-3.5 border-t border-[var(--color-hairline)] bg-[var(--color-surface-soft)] rounded-b-[12px] shrink-0">
             {footer}
           </div>
         )}

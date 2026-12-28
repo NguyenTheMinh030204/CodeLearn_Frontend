@@ -20,6 +20,8 @@ export interface TableProps<T> {
   emptyDescription?: string;
   onRowClick?: (row: T) => void;
   highlightedRowKey?: string;
+  selectedKeys?: Set<string>;
+  onSelectionChange?: (keys: Set<string>) => void;
   className?: string;
 }
 
@@ -32,10 +34,39 @@ export function Table<T>({
   emptyDescription = 'Chưa có bản ghi nào phù hợp với điều kiện lọc hiện tại.',
   onRowClick,
   highlightedRowKey,
+  selectedKeys,
+  onSelectionChange,
   className,
 }: TableProps<T>) {
+  const selectable = Boolean(selectedKeys && onSelectionChange);
+  const visibleKeys = data.map(rowKey);
+  const allVisibleSelected =
+    selectable && visibleKeys.length > 0 && visibleKeys.every((k) => selectedKeys!.has(k));
+
+  const toggleAllVisible = () => {
+    if (!selectedKeys || !onSelectionChange) return;
+    const next = new Set(selectedKeys);
+    if (allVisibleSelected) {
+      visibleKeys.forEach((k) => next.delete(k));
+    } else {
+      visibleKeys.forEach((k) => next.add(k));
+    }
+    onSelectionChange(next);
+  };
+
+  const toggleOne = (key: string) => {
+    if (!selectedKeys || !onSelectionChange) return;
+    const next = new Set(selectedKeys);
+    if (next.has(key)) {
+      next.delete(key);
+    } else {
+      next.add(key);
+    }
+    onSelectionChange(next);
+  };
+
   if (loading) {
-    return <TableSkeleton rows={5} cols={columns.length} />;
+    return <TableSkeleton rows={5} cols={columns.length + (selectable ? 1 : 0)} />;
   }
 
   if (data.length === 0) {
@@ -43,16 +74,27 @@ export function Table<T>({
   }
 
   return (
-    <div className={cn('w-full overflow-x-auto border border-[#E5E5E5] rounded-[8px] bg-white', className)}>
+    <div className={cn('w-full overflow-x-auto border border-[var(--color-hairline)] rounded-[8px] bg-[var(--color-surface)]', className)}>
       <table className="w-full border-collapse text-left text-[14px]">
         <thead>
-          <tr className="bg-[#FAFAFA] border-b border-[#E5E5E5]">
+          <tr className="bg-[var(--color-surface-soft)] border-b border-[var(--color-hairline)]">
+            {selectable && (
+              <th className="w-10 px-3 py-2.5 text-center">
+                <input
+                  type="checkbox"
+                  checked={allVisibleSelected}
+                  onChange={toggleAllVisible}
+                  aria-label="Chọn tất cả dòng trên trang"
+                  className="h-4 w-4 rounded border-[var(--color-hairline)] accent-[var(--color-brand)] cursor-pointer"
+                />
+              </th>
+            )}
             {columns.map((col) => (
               <th
                 key={col.key}
                 style={col.width ? { width: col.width } : undefined}
                 className={cn(
-                  'px-4 py-2.5 text-[12px] font-semibold text-[#5A5A5C] uppercase tracking-wider whitespace-nowrap',
+                  'px-4 py-2.5 text-[12px] font-semibold text-[var(--color-stone)] uppercase tracking-wider whitespace-nowrap',
                   col.align === 'center' && 'text-center',
                   col.align === 'right' && 'text-right'
                 )}
@@ -62,25 +104,41 @@ export function Table<T>({
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-[#EDEDED]">
+        <tbody className="divide-y divide-[var(--color-hairline-soft)]">
           {data.map((row) => {
             const key = rowKey(row);
             const isHighlighted = highlightedRowKey === key;
+            const isSelected = selectable && selectedKeys!.has(key);
             return (
               <tr
                 key={key}
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
                 className={cn(
-                  'transition-colors hover:bg-[#F5F3FF]/60 dark:hover:bg-[#2E1F59]/60',
+                  'transition-colors hover:bg-[var(--color-brand-50)]/70',
                   onRowClick && 'cursor-pointer',
-                  isHighlighted && 'bg-[#E6FBF5]/60'
+                  isSelected && 'bg-[var(--color-brand-soft)]/50',
+                  isHighlighted && 'bg-[#E6FBF5]/60 dark:bg-[#052E16]/40'
                 )}
               >
+                {selectable && (
+                  <td
+                    className="px-3 py-3 text-center align-middle"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={isSelected}
+                      onChange={() => toggleOne(key)}
+                      aria-label={`Chọn dòng ${key}`}
+                      className="h-4 w-4 rounded border-[var(--color-hairline)] accent-[var(--color-brand)] cursor-pointer"
+                    />
+                  </td>
+                )}
                 {columns.map((col) => (
                   <td
                     key={col.key}
                     className={cn(
-                      'px-4 py-3 text-[#1C1C1E] align-middle',
+                      'px-4 py-3 text-[var(--color-ink)] align-middle',
                       col.align === 'center' && 'text-center',
                       col.align === 'right' && 'text-right'
                     )}

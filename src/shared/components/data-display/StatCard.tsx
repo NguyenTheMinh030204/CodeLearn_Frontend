@@ -26,27 +26,27 @@ export function StatCard({ label, value, subtext, icon, accent, to, className }:
       )}
     >
       <div className="min-w-0">
-        <p className="text-[13px] font-medium text-[#5A5A5C] truncate inline-flex items-center gap-1 max-w-full">
+        <p className="text-[13px] font-medium text-[var(--color-stone)] truncate inline-flex items-center gap-1 max-w-full">
           <span className="truncate">{label}</span>
           {to && (
-            <ArrowUpRight className="h-3.5 w-3.5 text-[#94A3B8] opacity-0 group-hover:opacity-100 group-hover:text-[#6D28D9] transition-opacity shrink-0" />
+            <ArrowUpRight className="h-3.5 w-3.5 text-[var(--color-muted)] opacity-0 group-hover:opacity-100 group-hover:text-[var(--color-primary)] transition-opacity shrink-0" />
           )}
         </p>
         <p
           className={cn(
-            'text-[24px] font-semibold tracking-tight mt-1 leading-tight',
-            accent ? 'text-[#008C6B]' : 'text-[#0A0A0A]'
+            'text-[24px] font-semibold tracking-tight mt-1 leading-tight tabular-nums',
+            accent ? 'text-[var(--color-primary)]' : 'text-[var(--color-ink)]'
           )}
         >
           {value}
         </p>
-        {subtext && <p className="text-[12px] text-[#888888] mt-1 truncate">{subtext}</p>}
+        {subtext && <p className="text-[12px] text-[var(--color-muted)] mt-1 truncate">{subtext}</p>}
       </div>
       {icon && (
         <div
           className={cn(
-            'h-9 w-9 rounded-[8px] bg-[#F7F7F7] border border-[#EDEDED] text-[#3A3A3C] flex items-center justify-center shrink-0',
-            to && 'transition-colors group-hover:border-[#C4B5FD] group-hover:text-[#6D28D9]'
+            'h-9 w-9 rounded-[8px] bg-[var(--color-surface-soft)] border border-[var(--color-hairline)] text-[var(--color-charcoal)] flex items-center justify-center shrink-0',
+            to && 'transition-colors group-hover:border-[var(--color-brand-300)] group-hover:text-[var(--color-primary)]'
           )}
         >
           {icon}

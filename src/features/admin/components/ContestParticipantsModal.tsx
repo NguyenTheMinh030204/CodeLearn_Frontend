@@ -183,14 +183,14 @@ export function ContestParticipantsModal({
         size="xl"
       >
         <div className="space-y-4">
-          <div className="flex items-center gap-2 border-b border-[#EDEDED] pb-2">
+          <div className="flex items-center gap-2 border-b border-[var(--color-hairline)] pb-2">
             <button
               type="button"
               onClick={() => setModalTab('participants')}
               className={`px-3 py-1.5 rounded-[7px] text-[13px] font-medium transition-colors cursor-pointer ${
                 modalTab === 'participants'
                   ? 'bg-[#6D28D9] text-white'
-                  : 'text-[#5A5A5C] hover:bg-[#F5F3FF]'
+                  : 'text-[var(--color-stone)] hover:bg-[#F5F3FF]'
               }`}
             >
               Danh sách & Tiến độ
@@ -201,7 +201,7 @@ export function ContestParticipantsModal({
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[7px] text-[13px] font-medium transition-colors cursor-pointer ${
                 modalTab === 'proctoring'
                   ? 'bg-[#6D28D9] text-white'
-                  : 'text-[#5A5A5C] hover:bg-[#F5F3FF]'
+                  : 'text-[var(--color-stone)] hover:bg-[#F5F3FF]'
               }`}
             >
               <ShieldAlert className="h-3.5 w-3.5" />
@@ -211,19 +211,19 @@ export function ContestParticipantsModal({
 
           {modalTab === 'proctoring' ? (
             loadingProctoring && !proctoring ? (
-              <div className="py-10 text-center text-[13px] text-[#888888]">
+              <div className="py-10 text-center text-[13px] text-[var(--color-muted)]">
                 Đang tải dữ liệu giám sát...
               </div>
             ) : proctoring ? (
               <div className="space-y-4">
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                  <div className="rounded-[8px] border border-[#EDEDED] bg-[#FAFAFA] p-3">
+                  <div className="rounded-[8px] border border-[var(--color-hairline)] bg-[var(--color-surface-soft)] p-3">
                     <p className="text-[11.5px] text-[#64748B]">Tổng thí sinh</p>
-                    <p className="text-[18px] font-bold text-[#0F172A]">{proctoring.totalParticipants}</p>
+                    <p className="text-[18px] font-bold text-[var(--color-ink)]">{proctoring.totalParticipants}</p>
                   </div>
-                  <div className="rounded-[8px] border border-[#EDEDED] bg-[#FAFAFA] p-3">
+                  <div className="rounded-[8px] border border-[var(--color-hairline)] bg-[var(--color-surface-soft)] p-3">
                     <p className="text-[11.5px] text-[#64748B]">Tổng lượt vi phạm</p>
-                    <p className="text-[18px] font-bold text-[#0F172A]">{proctoring.totalViolations}</p>
+                    <p className="text-[18px] font-bold text-[var(--color-ink)]">{proctoring.totalViolations}</p>
                   </div>
                   <div className="rounded-[8px] border border-[#FDE68A] bg-[#FFFBEB] p-3">
                     <p className="text-[11.5px] text-[#92400E]">Đang cảnh báo</p>
@@ -236,7 +236,7 @@ export function ContestParticipantsModal({
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[12.5px] text-[#5A5A5C]">
+                  <span className="text-[12.5px] text-[var(--color-stone)]">
                     Trạng thái giám sát:{' '}
                     <strong>{proctoring.requireProctoring ? 'Đang bật' : 'Đang tắt'}</strong> • Ngưỡng khóa:{' '}
                     <strong>{proctoring.maxViolations} lần</strong>
@@ -259,7 +259,7 @@ export function ContestParticipantsModal({
                     description="Chưa có thí sinh nào phù hợp với bộ lọc hiện tại."
                   />
                 ) : (
-                  <div className="max-h-[46vh] overflow-y-auto rounded-[8px] border border-[#EDEDED] divide-y divide-[#EDEDED]">
+                  <div className="max-h-[46vh] overflow-y-auto rounded-[8px] border border-[var(--color-hairline)] divide-y divide-[var(--color-hairline-soft)]">
                     {filteredProctoringParticipants.map((p) => (
                       <div
                         key={p.userId}
@@ -267,7 +267,7 @@ export function ContestParticipantsModal({
                       >
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
-                            <p className="text-[14px] font-medium text-[#0A0A0A] truncate">
+                            <p className="text-[14px] font-medium text-[var(--color-ink)] truncate">
                               {p.fullName}
                             </p>
                             <Badge
@@ -286,7 +286,7 @@ export function ContestParticipantsModal({
                                   : 'Bình thường'}
                             </Badge>
                           </div>
-                          <p className="text-[12px] text-[#888888] truncate">{maskEmail(p.email)}</p>
+                          <p className="text-[12px] text-[var(--color-muted)] truncate">{maskEmail(p.email)}</p>
                           {p.lastViolationAt && (
                             <p className="text-[11.5px] text-[#64748B] mt-0.5">
                               Vi phạm gần nhất: {p.lastViolationType} ({formatDateTime(p.lastViolationAt)})
@@ -330,13 +330,13 @@ export function ContestParticipantsModal({
             ) : null
           ) : (
             <>
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-[#EDEDED] bg-[#FAFAFA] px-4 py-2.5 text-[13px] text-[#5A5A5C]">
-            <span className="inline-flex items-center gap-1.5 font-medium text-[#0A0A0A]">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-[var(--color-hairline)] bg-[var(--color-surface-soft)] px-4 py-2.5 text-[13px] text-[var(--color-stone)]">
+            <span className="inline-flex items-center gap-1.5 font-medium text-[var(--color-ink)]">
               <Users className="h-4 w-4 text-[#6D28D9]" />
               Tổng {items.length} thí sinh đăng ký
             </span>
             <span>
-              Đã nộp bài: <strong className="text-[#0A0A0A]">{submittedCount}</strong> • Đã giải bài:{' '}
+              Đã nộp bài: <strong className="text-[var(--color-ink)]">{submittedCount}</strong> • Đã giải bài:{' '}
               <strong className="text-[#15803D]">{solvedAnyCount}</strong>
             </span>
           </div>
@@ -364,7 +364,7 @@ export function ContestParticipantsModal({
           {error ? (
             <ErrorState message={error} onRetry={loadParticipants} />
           ) : loading ? (
-            <div className="py-10 text-center text-[13px] text-[#888888]">
+            <div className="py-10 text-center text-[13px] text-[var(--color-muted)]">
               Đang tải danh sách thí sinh...
             </div>
           ) : filteredItems.length === 0 ? (
@@ -377,11 +377,11 @@ export function ContestParticipantsModal({
               }
             />
           ) : (
-            <div className="max-h-[52vh] overflow-y-auto rounded-[8px] border border-[#EDEDED] divide-y divide-[#EDEDED]">
+            <div className="max-h-[52vh] overflow-y-auto rounded-[8px] border border-[var(--color-hairline)] divide-y divide-[var(--color-hairline-soft)]">
               {filteredItems.map((item, idx) => (
                 <div
                   key={item.userId}
-                  className="flex flex-col md:flex-row md:items-center justify-between gap-3 px-4 py-3 hover:bg-[#FAFAFA] transition-colors"
+                  className="flex flex-col md:flex-row md:items-center justify-between gap-3 px-4 py-3 hover:bg-[var(--color-surface-soft)] transition-colors"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <span className="w-6 text-center text-[12px] font-semibold text-[#64748B] tabular-nums shrink-0">
@@ -389,11 +389,11 @@ export function ContestParticipantsModal({
                     </span>
                     <Avatar name={item.fullName} size="sm" />
                     <div className="min-w-0">
-                      <p className="text-[14px] font-medium text-[#0A0A0A] truncate">
+                      <p className="text-[14px] font-medium text-[var(--color-ink)] truncate">
                         {item.fullName}
                       </p>
-                      <p className="text-[12px] text-[#888888] truncate">{maskEmail(item.email)}</p>
-                      <p className="text-[11px] text-[#888888] mt-0.5">
+                      <p className="text-[12px] text-[var(--color-muted)] truncate">{maskEmail(item.email)}</p>
+                      <p className="text-[11px] text-[var(--color-muted)] mt-0.5">
                         Đăng ký: {formatDateTime(item.registeredAt)}
                         {item.lastSubmittedAt
                           ? ` • Nộp gần nhất: ${formatDateTime(item.lastSubmittedAt)}`
@@ -459,14 +459,14 @@ export function ContestParticipantsModal({
         size="md"
       >
         {loadingLogs ? (
-          <div className="py-8 text-center text-[13px] text-[#888888]">Đang tải nhật ký...</div>
+          <div className="py-8 text-center text-[13px] text-[var(--color-muted)]">Đang tải nhật ký...</div>
         ) : violationLogs.length === 0 ? (
           <EmptyState
             title="Chưa có vi phạm"
             description="Thí sinh này chưa ghi nhận vi phạm nào trong kỳ thi."
           />
         ) : (
-          <div className="max-h-[50vh] overflow-y-auto divide-y divide-[#EDEDED]">
+          <div className="max-h-[50vh] overflow-y-auto divide-y divide-[var(--color-hairline-soft)]">
             {violationLogs.map((log) => (
               <div key={log.id} className="py-2.5 space-y-0.5">
                 <div className="flex items-center justify-between gap-2">

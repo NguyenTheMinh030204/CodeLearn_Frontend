@@ -4,8 +4,8 @@ import type { SubmissionStatus } from '@/shared/types/judge.types';
 const STATUS_CONFIG: Record<string, { label: string; tone: BadgeTone }> = {
   Accepted: { label: 'Đạt', tone: 'success' },
   'Wrong Answer': { label: 'Sai kết quả', tone: 'error' },
-  'Compilation Error': { label: 'Lỗi biên dịch', tone: 'warning' },
-  'Runtime Error': { label: 'Lỗi khi chạy', tone: 'error' },
+  'Compilation Error': { label: 'Lỗi biên dịch', tone: 'purple' },
+  'Runtime Error': { label: 'Lỗi khi chạy', tone: 'orange' },
   'Time Limit Exceeded': { label: 'Quá thời gian', tone: 'warning' },
   'Memory Limit Exceeded': { label: 'Quá bộ nhớ', tone: 'warning' },
   'System Error': { label: 'Lỗi hệ thống', tone: 'error' },

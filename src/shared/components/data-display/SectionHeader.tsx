@@ -12,8 +12,8 @@ export function SectionHeader({ title, description, actions, className }: Sectio
   return (
     <div className={cn('flex items-center justify-between gap-3', className)}>
       <div>
-        <h2 className="text-[17px] font-semibold text-[#0A0A0A]">{title}</h2>
-        {description && <p className="text-[13px] text-[#5A5A5C] mt-0.5">{description}</p>}
+        <h2 className="text-[17px] font-semibold text-[var(--color-ink)]">{title}</h2>
+        {description && <p className="text-[13px] text-[var(--color-stone)] mt-0.5">{description}</p>}
       </div>
       {actions && <div className="flex items-center gap-2 shrink-0">{actions}</div>}
     </div>

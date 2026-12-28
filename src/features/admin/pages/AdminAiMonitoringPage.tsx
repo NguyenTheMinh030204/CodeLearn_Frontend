@@ -76,8 +76,8 @@ export function AdminAiMonitoringPage() {
       header: 'Bài học',
       render: (row) => (
         <div>
-          <p className="font-medium text-[#0A0A0A]">{row.title}</p>
-          <p className="text-[12px] text-[#888888]">{row.courseTitle}</p>
+          <p className="font-medium text-[var(--color-ink)]">{row.title}</p>
+          <p className="text-[12px] text-[var(--color-muted)]">{row.courseTitle}</p>
         </div>
       ),
     },
@@ -107,7 +107,7 @@ export function AdminAiMonitoringPage() {
     {
       key: 'lastEmbeddedAt',
       header: 'Cập nhật gần nhất',
-      render: (row) => <span className="text-[13px] text-[#5A5A5C]">{formatDateTime(row.lastEmbeddedAt)}</span>,
+      render: (row) => <span className="text-[13px] text-[var(--color-stone)]">{formatDateTime(row.lastEmbeddedAt)}</span>,
     },
     {
       key: 'action',

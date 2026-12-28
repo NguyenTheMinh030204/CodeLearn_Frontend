@@ -72,7 +72,7 @@ export function AdminAiStatsPage() {
     {
       key: 'user',
       header: 'Người dùng',
-      render: (row) => <span className="font-medium text-[#0A0A0A]">{row.userName}</span>,
+      render: (row) => <span className="font-medium text-[var(--color-ink)]">{row.userName}</span>,
     },
     {
       key: 'mode',
@@ -97,7 +97,7 @@ export function AdminAiStatsPage() {
     {
       key: 'createdAt',
       header: 'Thời điểm',
-      render: (row) => <span className="text-[13px] text-[#5A5A5C]">{formatDateTime(row.createdAt)}</span>,
+      render: (row) => <span className="text-[13px] text-[var(--color-stone)]">{formatDateTime(row.createdAt)}</span>,
     },
   ];
 
@@ -125,11 +125,11 @@ export function AdminAiStatsPage() {
         <div className="h-[250px] w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data.modeDistribution} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#EDEDED" vertical={false} />
-              <XAxis dataKey="mode" tick={{ fontSize: 12, fill: '#5A5A5C' }} />
-              <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: '#5A5A5C' }} />
-              <Tooltip contentStyle={{ borderRadius: 8, border: '1px solid #E5E5E5', fontSize: 13 }} />
-              <Bar dataKey="count" name="Số lượt gọi" fill="#0A0A0A" radius={[4, 4, 0, 0]} />
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--color-hairline)" vertical={false} />
+              <XAxis dataKey="mode" tick={{ fontSize: 12, fill: 'var(--color-stone)' }} />
+              <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: 'var(--color-stone)' }} />
+              <Tooltip contentStyle={{ borderRadius: 8, border: '1px solid var(--color-hairline)', backgroundColor: 'var(--color-surface)', color: 'var(--color-ink)', fontSize: 13 }} />
+              <Bar dataKey="count" name="Số lượt gọi" fill="#6D28D9" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
