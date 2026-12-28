@@ -72,6 +72,7 @@ const CLIENT_STATIC_ITEMS: CommandPaletteItem[] = [
   { id: 'c-submissions', label: 'Lịch sử nộp bài', description: 'Theo dõi kết quả chấm bài', group: 'Cá nhân & Học tập', to: ROUTES.CLIENT.SUBMISSIONS, keywords: 'submissions lich su nop bai', icon: 'history' },
   { id: 'c-achievements', label: 'Thành tích & Huy hiệu', description: 'Danh hiệu và chuỗi ngày học', group: 'Cá nhân & Học tập', to: ROUTES.CLIENT.ACHIEVEMENTS, keywords: 'achievements huy hieu', icon: 'award' },
   { id: 'c-profile', label: 'Hồ sơ cá nhân', description: 'Cập nhật thông tin tài khoản', group: 'Cá nhân & Học tập', to: ROUTES.CLIENT.PROFILE, keywords: 'profile tai khoan', icon: 'user' },
+  { id: 'c-settings', label: 'Cài đặt', description: 'Giao diện, hồ sơ cá nhân, mật khẩu', group: 'Cá nhân & Học tập', to: ROUTES.CLIENT.SETTINGS, keywords: 'settings cai dat theme giao dien', icon: 'user' },
   { id: 'c-cv', label: 'Tạo CV lập trình', description: 'Xuất hồ sơ năng lực', group: 'Cá nhân & Học tập', to: ROUTES.CLIENT.CV_BUILDER, keywords: 'cv resume', icon: 'file' },
   { id: 'c-faq', label: 'Câu hỏi thường gặp (FAQ)', description: 'Hướng dẫn sử dụng nền tảng', group: 'Cá nhân & Học tập', to: ROUTES.CLIENT.FAQ, keywords: 'faq help ho tro', icon: 'help' },
 ];

@@ -2,16 +2,19 @@ import { useEffect, useState } from 'react';
 import { Award, CheckCircle2, Lock } from 'lucide-react';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { ROUTES } from '@/app/routes/route-paths';
+import { LearningSpaceTabs } from '@/features/client/components/HubNavTabs';
 import { analyticsService, type AchievementItem } from '@/services';
 import { PageHeader } from '@/shared/components/data-display/PageHeader';
 import { ProgressBar } from '@/shared/components/data-display/ProgressBar';
 import { StatCard } from '@/shared/components/data-display/StatCard';
+import { EmptyState } from '@/shared/components/feedback/EmptyState';
 import { ErrorState } from '@/shared/components/feedback/ErrorState';
 import { PageSkeleton } from '@/shared/components/feedback/LoadingState';
 import { Breadcrumb } from '@/shared/components/navigation/Breadcrumb';
 import { Pagination } from '@/shared/components/navigation/Pagination';
 import { Badge } from '@/shared/components/ui/Badge';
 import { Card } from '@/shared/components/ui/Card';
+import { useCountUp } from '@/shared/hooks/useCountUp';
 import { cn } from '@/shared/utils/cn';
 import { formatDate } from '@/shared/utils/format';
 
@@ -48,6 +51,10 @@ export function AchievementsPage() {
     void loadData();
   }, [user?.id]);
 
+  const animPoints = useCountUp(summary?.totalPoints ?? 0);
+  const animSolved = useCountUp(summary?.solvedCount ?? 0);
+  const animLessons = useCountUp(summary?.lessonsCompleted ?? 0);
+
   if (loading) return <PageSkeleton />;
   if (error || !summary) return <ErrorState message={error || 'Chưa có dữ liệu.'} onRetry={loadData} />;
 
@@ -68,15 +75,17 @@ export function AchievementsPage() {
         ]}
       />
 
+      <LearningSpaceTabs />
+
       <PageHeader
         title="Thành tích và huy hiệu"
         description="Tổng hợp huy hiệu đã mở khóa và các cột mốc học tập tiếp theo."
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label="Điểm tích lũy" value={summary.totalPoints} accent />
-        <StatCard label="Bài tập đã giải" value={summary.solvedCount} />
-        <StatCard label="Bài học hoàn thành" value={summary.lessonsCompleted} />
+        <StatCard label="Điểm tích lũy" value={animPoints} accent />
+        <StatCard label="Bài tập đã giải" value={animSolved} />
+        <StatCard label="Bài học hoàn thành" value={animLessons} />
         <StatCard label="Huy hiệu đạt được" value={`${earnedCount}/${summary.badges.length}`} />
       </div>
 
@@ -111,8 +120,18 @@ export function AchievementsPage() {
         })}
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {filteredBadges.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((badge) => (
+      {filteredBadges.length === 0 ? (
+        <EmptyState
+          title={
+            statusFilter === 'earned'
+              ? 'Bạn chưa mở khóa huy hiệu nào'
+              : 'Chưa có huy hiệu khả dụng'
+          }
+          description="Hoàn thành bài học, duy trì chuỗi học tập hoặc giải bài tập lập trình để mở khóa các huy hiệu mới."
+        />
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {filteredBadges.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((badge) => (
           <Card
             key={badge.id}
             padding="md"
@@ -169,7 +188,8 @@ export function AchievementsPage() {
             </div>
           </Card>
         ))}
-      </div>
+        </div>
+      )}
 
       <Pagination
         page={page}

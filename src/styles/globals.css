@@ -578,3 +578,110 @@ a[href] {
     background: #FFFFFF !important;
   }
 }
+
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes confetti-particle {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg) scale(1);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--confetti-dx, 0px), var(--confetti-dy, -100px))
+      rotate(var(--confetti-rot, 180deg)) scale(0.6);
+  }
+}
+
+.animate-confetti-particle {
+  animation: confetti-particle 1.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-confetti-particle {
+    animation: none !important;
+  }
+}
+
+/* Áp dụng bộ theme toàn trang cho cả các lớp màu cố định cũ */
+[data-accent]:not([data-accent='default']) .bg-\[\#F8FAFC\],
+[data-accent]:not([data-accent='default']).dark .dark\:bg-\[\#0B0F17\],
+[data-accent]:not([data-accent='default']).dark .dark\:bg-\[\#130D24\] {
+  background-color: var(--color-canvas) !important;
+}
+
+[data-accent]:not([data-accent='default']) .bg-white,
+[data-accent]:not([data-accent='default']) .bg-white\/95,
+[data-accent]:not([data-accent='default']).dark .dark\:bg-\[\#241747\],
+[data-accent]:not([data-accent='default']).dark .dark\:bg-\[\#241747\]\/95,
+[data-accent]:not([data-accent='default']).dark .dark\:bg-\[\#1E1638\],
+[data-accent]:not([data-accent='default']).dark .dark\:bg-\[\#1A1033\],
+[data-accent]:not([data-accent='default']).dark .dark\:bg-\[\#1A1230\]\/95 {
+  background-color: var(--color-surface) !important;
+}
+
+[data-accent]:not([data-accent='default']) .bg-\[\#F1F5F9\],
+[data-accent]:not([data-accent='default']) .bg-\[\#FAFAFA\],
+[data-accent]:not([data-accent='default']) .bg-\[\#FAFAFC\],
+[data-accent]:not([data-accent='default']) .bg-\[\#FAF8FF\],
+[data-accent]:not([data-accent='default']).dark .dark\:bg-\[\#241747\]\/70,
+[data-accent]:not([data-accent='default']).dark .dark\:bg-\[\#2E1F59\] {
+  background-color: var(--color-surface-soft) !important;
+}
+
+[data-accent]:not([data-accent='default']) .border-\[\#E5E1EF\],
+[data-accent]:not([data-accent='default']) .border-\[\#E5E7EB\],
+[data-accent]:not([data-accent='default']) .border-\[\#E2E8F0\],
+[data-accent]:not([data-accent='default']).dark .dark\:border-\[\#362666\],
+[data-accent]:not([data-accent='default']).dark .dark\:border-\[\#32225C\] {
+  border-color: var(--color-hairline) !important;
+}
+
+[data-accent]:not([data-accent='default']) .bg-\[\#6D28D9\],
+[data-accent]:not([data-accent='default']) .bg-\[\#7655E8\],
+[data-accent]:not([data-accent='default']) .bg-\[\#7C3AED\],
+[data-accent]:not([data-accent='default']).dark .dark\:bg-\[\#8B5CF6\] {
+  background-color: var(--color-primary) !important;
+}
+
+[data-accent]:not([data-accent='default']) .bg-\[\#F5F3FF\],
+[data-accent]:not([data-accent='default']) .bg-\[\#EDE9FE\],
+[data-accent]:not([data-accent='default']) .bg-\[\#F3E8FF\] {
+  background-color: var(--color-brand-soft) !important;
+}
+
+[data-accent]:not([data-accent='default']) .text-\[\#6D28D9\],
+[data-accent]:not([data-accent='default']) .text-\[\#7655E8\],
+[data-accent]:not([data-accent='default']).dark .dark\:text-\[\#C4B5FD\],
+[data-accent]:not([data-accent='default']).dark .dark\:text-\[\#A855F7\],
+[data-accent]:not([data-accent='default']).dark .dark\:text-\[\#9B6DFF\] {
+  color: var(--color-brand) !important;
+}
+
+[data-accent]:not([data-accent='default']) .border-\[\#6D28D9\],
+[data-accent]:not([data-accent='default']) .hover\:border-\[\#7655E8\]:hover {
+  border-color: var(--color-primary) !important;
+}
+
+[data-accent]:not([data-accent='default']) .text-\[\#0F172A\],
+[data-accent]:not([data-accent='default']) .text-\[\#171329\],
+[data-accent]:not([data-accent='default']).dark .dark\:text-\[\#F8FAFC\] {
+  color: var(--color-ink) !important;
+}
+
+[data-accent]:not([data-accent='default']) .text-\[\#475569\],
+[data-accent]:not([data-accent='default']) .text-\[\#625B75\],
+[data-accent]:not([data-accent='default']).dark .dark\:text-\[\#94A3B8\],
+[data-accent]:not([data-accent='default']).dark .dark\:text-\[\#B4ACC9\] {
+  color: var(--color-stone) !important;
+}

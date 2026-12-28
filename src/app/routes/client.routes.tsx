@@ -115,6 +115,11 @@ const ChangePasswordPage = lazy(() =>
     default: m.ChangePasswordPage,
   }))
 );
+const SettingsPage = lazy(() =>
+  import('@/features/client/pages/SettingsPage').then((m) => ({
+    default: m.SettingsPage,
+  }))
+);
 const NotificationsPage = lazy(() =>
   import('@/features/client/pages/NotificationsPage').then((m) => ({
     default: m.NotificationsPage,
@@ -154,6 +159,7 @@ export const clientRoutes = (
         <Route path="contests/:contestId" element={<ContestDetailPage />} />
         <Route path="profile" element={<ProfilePage />} />
         <Route path="change-password" element={<ChangePasswordPage />} />
+        <Route path="settings" element={<SettingsPage />} />
         <Route path="notifications" element={<NotificationsPage />} />
       </Route>
       <Route path={ROUTES.CLIENT.NOTIFICATIONS} element={<ClientLayout />}>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Bookmark, Search } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ROUTES } from '@/app/routes/route-paths';
+import { MyLibraryTabs } from '@/features/client/components/HubNavTabs';
 import { SavedContentRow } from '@/features/client/components/SavedContentRow';
 import {
   bookmarkService,
@@ -186,9 +187,11 @@ export function BookmarksPage() {
       <Breadcrumb
         items={[
           { label: 'Trang chủ', to: ROUTES.CLIENT.HOME },
-          { label: 'Danh sách đã lưu' },
+          { label: 'Thư viện của tôi' },
         ]}
       />
+
+      <MyLibraryTabs />
 
       {/* Header gọn gàng: tiêu đề, mô tả và tổng số lượng */}
       <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-4 border-b border-[#DDE1EA] dark:border-[#362666]">
@@ -248,7 +251,7 @@ export function BookmarksPage() {
             <div
               role="tablist"
               aria-label="Lọc theo loại nội dung"
-              className="flex items-center gap-2 overflow-x-auto border-b border-[#DDE1EA] dark:border-[#362666]"
+              className="flex items-center gap-2 overflow-x-auto overflow-y-hidden scrollbar-none border-b border-[#DDE1EA] dark:border-[#362666]"
             >
               {tabs.map((tab) => {
                 const active = activeTab === tab.key;

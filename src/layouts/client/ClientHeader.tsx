@@ -2,23 +2,19 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent as Reac
 import { createPortal } from 'react-dom';
 import {
   ArrowRight,
-  Award,
   Bell,
   Bookmark,
   BookOpen,
   ChevronDown,
   FileText,
-  History,
-  KeyRound,
   LayoutDashboard,
   Loader2,
   LogOut,
   Menu,
   MessageCircle,
   Search,
+  Settings,
   ShieldCheck,
-  StickyNote,
-  User as UserIcon,
   X,
 } from 'lucide-react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
@@ -237,7 +233,7 @@ export function ClientHeader() {
   };
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-30 h-16 bg-white/95 dark:bg-[#241747]/95 backdrop-blur-sm border-b border-[#E5E1EF] dark:border-[#362666] shadow-xs print:hidden">
+    <header className="fixed top-0 left-0 right-0 z-40 h-16 bg-white/95 dark:bg-[#241747]/95 backdrop-blur-sm border-b border-[#E5E1EF] dark:border-[#362666] shadow-xs print:hidden">
       <div className="w-full max-w-7xl mx-auto h-full px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-3">
         {/* Left: Logo + Main Nav */}
         <div className="flex items-center gap-3 xl:gap-6 min-w-0">
@@ -401,7 +397,7 @@ export function ClientHeader() {
             </kbd>
           </button>
 
-          <ThemeToggle size="md" />
+          {!user && <ThemeToggle size="md" />}
 
           {/* Community Chat */}
           <div className="relative" ref={chatRef}>
@@ -566,11 +562,19 @@ export function ClientHeader() {
               </button>
 
               {menuOpen && (
-                <div className="absolute right-0 mt-2 w-60 bg-white border border-[#E5E5E5] rounded-[10px] shadow-lg py-1.5 z-40 animate-dropdown-in ">
-                  <div className="px-3.5 py-2 border-b border-[#EDEDED]">
-                    <p className="text-[13px] font-semibold text-[#0A0A0A] truncate">{user.fullName}</p>
-                    <p className="text-[12px] text-[#888888] truncate">{user.email}</p>
-                  </div>
+                <div className="absolute right-0 mt-2 w-64 bg-[var(--color-surface)] border border-[var(--color-hairline)] rounded-[10px] shadow-lg py-1.5 z-40 animate-dropdown-in">
+                  <Link
+                    to={ROUTES.PUBLIC_PROFILE(user.id)}
+                    onClick={() => setMenuOpen(false)}
+                    className="block px-3.5 py-2 border-b border-[var(--color-hairline-soft)] hover:bg-[var(--color-surface-soft)] transition-colors"
+                  >
+                    <p className="text-[13px] font-semibold text-[var(--color-ink)] truncate">
+                      {user.fullName}
+                    </p>
+                    <p className="text-[11.5px] text-[var(--color-muted)] truncate">
+                      {user.email}
+                    </p>
+                  </Link>
                   <div className="py-1">
                     {user.role === 'Admin' ? (
                       <>
@@ -604,83 +608,44 @@ export function ClientHeader() {
                         <Link
                           to={ROUTES.CLIENT.DASHBOARD}
                           onClick={() => setMenuOpen(false)}
-                          className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#1C1C1E] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
+                          className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[var(--color-ink-secondary)] hover:bg-[var(--color-surface-soft)] hover:text-[var(--color-ink)] transition-colors"
                         >
-                          <LayoutDashboard className="h-4 w-4 text-[#5A5A5C] dark:text-[#94A3B8]" />
-                          <span>Tổng quan học tập</span>
-                        </Link>
-                        <Link
-                          to={ROUTES.CLIENT.MY_COURSES}
-                          onClick={() => setMenuOpen(false)}
-                          className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#1C1C1E] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
-                        >
-                          <BookOpen className="h-4 w-4 text-[#5A5A5C] dark:text-[#94A3B8]" />
-                          <span>Khóa học của tôi</span>
-                        </Link>
-                        <Link
-                          to={ROUTES.CLIENT.SUBMISSIONS}
-                          onClick={() => setMenuOpen(false)}
-                          className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#1C1C1E] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
-                        >
-                          <History className="h-4 w-4 text-[#5A5A5C] dark:text-[#94A3B8]" />
-                          <span>Lịch sử nộp bài</span>
-                        </Link>
-                        <Link
-                          to={ROUTES.CLIENT.ACHIEVEMENTS}
-                          onClick={() => setMenuOpen(false)}
-                          className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#1C1C1E] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
-                        >
-                          <Award className="h-4 w-4 text-[#5A5A5C] dark:text-[#94A3B8]" />
-                          <span>Thành tích</span>
+                          <LayoutDashboard className="h-4 w-4 text-[var(--color-stone)]" />
+                          <span>Không gian học tập</span>
                         </Link>
                         <Link
                           to={ROUTES.CLIENT.BOOKMARKS}
                           onClick={() => setMenuOpen(false)}
-                          className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#1C1C1E] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
+                          className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[var(--color-ink-secondary)] hover:bg-[var(--color-surface-soft)] hover:text-[var(--color-ink)] transition-colors"
                         >
-                          <Bookmark className="h-4 w-4 text-[#5A5A5C] dark:text-[#94A3B8]" />
-                          <span>Đã lưu</span>
-                        </Link>
-                        <Link
-                          to={ROUTES.CLIENT.NOTES}
-                          onClick={() => setMenuOpen(false)}
-                          className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#1C1C1E] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
-                        >
-                          <StickyNote className="h-4 w-4 text-[#5A5A5C] dark:text-[#94A3B8]" />
-                          <span>Ghi chú của tôi</span>
+                          <Bookmark className="h-4 w-4 text-[var(--color-stone)]" />
+                          <span>Thư viện của tôi</span>
                         </Link>
                         <Link
                           to={ROUTES.CLIENT.CV_BUILDER}
                           onClick={() => setMenuOpen(false)}
-                          className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#1C1C1E] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
+                          className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[var(--color-ink-secondary)] hover:bg-[var(--color-surface-soft)] hover:text-[var(--color-ink)] transition-colors"
                         >
-                          <FileText className="h-4 w-4 text-[#5A5A5C] dark:text-[#94A3B8]" />
+                          <FileText className="h-4 w-4 text-[var(--color-stone)]" />
                           <span>Tạo CV</span>
-                        </Link>
-                        <Link
-                          to={ROUTES.CLIENT.PROFILE}
-                          onClick={() => setMenuOpen(false)}
-                          className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#1C1C1E] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
-                        >
-                          <UserIcon className="h-4 w-4 text-[#5A5A5C] dark:text-[#94A3B8]" />
-                          <span>Hồ sơ cá nhân</span>
-                        </Link>
-                        <Link
-                          to={ROUTES.CLIENT.CHANGE_PASSWORD}
-                          onClick={() => setMenuOpen(false)}
-                          className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#1C1C1E] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
-                        >
-                          <KeyRound className="h-4 w-4 text-[#5A5A5C] dark:text-[#94A3B8]" />
-                          <span>Đổi mật khẩu</span>
                         </Link>
                       </>
                     )}
                   </div>
-                  <div className="pt-1 border-t border-[#EDEDED]">
+
+                  <div className="pt-1 border-t border-[var(--color-hairline-soft)]">
+                    <Link
+                      to={ROUTES.CLIENT.SETTINGS}
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] font-medium text-[var(--color-ink)] hover:bg-[var(--color-surface-soft)] transition-colors"
+                    >
+                      <Settings className="h-4 w-4 text-[var(--color-stone)]" />
+                      <span>Cài đặt</span>
+                    </Link>
                     <button
                       type="button"
                       onClick={handleLogout}
-                      className="w-full flex items-center gap-2.5 px-3.5 py-2 text-[13px] font-medium text-[#D45656] hover:bg-[#FEF2F2]"
+                      className="w-full flex items-center gap-2.5 px-3.5 py-2 text-[13px] font-medium text-[#DC2626] dark:text-[#F87171] hover:bg-[#FEF2F2] dark:hover:bg-[#450A0A]/50 transition-colors cursor-pointer"
                     >
                       <LogOut className="h-4 w-4" />
                       <span>Đăng xuất</span>

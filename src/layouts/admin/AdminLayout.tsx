@@ -29,6 +29,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { useAuth } from '@/app/providers/AuthProvider';
 import { ROUTES } from '@/app/routes/route-paths';
 import { env } from '@/config/env';
+import { AccentSwitcher } from '@/shared/components/ui/AccentSwitcher';
 import { Avatar } from '@/shared/components/ui/Avatar';
 import { Badge } from '@/shared/components/ui/Badge';
 import { BrandLogo } from '@/shared/components/ui/BrandLogo';
@@ -371,6 +372,7 @@ export function AdminLayout() {
               <ExternalLink className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Trang học viên</span>
             </Link>
+            <AccentSwitcher size="sm" />
             <ThemeToggle size="sm" />
             <Badge tone="info" icon={<ShieldCheck className="h-3 w-3" />}>
               Admin

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BookOpen, Clock, Lock, Play, StickyNote, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ROUTES } from '@/app/routes/route-paths';
+import { MyLibraryTabs } from '@/features/client/components/HubNavTabs';
 import { formatVideoTimestamp } from '@/features/client/components/LessonNotesPanel';
 import {
   learningService,
@@ -118,8 +119,10 @@ export function LessonNotesPage() {
   return (
     <div className="max-w-5xl mx-auto space-y-5 pb-12">
       <Breadcrumb
-        items={[{ label: 'Trang chủ', to: ROUTES.CLIENT.HOME }, { label: 'Ghi chú của tôi' }]}
+        items={[{ label: 'Trang chủ', to: ROUTES.CLIENT.HOME }, { label: 'Thư viện của tôi' }]}
       />
+
+      <MyLibraryTabs />
 
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-[#E2E8F0] dark:border-[#362666]">
         <div>

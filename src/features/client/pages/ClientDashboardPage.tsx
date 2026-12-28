@@ -28,6 +28,7 @@ import {
   type ClientDashboardData,
 } from '@/services';
 import { ActivityHeatmap } from '@/shared/components/data-display/ActivityHeatmap';
+import { LearningSpaceTabs } from '@/features/client/components/HubNavTabs';
 import { ProgressBar } from '@/shared/components/data-display/ProgressBar';
 import { getProblemDifficultyLabel } from '@/shared/types/judge.types';
 import { EmptyState } from '@/shared/components/feedback/EmptyState';
@@ -37,6 +38,7 @@ import { Breadcrumb } from '@/shared/components/navigation/Breadcrumb';
 import { Avatar } from '@/shared/components/ui/Avatar';
 import { Badge } from '@/shared/components/ui/Badge';
 import { Button } from '@/shared/components/ui/Button';
+import { useCountUp } from '@/shared/hooks/useCountUp';
 
 export function ClientDashboardPage() {
   const { user } = useAuth();
@@ -77,6 +79,11 @@ export function ClientDashboardPage() {
     void loadData();
   }, [user?.id]);
 
+  const animEnrolled = useCountUp(data?.enrolledCoursesCount ?? 0);
+  const animLessons = useCountUp(data?.completedLessonsCount ?? 0);
+  const animSolved = useCountUp(data?.solvedProblemsCount ?? 0);
+  const animRate = useCountUp(data?.acceptedRatePercent ?? 0);
+
   if (loading) return <PageSkeleton />;
   if (error || !data || !user) {
     return <ErrorState message={error || 'Chưa có dữ liệu.'} onRetry={loadData} />;
@@ -88,9 +95,11 @@ export function ClientDashboardPage() {
         className="text-[13.5px]"
         items={[
           { label: 'Trang chủ', to: ROUTES.CLIENT.HOME },
-          { label: 'Bảng điều khiển' },
+          { label: 'Không gian học tập' },
         ]}
       />
+
+      <LearningSpaceTabs />
 
       {/* A. Personal Learning Overview */}
       <section className="rounded-[12px] border border-[#E5E1EF] dark:border-[#32225C] bg-white dark:bg-[#1E1638] shadow-2xs overflow-hidden">
@@ -122,7 +131,7 @@ export function ClientDashboardPage() {
                 <span>Khóa đang học</span>
               </span>
               <strong className="block tabular-nums text-[22px] font-bold text-[#171329] dark:text-[#F8FAFC] leading-tight">
-                {data.enrolledCoursesCount}
+                {animEnrolled}
               </strong>
             </div>
 
@@ -132,7 +141,7 @@ export function ClientDashboardPage() {
                 <span>Bài đã hoàn thành</span>
               </span>
               <strong className="block tabular-nums text-[22px] font-bold text-[#171329] dark:text-[#F8FAFC] leading-tight">
-                {data.completedLessonsCount}
+                {animLessons}
               </strong>
             </div>
 
@@ -142,7 +151,7 @@ export function ClientDashboardPage() {
                 <span>Bài tập Accepted</span>
               </span>
               <strong className="block tabular-nums text-[22px] font-bold text-[#008C6B] dark:text-[#34D399] leading-tight">
-                {data.solvedProblemsCount}
+                {animSolved}
               </strong>
             </div>
 
@@ -152,7 +161,7 @@ export function ClientDashboardPage() {
                 <span>Tỷ lệ đúng</span>
               </span>
               <strong className="block tabular-nums text-[22px] font-bold text-[#171329] dark:text-[#F8FAFC] leading-tight">
-                {data.acceptedRatePercent}%
+                {animRate}%
               </strong>
             </div>
           </div>
@@ -205,7 +214,15 @@ export function ClientDashboardPage() {
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div
+            className={
+              data.recentCourses.length === 1
+                ? 'grid grid-cols-1 max-w-xl gap-5'
+                : data.recentCourses.length === 2
+                  ? 'grid grid-cols-1 md:grid-cols-2 gap-5'
+                  : 'grid grid-cols-1 md:grid-cols-3 gap-5'
+            }
+          >
             {data.recentCourses.map((course) => (
               <Link
                 key={course.id}
@@ -320,10 +337,10 @@ export function ClientDashboardPage() {
                     type="monotone"
                     dataKey="submissionsCount"
                     name="Lượt nộp bài"
-                    stroke="#171329"
+                    stroke="#8B5CF6"
                     strokeWidth={2}
                     fill="url(#submissionsArea)"
-                    activeDot={{ r: 4, strokeWidth: 0, fill: '#171329' }}
+                    activeDot={{ r: 4, strokeWidth: 0, fill: '#8B5CF6' }}
                   />
                   <Area
                     type="monotone"

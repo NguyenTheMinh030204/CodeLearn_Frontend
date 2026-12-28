@@ -16,6 +16,7 @@ import { useAuth } from '@/app/providers/AuthProvider';
 import { ROUTES } from '@/app/routes/route-paths';
 import { CategoryThumbnail } from '@/features/client/components/CategoryThumbnail';
 import { CourseIllustration } from '@/features/client/components/CourseIllustration';
+import { LearningSpaceTabs } from '@/features/client/components/HubNavTabs';
 import { learningService, type CourseListItem } from '@/services';
 import { ProgressBar } from '@/shared/components/data-display/ProgressBar';
 import { EmptyState } from '@/shared/components/feedback/EmptyState';
@@ -239,6 +240,8 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
     );
   };
 
+  const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+
   return (
     <div className="max-w-6xl mx-auto space-y-6 pb-8">
       <Breadcrumb
@@ -247,6 +250,8 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
           { label: enrolledOnly ? 'Khóa học của tôi' : 'Khóa học' },
         ]}
       />
+
+      {enrolledOnly && <LearningSpaceTabs />}
 
       {/* Catalog Header */}
       <header className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-[var(--color-hairline)]">
@@ -396,7 +401,7 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
 
         {/* Tier 2: Category Chips */}
         <div className="flex items-center justify-between gap-3 pt-2.5 border-t border-[var(--color-hairline-soft)]">
-          <div className="flex flex-1 min-w-0 items-center gap-2 overflow-x-auto pb-1 scrollbar-thin">
+          <div className="flex flex-1 min-w-0 items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
             <button
               type="button"
               onClick={() => handleSelectCategory('')}
@@ -443,11 +448,38 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
         </div>
       </section>
 
+      {/* Mobile Filter Toggle */}
+      <div className="flex items-center justify-between gap-2 lg:hidden">
+        <Button
+          variant="outline"
+          size="sm"
+          leftIcon={<SlidersHorizontal className="h-4 w-4" />}
+          onClick={() => setMobileFilterOpen((prev) => !prev)}
+        >
+          {mobileFilterOpen ? 'Ẩn bộ lọc chi tiết' : 'Bộ lọc chi tiết'}
+          {selectedLevels.length + selectedRatings.length + selectedDurations.length > 0 &&
+            ` (${selectedLevels.length + selectedRatings.length + selectedDurations.length})`}
+        </Button>
+        {hasActiveFilters && (
+          <button
+            type="button"
+            onClick={handleResetFilters}
+            className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[#6D28D9] dark:text-[#C4B5FD]"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            Đặt lại
+          </button>
+        )}
+      </div>
+
       {/* Main Layout: Left Sidebar Filters + Right Course Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <aside
           aria-label="Bộ lọc chi tiết"
-          className="lg:col-span-3 rounded-[12px] border border-[var(--color-hairline)] bg-[var(--color-surface)] p-4 space-y-5 lg:sticky lg:top-20"
+          className={cn(
+            'lg:col-span-3 rounded-[12px] border border-[var(--color-hairline)] bg-[var(--color-surface)] p-4 space-y-5 lg:sticky lg:top-20',
+            !mobileFilterOpen && 'hidden lg:block'
+          )}
         >
           <div className="flex items-center justify-between pb-3 border-b border-[var(--color-hairline-soft)]">
             <span className="inline-flex items-center gap-2 text-[14px] font-semibold text-[var(--color-ink)]">
@@ -650,7 +682,7 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
                       <Star className="h-3.5 w-3.5 text-[#F59E0B] fill-[#F59E0B]" />
                       {course.averageRating != null
                         ? `${course.averageRating.toFixed(1)} (${course.ratingCount})`
-                        : 'Chưa có đánh giá'}
+                        : 'Mới ra mắt'}
                     </span>
                   </div>
                 </div>

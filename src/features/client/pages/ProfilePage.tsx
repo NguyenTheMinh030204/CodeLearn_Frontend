@@ -54,7 +54,7 @@ function vnDateToIso(vn: string): string | null {
   return `${match[3]}-${match[2]}-${match[1]}`;
 }
 
-export function ProfilePage() {
+export function ProfilePage({ embedded = false }: { embedded?: boolean } = {}) {
   const { user, refreshUser } = useAuth();
   const { showToast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -339,12 +339,14 @@ export function ProfilePage() {
 
   return (
     <div className="space-y-6">
-      <Breadcrumb
-        items={[
-          { label: 'Trang chủ', to: ROUTES.CLIENT.HOME },
-          { label: 'Hồ sơ cá nhân' },
-        ]}
-      />
+      {!embedded && (
+        <Breadcrumb
+          items={[
+            { label: 'Trang chủ', to: ROUTES.CLIENT.HOME },
+            { label: 'Hồ sơ cá nhân' },
+          ]}
+        />
+      )}
 
       <PageHeader
         title="Hồ sơ cá nhân"

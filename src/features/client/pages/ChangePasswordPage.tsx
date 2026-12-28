@@ -16,7 +16,7 @@ import { PasswordInput } from '@/shared/components/ui/PasswordInput';
 import { PasswordRulesChecklist } from '@/shared/components/ui/PasswordRulesChecklist';
 import { validateConfirmPassword, validatePassword } from '@/shared/utils/validation';
 
-export function ChangePasswordPage() {
+export function ChangePasswordPage({ embedded = false }: { embedded?: boolean } = {}) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const { showToast } = useToast();
@@ -94,13 +94,15 @@ export function ChangePasswordPage() {
 
   return (
     <div className="space-y-6">
-      <Breadcrumb
-        items={[
-          { label: 'Trang chủ', to: ROUTES.CLIENT.HOME },
-          { label: 'Hồ sơ cá nhân', to: ROUTES.CLIENT.PROFILE },
-          { label: 'Đổi mật khẩu' },
-        ]}
-      />
+      {!embedded && (
+        <Breadcrumb
+          items={[
+            { label: 'Trang chủ', to: ROUTES.CLIENT.HOME },
+            { label: 'Hồ sơ cá nhân', to: ROUTES.CLIENT.PROFILE },
+            { label: 'Đổi mật khẩu' },
+          ]}
+        />
+      )}
       <PageHeader title="Đổi mật khẩu" description="Cập nhật mật khẩu đăng nhập tài khoản của bạn." />
 
       <Card padding="lg" className="max-w-xl mx-auto">

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { ROUTES } from '@/app/routes/route-paths';
+import { LearningSpaceTabs } from '@/features/client/components/HubNavTabs';
 import { judgeService, type SubmissionListItem } from '@/services';
 import { FilterBar } from '@/shared/components/data-display/FilterBar';
 import { LanguageBadge } from '@/shared/components/data-display/LanguageBadge';
@@ -160,6 +161,8 @@ export function SubmissionHistoryPage() {
           { label: 'Lịch sử nộp bài' },
         ]}
       />
+
+      <LearningSpaceTabs />
 
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-[var(--color-hairline)]">
         <div className="space-y-1.5">

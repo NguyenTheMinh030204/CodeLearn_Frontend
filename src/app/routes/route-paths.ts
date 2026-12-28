@@ -32,6 +32,7 @@ export const ROUTES = {
     LEADERBOARD: '/app/leaderboard',
     PROFILE: '/app/profile',
     CHANGE_PASSWORD: '/app/change-password',
+    SETTINGS: '/app/settings',
     CV_BUILDER: '/app/cv-builder',
     FAQ: '/app/faq',
     NOTIFICATIONS: '/notifications',
