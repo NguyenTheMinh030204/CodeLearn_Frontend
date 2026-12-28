@@ -15,6 +15,8 @@ import {
   GripHorizontal,
   GripVertical,
   Lock,
+  Maximize2,
+  Minimize2,
   Minus,
   Play,
   Plus,
@@ -171,6 +173,9 @@ export function ProblemCodingWorkspace({
   const [customInput, setCustomInput] = useState('');
   const [editorFontSize, setEditorFontSize] = useState(14);
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
+  const [zenMode, setZenMode] = useState(false);
+  const runActionRef = useRef<() => void>(() => {});
+  const submitActionRef = useRef<() => void>(() => {});
 
   const [running, setRunning] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -452,6 +457,30 @@ export function ProblemCodingWorkspace({
     }
   };
 
+  runActionRef.current = () => void handleRunCode();
+  submitActionRef.current = () => void handleSubmitCode();
+
+  // Phím tắt IDE: Ctrl+Enter chạy thử, Ctrl+Shift+Enter nộp bài, Esc thoát Zen Mode
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && zenMode && !resetConfirmOpen) {
+        setZenMode(false);
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        if (isEditorLocked) return;
+        e.preventDefault();
+        if (e.shiftKey) {
+          submitActionRef.current();
+        } else {
+          runActionRef.current();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [zenMode, resetConfirmOpen, isEditorLocked]);
+
   useEffect(() => {
     if (!workspace) return;
     const lang = workspace.allowedLanguages.find((l) => l.id === selectedLangId);
@@ -627,9 +656,20 @@ export function ProblemCodingWorkspace({
           {/* Sample Test Cases */}
           {sampleTestCases.length > 0 && (
             <div className="space-y-3 pt-2 border-t border-[#F1F5F9]">
-              <h3 className="text-[14px] font-semibold text-[#0F172A]">
-                Ví dụ kiểm thử công khai
-              </h3>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-[14px] font-semibold text-[#0F172A]">
+                  Ví dụ kiểm thử công khai
+                </h3>
+                <button
+                  type="button"
+                  disabled={running || submitting || isEditorLocked}
+                  onClick={handleRunCode}
+                  className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-[6px] border border-[#E5E7EB] bg-white hover:bg-[#F5F3FF] hover:border-[#C4B5FD] text-[12px] font-medium text-[#6D28D9] disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                >
+                  <Play className="h-3 w-3" />
+                  <span>Chạy tất cả mẫu</span>
+                </button>
+              </div>
               {sampleTestCases.map((tc, idx) => {
                 const inputKey = `in-${tc.id}`;
                 const outputKey = `out-${tc.id}`;
@@ -781,6 +821,21 @@ export function ProblemCodingWorkspace({
             <RotateCcw className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Khôi phục mẫu</span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => setZenMode((prev) => !prev)}
+            title={zenMode ? 'Thoát chế độ tập trung (Esc)' : 'Mở rộng trình soạn thảo (Zen Mode)'}
+            className={cn(
+              'hidden lg:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[6px] text-[12px] font-medium transition-colors cursor-pointer',
+              zenMode
+                ? 'bg-[#6D28D9] text-white'
+                : 'text-[#D4D4D8] hover:text-white hover:bg-[#333336]'
+            )}
+          >
+            {zenMode ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+            <span>{zenMode ? 'Thu gọn' : 'Zen'}</span>
+          </button>
         </div>
 
         <div className="flex items-center gap-2">
@@ -816,6 +871,7 @@ export function ProblemCodingWorkspace({
             type="button"
             disabled={running || submitting || isEditorLocked}
             onClick={handleRunCode}
+            title="Chạy thử (Ctrl + Enter)"
             className="inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-[7px] border border-[#3F3F46] bg-[#2D2D30] text-[13px] font-medium text-[#F4F4F5] hover:bg-[#3F3F46] hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
           >
             <Play className="h-3.5 w-3.5" />
@@ -828,6 +884,7 @@ export function ProblemCodingWorkspace({
             loading={submitting}
             disabled={running || isEditorLocked}
             onClick={handleSubmitCode}
+            title="Nộp bài (Ctrl + Shift + Enter)"
           >
             Nộp bài
           </Button>
@@ -892,6 +949,13 @@ export function ProblemCodingWorkspace({
               );
               editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyX, () =>
                 notifyBlockedClipboard()
+              );
+              editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () =>
+                runActionRef.current()
+              );
+              editor.addCommand(
+                monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.Enter,
+                () => submitActionRef.current()
               );
             }}
             options={{
@@ -1129,35 +1193,112 @@ export function ProblemCodingWorkspace({
                     </div>
                   )}
 
-                  <div className="space-y-2">
-                    {runResult.sampleResults.map((sr) => (
-                      <div
-                        key={sr.testCaseId}
-                        className="p-3 rounded-[8px] border border-[#E5E7EB] bg-[#FAFAFC] text-[12.5px] space-y-1.5"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-1.5 font-semibold text-[#0F172A]">
-                            {sr.passed ? (
-                              <CheckCircle2 className="h-4 w-4 text-[#16A34A]" />
-                            ) : (
-                              <XCircle className="h-4 w-4 text-[#DC2626]" />
-                            )}
-                            Test mẫu #{sr.orderIndex}
-                          </span>
-                          <span
-                            className={cn(
-                              'text-[11.5px] font-medium',
-                              sr.passed ? 'text-[#15803D]' : 'text-[#DC2626]'
-                            )}
-                          >
-                            {sr.passed ? 'Đạt' : 'Chưa khớp'}
-                          </span>
-                        </div>
-                        <div className="text-[12px] text-[#334155] bg-white border border-[#E5E7EB] rounded-[6px] px-2.5 py-1.5 overflow-x-auto">
-                          {sr.actualOutput || '(không có đầu ra)'}
-                        </div>
+                  <div className="space-y-2.5">
+                    {runResult.sampleResults.length > 0 && (
+                      <div className="flex items-center justify-between text-[12px] text-[#64748B]">
+                        <span>
+                          Đạt{' '}
+                          <strong className="text-[#0F172A]">
+                            {runResult.sampleResults.filter((s) => s.passed).length}/
+                            {runResult.sampleResults.length}
+                          </strong>{' '}
+                          test mẫu
+                        </span>
                       </div>
-                    ))}
+                    )}
+                    {runResult.sampleResults.map((sr) => {
+                      const expectedLines = (sr.expectedOutput || '').split(/\r?\n/);
+                      const actualLines = (sr.actualOutput || '').split(/\r?\n/);
+                      const maxLines = Math.max(expectedLines.length, actualLines.length);
+
+                      return (
+                        <div
+                          key={sr.testCaseId}
+                          className="p-3 rounded-[8px] border border-[#E5E7EB] bg-[#FAFAFC] text-[12.5px] space-y-2"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5 font-semibold text-[#0F172A]">
+                              {sr.passed ? (
+                                <CheckCircle2 className="h-4 w-4 text-[#16A34A]" />
+                              ) : (
+                                <XCircle className="h-4 w-4 text-[#DC2626]" />
+                              )}
+                              Test mẫu #{sr.orderIndex}
+                            </span>
+                            <span
+                              className={cn(
+                                'text-[11.5px] font-medium',
+                                sr.passed ? 'text-[#15803D]' : 'text-[#DC2626]'
+                              )}
+                            >
+                              {sr.passed ? 'Đạt' : 'Chưa khớp'}
+                            </span>
+                          </div>
+
+                          {sr.passed ? (
+                            <div className="text-[12px] font-mono text-[#334155] bg-white border border-[#E5E7EB] rounded-[6px] px-2.5 py-1.5 overflow-x-auto whitespace-pre">
+                              {sr.actualOutput || '(không có đầu ra)'}
+                            </div>
+                          ) : (
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                              <div className="rounded-[6px] border border-[#BBF7D0] bg-white overflow-hidden">
+                                <div className="px-2.5 py-1 bg-[#F0FDF4] border-b border-[#BBF7D0] text-[11px] font-semibold text-[#15803D]">
+                                  Đầu ra mong đợi
+                                </div>
+                                <div className="p-2 font-mono text-[12px] overflow-x-auto space-y-0.5">
+                                  {Array.from({ length: maxLines }).map((_, lineIdx) => {
+                                    const exp = expectedLines[lineIdx] ?? '';
+                                    const act = actualLines[lineIdx] ?? '';
+                                    const diff = exp !== act;
+                                    return (
+                                      <div
+                                        key={lineIdx}
+                                        className={cn(
+                                          'px-1.5 rounded-[3px] whitespace-pre',
+                                          diff && 'bg-[#DCFCE7] text-[#14532D]'
+                                        )}
+                                      >
+                                        <span className="inline-block w-5 text-[10.5px] text-[#94A3B8] select-none">
+                                          {lineIdx + 1}
+                                        </span>
+                                        {exp || ' '}
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+
+                              <div className="rounded-[6px] border border-[#FECACA] bg-white overflow-hidden">
+                                <div className="px-2.5 py-1 bg-[#FEF2F2] border-b border-[#FECACA] text-[11px] font-semibold text-[#DC2626]">
+                                  Đầu ra thực tế
+                                </div>
+                                <div className="p-2 font-mono text-[12px] overflow-x-auto space-y-0.5">
+                                  {Array.from({ length: maxLines }).map((_, lineIdx) => {
+                                    const exp = expectedLines[lineIdx] ?? '';
+                                    const act = actualLines[lineIdx] ?? '';
+                                    const diff = exp !== act;
+                                    return (
+                                      <div
+                                        key={lineIdx}
+                                        className={cn(
+                                          'px-1.5 rounded-[3px] whitespace-pre',
+                                          diff && 'bg-[#FEE2E2] text-[#7F1D1D]'
+                                        )}
+                                      >
+                                        <span className="inline-block w-5 text-[10.5px] text-[#94A3B8] select-none">
+                                          {lineIdx + 1}
+                                        </span>
+                                        {act || ' '}
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 </>
               )}
@@ -1272,30 +1413,34 @@ export function ProblemCodingWorkspace({
 
       {/* Desktop Resizable Split Workspace */}
       <div ref={containerRef} className="hidden lg:flex items-start gap-0 w-full">
-        {/* Left: Problem Statement Panel */}
-        <section
-          aria-label="Đề bài lập trình"
-          style={{ width: `${leftWidthPercent}%` }}
-          className="shrink-0 rounded-[12px] border border-[#E5E7EB] bg-white p-5 max-h-[calc(100vh-124px)] overflow-y-auto sticky top-20 scrollbar-thin"
-        >
-          {statementPanel}
-        </section>
+        {!zenMode && (
+          <>
+            {/* Left: Problem Statement Panel */}
+            <section
+              aria-label="Đề bài lập trình"
+              style={{ width: `${leftWidthPercent}%` }}
+              className="shrink-0 rounded-[12px] border border-[#E5E7EB] bg-white p-5 max-h-[calc(100vh-124px)] overflow-y-auto sticky top-20 scrollbar-thin"
+            >
+              {statementPanel}
+            </section>
 
-        {/* Horizontal Resize Handle */}
-        <div
-          role="separator"
-          aria-orientation="vertical"
-          aria-label="Kéo để thay đổi chiều rộng khung đề bài và trình soạn thảo"
-          onMouseDown={() => {
-            draggingHorizontalRef.current = true;
-            document.body.style.userSelect = 'none';
-          }}
-          className="w-3 self-stretch flex items-center justify-center cursor-col-resize group select-none shrink-0"
-        >
-          <div className="h-14 w-1 rounded-full bg-[#E5E7EB] group-hover:bg-[#6D28D9] transition-colors flex items-center justify-center">
-            <GripVertical className="h-3.5 w-3.5 text-[#6D28D9] opacity-0 group-hover:opacity-100" />
-          </div>
-        </div>
+            {/* Horizontal Resize Handle */}
+            <div
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="Kéo để thay đổi chiều rộng khung đề bài và trình soạn thảo"
+              onMouseDown={() => {
+                draggingHorizontalRef.current = true;
+                document.body.style.userSelect = 'none';
+              }}
+              className="w-3 self-stretch flex items-center justify-center cursor-col-resize group select-none shrink-0"
+            >
+              <div className="h-14 w-1 rounded-full bg-[#E5E7EB] group-hover:bg-[#6D28D9] transition-colors flex items-center justify-center">
+                <GripVertical className="h-3.5 w-3.5 text-[#6D28D9] opacity-0 group-hover:opacity-100" />
+              </div>
+            </div>
+          </>
+        )}
 
         {/* Right: Editor + Vertical Resize Handle + Console */}
         <div className="flex-1 min-w-0 flex flex-col">

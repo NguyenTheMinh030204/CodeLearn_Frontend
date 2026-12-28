@@ -57,10 +57,21 @@ export function LessonLearningPage() {
   const videoPlayerRef = useRef<VideoPlayerHandle | null>(null);
   const initialVideoTime = useMemo(() => {
     const raw = searchParams.get('t');
-    if (!raw) return null;
-    const parsed = Number(raw);
-    return Number.isFinite(parsed) && parsed >= 0 ? Math.floor(parsed) : null;
-  }, [searchParams]);
+    if (raw) {
+      const parsed = Number(raw);
+      if (Number.isFinite(parsed) && parsed >= 0) return Math.floor(parsed);
+    }
+    if (!lessonId || typeof window === 'undefined') return null;
+    try {
+      const saved = window.localStorage.getItem(`codelearn_video_pos_${lessonId}`);
+      if (!saved) return null;
+      const parsed = Number(saved);
+      return Number.isFinite(parsed) && parsed >= 5 ? Math.floor(parsed) : null;
+    } catch {
+      return null;
+    }
+  }, [searchParams, lessonId]);
+  const [readingProgress, setReadingProgress] = useState(0);
   const { user } = useAuth();
   const { setAiContext, clearAiContext } = useAiContext();
   const navigate = useNavigate();
@@ -77,6 +88,69 @@ export function LessonLearningPage() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileSyllabusOpen, setMobileSyllabusOpen] = useState(false);
   const [rightTab, setRightTab] = useState<'toc' | 'resources'>('toc');
+
+  // Ghi nhớ vị trí phát video theo từng bài học
+  useEffect(() => {
+    if (!lessonId || !data?.lesson.videoUrl) return;
+    const storageKey = `codelearn_video_pos_${lessonId}`;
+
+    const savePosition = () => {
+      const current = videoPlayerRef.current?.getCurrentTime();
+      if (current === null || current === undefined || !Number.isFinite(current)) return;
+      try {
+        if (current >= 5) {
+          window.localStorage.setItem(storageKey, String(Math.floor(current)));
+        }
+      } catch {
+        // Bỏ qua khi trình duyệt chặn localStorage.
+      }
+    };
+
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        savePosition();
+      }
+    }, 5000);
+    window.addEventListener('beforeunload', savePosition);
+
+    return () => {
+      savePosition();
+      window.clearInterval(timer);
+      window.removeEventListener('beforeunload', savePosition);
+    };
+  }, [lessonId, data?.lesson.videoUrl]);
+
+  // Thanh tiến độ đọc cho bài học lý thuyết
+  useEffect(() => {
+    const isTheory =
+      Boolean(data) &&
+      !(data?.lesson.lessonType?.toLowerCase() === 'practice' && Boolean(data.lesson.problemId)) &&
+      data?.lesson.lessonType?.toLowerCase() !== 'quiz';
+
+    if (!isTheory) {
+      setReadingProgress(0);
+      return;
+    }
+
+    const updateProgress = () => {
+      const doc = document.documentElement;
+      const scrollable = doc.scrollHeight - window.innerHeight;
+      if (scrollable <= 0) {
+        setReadingProgress(0);
+        return;
+      }
+      const pct = Math.min(100, Math.max(0, Math.round((window.scrollY / scrollable) * 100)));
+      setReadingProgress(pct);
+    };
+
+    updateProgress();
+    window.addEventListener('scroll', updateProgress, { passive: true });
+    window.addEventListener('resize', updateProgress);
+    return () => {
+      window.removeEventListener('scroll', updateProgress);
+      window.removeEventListener('resize', updateProgress);
+    };
+  }, [data]);
 
   const loadLesson = async () => {
     if (!user || !lessonId) return;
@@ -310,6 +384,17 @@ export function LessonLearningPage() {
 
   return (
     <div className={cn('space-y-4', isPracticeLesson && 'pb-6')}>
+      {!isPracticeLesson && !isQuizLesson && (
+        <div
+          aria-hidden="true"
+          className="fixed top-0 left-0 right-0 z-50 h-[2px] bg-transparent pointer-events-none"
+        >
+          <div
+            className="h-full bg-[var(--color-brand)] transition-[width] duration-150 ease-out"
+            style={{ width: `${readingProgress}%` }}
+          />
+        </div>
+      )}
       {/* Top context bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#E5E1EF]">
         <Breadcrumb
