@@ -1,9 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, Check, Lock } from 'lucide-react';
+import { ArrowRight, Check, GitBranch, List, Lock } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { ROUTES } from '@/app/routes/route-paths';
 import { CourseIllustration } from '@/features/client/components/CourseIllustration';
+import {
+  RoadmapNodeDrawer,
+  RoadmapSkillTree,
+  type SelectedSkillNode,
+} from '@/features/client/components/RoadmapSkillTree';
 import {
   roadmapApiService,
   type RoadmapCourseItem,
@@ -76,6 +81,8 @@ export function RoadmapPage() {
   const { user } = useAuth();
   const [roadmaps, setRoadmaps] = useState<RoadmapItem[]>([]);
   const [selectedId, setSelectedId] = useState<string>('all');
+  const [viewMode, setViewMode] = useState<'tree' | 'list'>('tree');
+  const [selectedNode, setSelectedNode] = useState<SelectedSkillNode | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -114,13 +121,44 @@ export function RoadmapPage() {
       />
 
       {/* A. Page Header */}
-      <header className="space-y-1.5 pb-4 border-b border-[#E5E1EF] dark:border-[#362666]">
-        <h1 className="text-[24px] sm:text-[28px] font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC] leading-tight">
-          Lộ trình học
-        </h1>
-        <p className="text-[14px] text-[#475569] dark:text-[#94A3B8] max-w-2xl leading-relaxed">
-          Theo dõi trình tự khóa học từ nền tảng đến chuyên sâu, nắm rõ bước đang học và mục tiêu tiếp theo.
-        </p>
+      <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-[#E5E1EF] dark:border-[#362666]">
+        <div className="space-y-1.5">
+          <h1 className="text-[24px] sm:text-[28px] font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC] leading-tight">
+            Lộ trình học
+          </h1>
+          <p className="text-[14px] text-[#475569] dark:text-[#94A3B8] max-w-2xl leading-relaxed">
+            Theo dõi trình tự khóa học từ nền tảng đến chuyên sâu, nắm rõ bước đang học và mục tiêu tiếp theo.
+          </p>
+        </div>
+
+        <div className="inline-flex items-center rounded-[8px] border border-[var(--color-hairline)] bg-[var(--color-surface-soft)] p-0.5 text-[12.5px] shrink-0 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => setViewMode('tree')}
+            className={cn(
+              'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] font-medium transition-colors cursor-pointer',
+              viewMode === 'tree'
+                ? 'bg-[var(--color-surface)] text-[var(--color-ink)] shadow-2xs'
+                : 'text-[var(--color-stone)] hover:text-[var(--color-ink)]'
+            )}
+          >
+            <GitBranch className="h-3.5 w-3.5" />
+            <span>Sơ đồ kỹ năng</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('list')}
+            className={cn(
+              'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] font-medium transition-colors cursor-pointer',
+              viewMode === 'list'
+                ? 'bg-[var(--color-surface)] text-[var(--color-ink)] shadow-2xs'
+                : 'text-[var(--color-stone)] hover:text-[var(--color-ink)]'
+            )}
+          >
+            <List className="h-3.5 w-3.5" />
+            <span>Danh sách</span>
+          </button>
+        </div>
       </header>
 
       {/* Roadmap Tabs */}
@@ -274,7 +312,16 @@ export function RoadmapPage() {
                   )}
                 </div>
 
-                {/* C. Vertical Learning Timeline */}
+                {/* C. Interactive Skill Tree OR Vertical Learning Timeline */}
+                {viewMode === 'tree' ? (
+                  <RoadmapSkillTree
+                    roadmapTitle={rm.title}
+                    courses={rm.courses}
+                    nextCourseId={nextCourse?.courseId}
+                    getStatus={getCourseStepStatus}
+                    onSelectNode={setSelectedNode}
+                  />
+                ) : (
                 <div className="p-4 sm:p-6">
                   <ol className="relative space-y-3.5 before:absolute before:left-[13px] sm:before:left-[15px] before:top-4 before:bottom-4 before:w-[2px] before:bg-[#E5E1EF] dark:before:bg-[#362666]">
                     {rm.courses.map((course, idx) => {
@@ -474,11 +521,14 @@ export function RoadmapPage() {
                     })}
                   </ol>
                 </div>
+                )}
               </section>
             );
           })}
         </div>
       )}
+
+      <RoadmapNodeDrawer node={selectedNode} onClose={() => setSelectedNode(null)} />
     </div>
   );
 }
