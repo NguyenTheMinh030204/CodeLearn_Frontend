@@ -26,6 +26,7 @@ import { ProgressBar } from '@/shared/components/data-display/ProgressBar';
 import { VideoPlayer, type VideoPlayerHandle } from '@/shared/components/data-display/VideoPlayer';
 import { LessonNotesPanel } from '@/features/client/components/LessonNotesPanel';
 import { LessonQuizWorkspace } from '@/features/client/components/LessonQuizWorkspace';
+import { CelebrationBurst } from '@/shared/components/feedback/CelebrationBurst';
 import { ErrorState } from '@/shared/components/feedback/ErrorState';
 import { PageSkeleton } from '@/shared/components/feedback/LoadingState';
 import { useToast } from '@/shared/components/feedback/Toast';
@@ -72,6 +73,8 @@ export function LessonLearningPage() {
     }
   }, [searchParams, lessonId]);
   const [readingProgress, setReadingProgress] = useState(0);
+  const [celebrating, setCelebrating] = useState(false);
+  const [highlightNextBtn, setHighlightNextBtn] = useState(false);
   const { user } = useAuth();
   const { setAiContext, clearAiContext } = useAiContext();
   const navigate = useNavigate();
@@ -264,6 +267,11 @@ export function LessonLearningPage() {
     const nextState = !data.isCompleted;
     try {
       await learningService.toggleLessonComplete(data.lesson.id, user.id, nextState);
+      if (nextState) {
+        setCelebrating(true);
+        setHighlightNextBtn(true);
+        window.setTimeout(() => setHighlightNextBtn(false), 2500);
+      }
       showToast(
         nextState ? 'Đã đánh dấu hoàn thành bài học.' : 'Đã bỏ đánh dấu hoàn thành.',
         'success'
@@ -618,6 +626,12 @@ export function LessonLearningPage() {
                 disabled={!data.nextLessonId || isNextLocked}
                 title={isNextLocked ? 'Hoàn thành bài học hiện tại để mở khóa bài tiếp theo' : undefined}
                 rightIcon={isNextLocked ? <Lock className="h-3.5 w-3.5" /> : <ChevronRight className="h-4 w-4" />}
+                className={cn(
+                  highlightNextBtn &&
+                    data.nextLessonId &&
+                    !isNextLocked &&
+                    'ring-2 ring-[#6D28D9]/60 border-[#6D28D9] text-[#6D28D9] dark:text-[#C4B5FD] animate-pulse'
+                )}
                 onClick={() =>
                   data.nextLessonId && !isNextLocked && navigate(ROUTES.CLIENT.LESSON_LEARNING(data.nextLessonId))
                 }
@@ -716,6 +730,7 @@ export function LessonLearningPage() {
         </aside>
         </div>
       )}
+      <CelebrationBurst active={celebrating} onComplete={() => setCelebrating(false)} />
     </div>
   );
 }

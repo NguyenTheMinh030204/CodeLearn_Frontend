@@ -30,6 +30,7 @@ import {
 import { Link } from 'react-router-dom';
 import { useAiContext } from '@/app/providers/AiContextProvider';
 import { useAuth } from '@/app/providers/AuthProvider';
+import { useTheme } from '@/app/providers/ThemeProvider';
 import { getProblemDifficultyLabel } from '@/shared/types/judge.types';
 import { ROUTES } from '@/app/routes/route-paths';
 import {
@@ -42,6 +43,7 @@ import {
 import { CodeBlock } from '@/shared/components/data-display/CodeBlock';
 import { MarkdownRenderer } from '@/shared/components/data-display/MarkdownRenderer';
 import { SubmissionStatusBadge } from '@/shared/components/data-display/SubmissionStatusBadge';
+import { CelebrationBurst } from '@/shared/components/feedback/CelebrationBurst';
 import { ErrorState } from '@/shared/components/feedback/ErrorState';
 import { InlineLoadingSkeleton, PageSkeleton } from '@/shared/components/feedback/LoadingState';
 import { useToast } from '@/shared/components/feedback/Toast';
@@ -161,6 +163,7 @@ export function ProblemCodingWorkspace({
   lessonContext,
 }: ProblemCodingWorkspaceProps) {
   const { user } = useAuth();
+  const { theme } = useTheme();
   const { setAiContext, clearAiContext } = useAiContext();
   const { showToast } = useToast();
 
@@ -174,6 +177,7 @@ export function ProblemCodingWorkspace({
   const [editorFontSize, setEditorFontSize] = useState(14);
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
   const [zenMode, setZenMode] = useState(false);
+  const [celebrating, setCelebrating] = useState(false);
   const runActionRef = useRef<() => void>(() => {});
   const submitActionRef = useRef<() => void>(() => {});
 
@@ -444,6 +448,7 @@ export function ProblemCodingWorkspace({
       setMobileTab('result');
       void onSubmitted?.();
       if (res.status === 'Accepted') {
+        setCelebrating(true);
         showToast('Chúc mừng! Bài nộp đã đạt.', 'success');
         setWorkspace((prev) => (prev ? { ...prev, isSolved: true } : prev));
         await onAccepted?.();
@@ -767,16 +772,16 @@ export function ProblemCodingWorkspace({
 
   const editorPanel = (
     <div className="flex flex-col rounded-[12px] border border-[#2D2D30] bg-[#1E1E1E] overflow-hidden">
-      {/* Dark IDE Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 border-b border-[#333336] bg-[#252526]">
-        <div className="flex flex-wrap items-center gap-2">
+      {/* IDE Toolbar */}
+      <div className="flex flex-wrap xl:flex-nowrap items-center justify-between gap-2 px-3 py-2 border-b border-[#333336] bg-[#252526]">
+        <div className="flex items-center gap-1.5 min-w-0">
           <div className="relative inline-flex items-center">
             <Code2 className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[#A1A1AA]" />
             <select
               value={selectedLangId}
               onChange={(e) => handleLanguageChange(e.target.value)}
               aria-label="Chọn ngôn ngữ lập trình"
-              className="h-8 rounded-[6px] border border-[#3F3F46] bg-[#1E1E1E] pl-8 pr-7 text-[12.5px] font-medium text-[#F4F4F5] focus:border-[#8B5CF6] focus:outline-none cursor-pointer"
+              className="h-8 rounded-[6px] border border-[#3F3F46] bg-[#1E1E1E] pl-8 pr-6 text-[12.5px] font-medium text-[#F4F4F5] focus:border-[#8B5CF6] focus:outline-none cursor-pointer"
             >
               {allowedLanguages.map((l) => (
                 <option key={l.id} value={l.id}>
@@ -787,25 +792,25 @@ export function ProblemCodingWorkspace({
           </div>
 
           <div
-            className="hidden sm:inline-flex items-center rounded-[6px] border border-[#3F3F46] bg-[#1E1E1E] text-[#D4D4D8]"
+            className="hidden sm:inline-flex items-center rounded-[6px] border border-[#3F3F46] bg-[#1E1E1E] text-[#D4D4D8] shrink-0"
             aria-label="Kích thước chữ trình soạn thảo"
           >
             <button
               type="button"
               onClick={() => setEditorFontSize((s) => Math.max(12, s - 1))}
-              className="px-2 py-1 hover:bg-[#333336] rounded-l-[5px] transition-colors"
+              className="px-1.5 py-1 hover:bg-[#333336] rounded-l-[5px] transition-colors"
               title="Giảm cỡ chữ"
               aria-label="Giảm cỡ chữ"
             >
               <Minus className="h-3 w-3" />
             </button>
-            <span className="px-1.5 text-[11px] tabular-nums select-none">
+            <span className="px-1 text-[11px] tabular-nums select-none">
               {editorFontSize}px
             </span>
             <button
               type="button"
               onClick={() => setEditorFontSize((s) => Math.min(18, s + 1))}
-              className="px-2 py-1 hover:bg-[#333336] rounded-r-[5px] transition-colors"
+              className="px-1.5 py-1 hover:bg-[#333336] rounded-r-[5px] transition-colors"
               title="Tăng cỡ chữ"
               aria-label="Tăng cỡ chữ"
             >
@@ -816,10 +821,11 @@ export function ProblemCodingWorkspace({
           <button
             type="button"
             onClick={handleRequestResetCode}
-            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[6px] text-[12px] font-medium text-[#D4D4D8] hover:text-white hover:bg-[#333336] transition-colors"
+            title="Khôi phục mã nguồn mẫu"
+            className="inline-flex items-center gap-1 h-8 px-2 rounded-[6px] text-[12px] font-medium text-[#D4D4D8] hover:text-white hover:bg-[#333336] transition-colors shrink-0"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Khôi phục mẫu</span>
+            <span className="hidden 2xl:inline">Khôi phục mẫu</span>
           </button>
 
           <button
@@ -827,7 +833,7 @@ export function ProblemCodingWorkspace({
             onClick={() => setZenMode((prev) => !prev)}
             title={zenMode ? 'Thoát chế độ tập trung (Esc)' : 'Mở rộng trình soạn thảo (Zen Mode)'}
             className={cn(
-              'hidden lg:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[6px] text-[12px] font-medium transition-colors cursor-pointer',
+              'hidden lg:inline-flex items-center gap-1 h-8 px-2 rounded-[6px] text-[12px] font-medium transition-colors cursor-pointer shrink-0',
               zenMode
                 ? 'bg-[#6D28D9] text-white'
                 : 'text-[#D4D4D8] hover:text-white hover:bg-[#333336]'
@@ -838,10 +844,10 @@ export function ProblemCodingWorkspace({
           </button>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 shrink-0">
           {hasTimedAttempt && workspace?.attemptStartedAt && (
             <div
-              className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[6px] text-[12px] font-medium border ${
+              className={`inline-flex items-center gap-1 h-8 px-2 rounded-[6px] text-[11.5px] font-medium border whitespace-nowrap ${
                 isAttemptOvertime
                   ? 'bg-[#7F1D1D]/40 border-[#EF4444]/50 text-[#FCA5A5]'
                   : 'bg-[#2D2D30] border-[#3F3F46] text-[#E4E4E7]'
@@ -854,8 +860,8 @@ export function ProblemCodingWorkspace({
             >
               {isAttemptOvertime ? (
                 <>
-                  <AlertTriangle className="h-3.5 w-3.5 text-[#F87171]" />
-                  <span>Quá thời gian (0 điểm)</span>
+                  <AlertTriangle className="h-3.5 w-3.5 text-[#F87171] shrink-0" />
+                  <span>Quá giờ (0đ)</span>
                 </>
               ) : (
                 <>
@@ -936,7 +942,7 @@ export function ProblemCodingWorkspace({
         >
           <MonacoEditor
             height="100%"
-            theme="vs-dark"
+            theme={theme === 'dark' ? 'vs-dark' : 'vs'}
             language={activeLang?.monacoLanguage ?? 'cpp'}
             value={code}
             onChange={(val) => handleCodeChange(val ?? '')}
@@ -1475,6 +1481,7 @@ export function ProblemCodingWorkspace({
         description="Mã nguồn hiện tại trong trình soạn thảo sẽ bị ghi đè bằng đoạn mã mẫu ban đầu của ngôn ngữ đang chọn. Bạn có chắc muốn tiếp tục?"
         confirmLabel="Khôi phục mẫu"
       />
+      <CelebrationBurst active={celebrating} onComplete={() => setCelebrating(false)} />
     </>
   );
 }
