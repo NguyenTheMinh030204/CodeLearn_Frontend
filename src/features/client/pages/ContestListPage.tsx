@@ -21,6 +21,7 @@ import { useToast } from '@/shared/components/feedback/Toast';
 import { Breadcrumb } from '@/shared/components/navigation/Breadcrumb';
 import { Badge } from '@/shared/components/ui/Badge';
 import { Button } from '@/shared/components/ui/Button';
+import { SearchInput } from '@/shared/components/ui/SearchInput';
 import { cn } from '@/shared/utils/cn';
 import { formatDateTime } from '@/shared/utils/format';
 
@@ -97,6 +98,7 @@ export function ContestListPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState<FilterTab>('all');
+  const [search, setSearch] = useState('');
   const [registeringId, setRegisteringId] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
@@ -142,9 +144,16 @@ export function ContestListPage() {
   );
 
   const filtered = useMemo(() => {
-    if (activeTab === 'all') return enrichedContests;
-    return enrichedContests.filter((x) => x.liveStatus === activeTab);
-  }, [enrichedContests, activeTab]);
+    const q = search.trim().toLowerCase();
+    return enrichedContests.filter((x) => {
+      const matchTab = activeTab === 'all' || x.liveStatus === activeTab;
+      const matchText =
+        !q ||
+        x.contest.title.toLowerCase().includes(q) ||
+        x.contest.code.toLowerCase().includes(q);
+      return matchTab && matchText;
+    });
+  }, [enrichedContests, activeTab, search]);
 
   const handleRegister = async (contest: ContestSummary, liveStatus: ContestStatus) => {
     if (liveStatus === 'Ended') return;
@@ -203,42 +212,50 @@ export function ContestListPage() {
         </p>
       </header>
 
-      {/* Filter Tabs */}
-      <div
-        role="tablist"
-        aria-label="Lọc kỳ thi theo trạng thái"
-        className="flex items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible"
-      >
-        {tabs.map((tab) => {
-          const active = activeTab === tab.key;
-          return (
-            <button
-              key={tab.key}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setActiveTab(tab.key)}
-              className={cn(
-                'shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium border transition-colors cursor-pointer whitespace-nowrap',
-                active
-                  ? 'bg-[#6D28D9] text-white border-[#6D28D9] shadow-xs'
-                  : 'bg-white dark:bg-[#241747] text-[#334155] dark:text-[#E2E8F0] border-[#E5E1EF] dark:border-[#362666] hover:border-[#A78BFA] hover:text-[#6D28D9] dark:hover:text-[#E9D5FF]'
-              )}
-            >
-              <span>{tab.label}</span>
-              <span
+      {/* Filter Tabs & Search */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div
+          role="tablist"
+          aria-label="Lọc kỳ thi theo trạng thái"
+          className="flex items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible"
+        >
+          {tabs.map((tab) => {
+            const active = activeTab === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setActiveTab(tab.key)}
                 className={cn(
-                  'inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1.5 text-[10.5px] font-semibold tabular-nums',
+                  'shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium border transition-colors cursor-pointer whitespace-nowrap',
                   active
-                    ? 'bg-white/20 text-white'
-                    : 'bg-[#F5F3FF] dark:bg-[#1A1033] text-[#6D28D9] dark:text-[#C4B5FD]'
+                    ? 'bg-[#6D28D9] text-white border-[#6D28D9] shadow-xs'
+                    : 'bg-white dark:bg-[#241747] text-[#334155] dark:text-[#E2E8F0] border-[#E5E1EF] dark:border-[#362666] hover:border-[#A78BFA] hover:text-[#6D28D9] dark:hover:text-[#E9D5FF]'
                 )}
               >
-                {tab.count}
-              </span>
-            </button>
-          );
-        })}
+                <span>{tab.label}</span>
+                <span
+                  className={cn(
+                    'inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1.5 text-[10.5px] font-semibold tabular-nums',
+                    active
+                      ? 'bg-white/20 text-white'
+                      : 'bg-[#F5F3FF] dark:bg-[#1A1033] text-[#6D28D9] dark:text-[#C4B5FD]'
+                  )}
+                >
+                  {tab.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <SearchInput
+          value={search}
+          onChange={setSearch}
+          placeholder="Tìm theo tên hoặc mã kỳ thi..."
+          className="w-full sm:w-64"
+        />
       </div>
 
       {filtered.length === 0 ? (

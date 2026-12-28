@@ -249,31 +249,31 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
       />
 
       {/* Catalog Header */}
-      <header className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-[#E5E7EB]">
+      <header className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-[var(--color-hairline)]">
         <div className="space-y-2 max-w-2xl">
-          <span className="inline-block text-[11.5px] font-semibold uppercase tracking-wider text-[#6D28D9]">
+          <span className="inline-block text-[11.5px] font-semibold uppercase tracking-wider text-[#6D28D9] dark:text-[#C4B5FD]">
             {enrolledOnly ? 'Tiến độ cá nhân' : 'Thư viện khóa học'}
           </span>
-          <h1 className="text-[26px] sm:text-[32px] font-bold tracking-tight text-[#0F172A] leading-tight uppercase">
+          <h1 className="text-[26px] sm:text-[32px] font-bold tracking-tight text-[var(--color-ink)] leading-tight uppercase">
             {enrolledOnly ? 'Khóa học của tôi' : 'Khám phá khóa học lập trình'}
           </h1>
-          <p className="text-[14.5px] text-[#475569] leading-relaxed">
+          <p className="text-[14.5px] text-[var(--color-stone)] leading-relaxed">
             {enrolledOnly
               ? 'Tiếp tục các khóa học bạn đã đăng ký và theo dõi tỷ lệ hoàn thành từng chương.'
               : 'Lộ trình học lập trình bài bản theo danh mục, kết hợp bài giảng lý thuyết và thực hành trực tiếp.'}
           </p>
           {!loading && !error && (
-            <div className="flex flex-wrap items-center gap-3 pt-1 text-[12.5px] text-[#64748B]">
+            <div className="flex flex-wrap items-center gap-3 pt-1 text-[12.5px] text-[var(--color-muted)]">
               <span className="inline-flex items-center gap-1.5">
-                <BookOpen className="h-3.5 w-3.5 text-[#6D28D9]" />
-                <strong className="font-semibold text-[#0F172A]">{sortedCourses.length}</strong> khóa học
+                <BookOpen className="h-3.5 w-3.5 text-[#6D28D9] dark:text-[#C4B5FD]" />
+                <strong className="font-semibold text-[var(--color-ink)]">{sortedCourses.length}</strong> khóa học
               </span>
               {categories.length > 0 && (
                 <>
                   <span aria-hidden="true">•</span>
                   <span className="inline-flex items-center gap-1.5">
-                    <Layers className="h-3.5 w-3.5 text-[#6D28D9]" />
-                    <strong className="font-semibold text-[#0F172A]">{categories.length}</strong> chủ đề
+                    <Layers className="h-3.5 w-3.5 text-[#6D28D9] dark:text-[#C4B5FD]" />
+                    <strong className="font-semibold text-[var(--color-ink)]">{categories.length}</strong> chủ đề
                   </span>
                 </>
               )}
@@ -302,43 +302,43 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
       {spotlightCourse && (
         <section
           aria-label="Khóa học tiêu biểu"
-          className="rounded-[12px] border border-[#E5E1EF] bg-white overflow-hidden grid grid-cols-1 lg:grid-cols-12"
+          className="rounded-[12px] border border-[var(--color-hairline)] bg-[var(--color-surface)] overflow-hidden grid grid-cols-1 lg:grid-cols-12"
         >
           <div className="lg:col-span-7 p-6 sm:p-7 flex flex-col justify-between gap-5">
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge tone="brand">Khóa học tiêu biểu</Badge>
-                <span className="text-[12.5px] font-medium text-[#64748B]">
+                <span className="text-[12.5px] font-medium text-[var(--color-muted)]">
                   {spotlightCourse.categoryName}
                 </span>
-                <span className="inline-flex items-center rounded-[5px] border border-[#E5E7EB] bg-[#F8FAFC] px-1.5 py-0.5 text-[11px] text-[#64748B]">
+                <span className="inline-flex items-center rounded-[5px] border border-[var(--color-hairline)] bg-[var(--color-surface-soft)] px-1.5 py-0.5 text-[11px] text-[var(--color-muted)]">
                   {spotlightCourse.code}
                 </span>
               </div>
 
-              <h2 className="text-[21px] sm:text-[24px] font-bold text-[#0F172A] tracking-tight leading-snug">
+              <h2 className="text-[21px] sm:text-[24px] font-bold text-[var(--color-ink)] tracking-tight leading-snug">
                 {spotlightCourse.title}
               </h2>
 
               {spotlightCourse.description && (
-                <p className="text-[14px] text-[#475569] leading-relaxed line-clamp-3">
+                <p className="text-[14px] text-[var(--color-stone)] leading-relaxed line-clamp-3">
                   {spotlightCourse.description}
                 </p>
               )}
             </div>
 
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-[#475569] pt-3 border-t border-[#F1F5F9]">
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-[var(--color-stone)] pt-3 border-t border-[var(--color-hairline-soft)]">
                 <span className="inline-flex items-center gap-1.5">
-                  <Layers className="h-4 w-4 text-[#6D28D9]" />
+                  <Layers className="h-4 w-4 text-[#6D28D9] dark:text-[#C4B5FD]" />
                   {spotlightCourse.chapterCount} chương
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <BookOpen className="h-4 w-4 text-[#6D28D9]" />
+                  <BookOpen className="h-4 w-4 text-[#6D28D9] dark:text-[#C4B5FD]" />
                   {spotlightCourse.lessonCount} bài học
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <BarChart3 className="h-4 w-4 text-[#6D28D9]" />
+                  <BarChart3 className="h-4 w-4 text-[#6D28D9] dark:text-[#C4B5FD]" />
                   {getCourseLevelMeta(spotlightCourse.level).label}
                 </span>
               </div>
@@ -353,7 +353,7 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
             </div>
           </div>
 
-          <div className="lg:col-span-5 border-t lg:border-t-0 lg:border-l border-[#E5E7EB] flex flex-col">
+          <div className="lg:col-span-5 border-t lg:border-t-0 lg:border-l border-[var(--color-hairline)] flex flex-col">
             <CourseIllustration
               categoryCode={spotlightCourse.categoryCode}
               thumbnailUrl={spotlightCourse.thumbnailUrl}
@@ -368,7 +368,7 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
       {/* Two-Tier Search & Filter Controls */}
       <section
         aria-label="Tìm kiếm và lọc khóa học"
-        className="rounded-[12px] border border-[#E5E7EB] bg-white p-4 space-y-3.5"
+        className="rounded-[12px] border border-[var(--color-hairline)] bg-[var(--color-surface)] p-4 space-y-3.5"
       >
         {/* Tier 1: Search & Sort */}
         <div className="flex flex-col sm:flex-row gap-2.5">
@@ -395,7 +395,7 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
         </div>
 
         {/* Tier 2: Category Chips */}
-        <div className="flex items-center justify-between gap-3 pt-2.5 border-t border-[#F1F5F9]">
+        <div className="flex items-center justify-between gap-3 pt-2.5 border-t border-[var(--color-hairline-soft)]">
           <div className="flex flex-1 min-w-0 items-center gap-2 overflow-x-auto pb-1 scrollbar-thin">
             <button
               type="button"
@@ -404,7 +404,7 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
 'px-3 py-1.5 rounded-full text-[13px] font-medium border whitespace-nowrap transition-colors shrink-0',
                 categoryId === ''
                   ? 'bg-[#6D28D9] text-white border-[#6D28D9]'
-                  : 'bg-[#F8FAFC] text-[#334155] border-[#E5E7EB] hover:bg-[#F5F3FF] hover:border-[#DDD6FE] hover:text-[#6D28D9]'
+                  : 'bg-[var(--color-surface-soft)] text-[var(--color-ink-secondary)] border-[var(--color-hairline)] hover:bg-[#F5F3FF] hover:border-[#DDD6FE] hover:text-[#6D28D9] dark:text-[#C4B5FD]'
               )}
             >
               Tất cả danh mục
@@ -418,7 +418,7 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
                   'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[13px] font-medium border whitespace-nowrap transition-colors shrink-0',
                   categoryId === cat.id
                     ? 'bg-[#6D28D9] text-white border-[#6D28D9]'
-                    : 'bg-[#F8FAFC] text-[#334155] border-[#E5E7EB] hover:bg-[#F5F3FF] hover:border-[#DDD6FE] hover:text-[#6D28D9]'
+                    : 'bg-[var(--color-surface-soft)] text-[var(--color-ink-secondary)] border-[var(--color-hairline)] hover:bg-[#F5F3FF] hover:border-[#DDD6FE] hover:text-[#6D28D9] dark:text-[#C4B5FD]'
                 )}
               >
                 <CategoryThumbnail
@@ -434,7 +434,7 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
             <button
               type="button"
               onClick={handleResetFilters}
-              className="hidden sm:inline-flex items-center gap-1 text-[12.5px] font-medium text-[#64748B] hover:text-[#6D28D9] whitespace-nowrap transition-colors shrink-0"
+              className="hidden sm:inline-flex items-center gap-1 text-[12.5px] font-medium text-[var(--color-muted)] hover:text-[#6D28D9] dark:text-[#C4B5FD] whitespace-nowrap transition-colors shrink-0"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               Đặt lại
@@ -447,18 +447,18 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <aside
           aria-label="Bộ lọc chi tiết"
-          className="lg:col-span-3 rounded-[12px] border border-[#E5E7EB] bg-white p-4 space-y-5 lg:sticky lg:top-20"
+          className="lg:col-span-3 rounded-[12px] border border-[var(--color-hairline)] bg-[var(--color-surface)] p-4 space-y-5 lg:sticky lg:top-20"
         >
-          <div className="flex items-center justify-between pb-3 border-b border-[#F1F5F9]">
-            <span className="inline-flex items-center gap-2 text-[14px] font-semibold text-[#0F172A]">
-              <SlidersHorizontal className="h-4 w-4 text-[#6D28D9]" />
+          <div className="flex items-center justify-between pb-3 border-b border-[var(--color-hairline-soft)]">
+            <span className="inline-flex items-center gap-2 text-[14px] font-semibold text-[var(--color-ink)]">
+              <SlidersHorizontal className="h-4 w-4 text-[#6D28D9] dark:text-[#C4B5FD]" />
               Bộ lọc
             </span>
             {hasActiveFilters && (
               <button
                 type="button"
                 onClick={handleResetFilters}
-                className="inline-flex items-center gap-1 text-[12px] font-medium text-[#6D28D9] hover:underline"
+                className="inline-flex items-center gap-1 text-[12px] font-medium text-[#6D28D9] dark:text-[#C4B5FD] hover:underline"
               >
                 <RotateCcw className="h-3 w-3" />
                 Đặt lại
@@ -468,7 +468,7 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
 
           {/* Cấp độ */}
           <div className="space-y-2.5">
-            <h3 className="text-[12.5px] font-semibold uppercase tracking-wider text-[#64748B]">
+            <h3 className="text-[12.5px] font-semibold uppercase tracking-wider text-[var(--color-muted)]">
               Cấp độ
             </h3>
             <div className="space-y-2">
@@ -477,7 +477,7 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
                 return (
                   <label
                     key={item.value}
-                    className="flex items-center gap-2.5 px-2 py-1 rounded-[8px] text-[13.5px] text-[#334155] hover:bg-[#F8FAFC] cursor-pointer select-none"
+                    className="flex items-center gap-2.5 px-2 py-1 rounded-[8px] text-[13.5px] text-[var(--color-ink-secondary)] hover:bg-[var(--color-surface-soft)] cursor-pointer select-none"
                   >
                     <input
                       type="checkbox"
@@ -487,7 +487,7 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
                       }
                       className="h-4 w-4 rounded-[4px] border border-[#CBD5E1] accent-[#6D28D9] cursor-pointer"
                     />
-                    <span className={cn(checked && 'font-medium text-[#6D28D9]')}>
+                    <span className={cn(checked && 'font-medium text-[#6D28D9] dark:text-[#C4B5FD]')}>
                       {item.label}
                     </span>
                   </label>
@@ -497,8 +497,8 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
           </div>
 
           {/* Đánh giá */}
-          <div className="space-y-2.5 pt-3 border-t border-[#F1F5F9]">
-            <h3 className="text-[12.5px] font-semibold uppercase tracking-wider text-[#64748B]">
+          <div className="space-y-2.5 pt-3 border-t border-[var(--color-hairline-soft)]">
+            <h3 className="text-[12.5px] font-semibold uppercase tracking-wider text-[var(--color-muted)]">
               Đánh giá
             </h3>
             <div className="space-y-2">
@@ -507,7 +507,7 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
                 return (
                   <label
                     key={opt.value}
-                    className="flex items-center gap-2.5 px-2 py-1 rounded-[8px] text-[13.5px] text-[#334155] hover:bg-[#F8FAFC] cursor-pointer select-none"
+                    className="flex items-center gap-2.5 px-2 py-1 rounded-[8px] text-[13.5px] text-[var(--color-ink-secondary)] hover:bg-[var(--color-surface-soft)] cursor-pointer select-none"
                   >
                     <input
                       type="checkbox"
@@ -518,7 +518,7 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
                       className="h-4 w-4 rounded-[4px] border border-[#CBD5E1] accent-[#6D28D9] cursor-pointer"
                     />
                     <Star className="h-3.5 w-3.5 text-[#F59E0B] fill-[#F59E0B] shrink-0" />
-                    <span className={cn(checked && 'font-medium text-[#6D28D9]')}>
+                    <span className={cn(checked && 'font-medium text-[#6D28D9] dark:text-[#C4B5FD]')}>
                       {opt.label}
                     </span>
                   </label>
@@ -528,8 +528,8 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
           </div>
 
           {/* Thời lượng */}
-          <div className="space-y-2.5 pt-3 border-t border-[#F1F5F9]">
-            <h3 className="text-[12.5px] font-semibold uppercase tracking-wider text-[#64748B]">
+          <div className="space-y-2.5 pt-3 border-t border-[var(--color-hairline-soft)]">
+            <h3 className="text-[12.5px] font-semibold uppercase tracking-wider text-[var(--color-muted)]">
               Thời lượng
             </h3>
             <div className="space-y-2">
@@ -538,7 +538,7 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
                 return (
                   <label
                     key={opt.value}
-                    className="flex items-center gap-2.5 px-2 py-1 rounded-[8px] text-[13.5px] text-[#334155] hover:bg-[#F8FAFC] cursor-pointer select-none"
+                    className="flex items-center gap-2.5 px-2 py-1 rounded-[8px] text-[13.5px] text-[var(--color-ink-secondary)] hover:bg-[var(--color-surface-soft)] cursor-pointer select-none"
                   >
                     <input
                       type="checkbox"
@@ -548,8 +548,8 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
                       }
                       className="h-4 w-4 rounded-[4px] border border-[#CBD5E1] accent-[#6D28D9] cursor-pointer"
                     />
-                    <Clock className="h-3.5 w-3.5 text-[#6D28D9] shrink-0" />
-                    <span className={cn(checked && 'font-medium text-[#6D28D9]')}>
+                    <Clock className="h-3.5 w-3.5 text-[#6D28D9] dark:text-[#C4B5FD] shrink-0" />
+                    <span className={cn(checked && 'font-medium text-[#6D28D9] dark:text-[#C4B5FD]')}>
                       {opt.label}
                     </span>
                   </label>
@@ -608,7 +608,7 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
               <Link
                 key={course.id}
                 to={ROUTES.CLIENT.COURSE_DETAIL(course.id)}
-                className="group rounded-[12px] border border-[#E5E7EB] bg-white overflow-hidden hover:border-[#C4B5FD] hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col"
+                className="group rounded-[12px] border border-[var(--color-hairline)] bg-[var(--color-surface)] overflow-hidden hover:border-[#C4B5FD] hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col"
               >
                 <CourseIllustration
                   categoryCode={course.categoryCode}
@@ -619,7 +619,7 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
 
                 <div className="p-5 flex-1 flex flex-col gap-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[12px] font-medium text-[#6D28D9] truncate">
+                    <span className="text-[12px] font-medium text-[#6D28D9] dark:text-[#C4B5FD] truncate">
                       {course.categoryName}
                     </span>
                     <Badge tone={levelMeta.tone} className="shrink-0">
@@ -627,23 +627,23 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
                     </Badge>
                   </div>
 
-                  <h3 className="text-[16px] font-semibold text-[#0F172A] group-hover:text-[#6D28D9] transition-colors leading-snug line-clamp-2">
+                  <h3 className="text-[16px] font-semibold text-[var(--color-ink)] group-hover:text-[#6D28D9] dark:text-[#C4B5FD] transition-colors leading-snug line-clamp-2">
                     {course.title}
                   </h3>
 
                   {course.description && (
-                    <p className="text-[13.5px] text-[#475569] line-clamp-2 leading-relaxed">
+                    <p className="text-[13.5px] text-[var(--color-stone)] line-clamp-2 leading-relaxed">
                       {course.description}
                     </p>
                   )}
 
-                  <div className="pt-1 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[12px] text-[#64748B] tabular-nums">
+                  <div className="pt-1 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[12px] text-[var(--color-muted)] tabular-nums">
                     <span className="inline-flex items-center gap-1">
-                      <Clock className="h-3.5 w-3.5 text-[#6D28D9]" />
+                      <Clock className="h-3.5 w-3.5 text-[#6D28D9] dark:text-[#C4B5FD]" />
                       {formatCourseDuration(course.totalDurationMinutes)}
                     </span>
                     <span className="inline-flex items-center gap-1">
-                      <Users className="h-3.5 w-3.5 text-[#6D28D9]" />
+                      <Users className="h-3.5 w-3.5 text-[#6D28D9] dark:text-[#C4B5FD]" />
                       {course.enrolledCount.toLocaleString('vi-VN')} học viên
                     </span>
                     <span className="inline-flex items-center gap-1">
@@ -655,7 +655,7 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
                   </div>
                 </div>
 
-                <div className="px-5 py-3.5 border-t border-[#F1F5F9] bg-[#FAFAFC]">
+                <div className="px-5 py-3.5 border-t border-[var(--color-hairline-soft)] bg-[#FAFAFC]">
                   {course.isEnrolled ? (
                     <ProgressBar
                       value={course.completedLessonsCount}
@@ -665,7 +665,7 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
                       size="sm"
                     />
                   ) : (
-                    <div className="flex items-center justify-between text-[12.5px] text-[#64748B]">
+                    <div className="flex items-center justify-between text-[12.5px] text-[var(--color-muted)]">
                       <span className="inline-flex items-center gap-3">
                         <span className="inline-flex items-center gap-1">
                           <Layers className="h-3.5 w-3.5 text-[#94A3B8]" />
@@ -676,7 +676,7 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
                           {course.lessonCount} bài
                         </span>
                       </span>
-                      <span className="inline-flex items-center gap-1 font-medium text-[#6D28D9] group-hover:translate-x-0.5 transition-transform">
+                      <span className="inline-flex items-center gap-1 font-medium text-[#6D28D9] dark:text-[#C4B5FD] group-hover:translate-x-0.5 transition-transform">
                         Chi tiết
                         <ArrowRight className="h-3.5 w-3.5" />
                       </span>

@@ -317,7 +317,7 @@ export function LessonLearningPage() {
   const syllabusSidebar = (sidebarOpen || mobileSyllabusOpen) && (
     <aside
       className={cn(
-        'lg:col-span-3 min-w-0 rounded-[12px] border border-[#E5E1EF] bg-white p-4 lg:sticky lg:top-20 max-h-[70vh] lg:max-h-[80vh] overflow-y-auto space-y-4 shadow-xs',
+        'lg:col-span-3 min-w-0 rounded-[12px] border border-[var(--color-hairline)] bg-[var(--color-surface)] p-4 lg:sticky lg:top-20 max-h-[70vh] lg:max-h-[80vh] overflow-y-auto space-y-4 shadow-xs',
         !sidebarOpen && 'lg:hidden',
         !mobileSyllabusOpen && 'hidden lg:block'
       )}
@@ -329,10 +329,10 @@ export function LessonLearningPage() {
         showPercent
         size="sm"
       />
-      <div className="space-y-3 pt-2 border-t border-[#E5E1EF]">
+      <div className="space-y-3 pt-2 border-t border-[var(--color-hairline)]">
         {data.chapters.map((ch) => (
           <div key={ch.id}>
-            <p className="text-[12px] font-semibold text-[#171329] mb-1.5">{ch.title}</p>
+            <p className="text-[12px] font-semibold text-[var(--color-ink)] mb-1.5">{ch.title}</p>
             <ul className="space-y-0.5">
               {ch.lessons.map((l) => {
                 const active = l.id === data.lesson.id;
@@ -354,7 +354,7 @@ export function LessonLearningPage() {
                           'flex items-center gap-2 px-2.5 py-1.5 rounded-[6px] text-[13px] transition-colors',
                           active
                             ? 'bg-[#6D28D9] text-white font-medium'
-                            : 'text-[#334155] hover:bg-[#F8FAFC]'
+                            : 'text-[var(--color-ink-secondary)] hover:bg-[var(--color-surface-soft)]'
                         )}
                       >
                         <CheckCircle2
@@ -396,7 +396,7 @@ export function LessonLearningPage() {
         </div>
       )}
       {/* Top context bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#E5E1EF]">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--color-hairline)]">
         <Breadcrumb
           items={[
             { label: 'Trang chủ', to: ROUTES.CLIENT.HOME },
@@ -528,11 +528,11 @@ export function LessonLearningPage() {
         {/* Zone 2: Main Lesson Video & Reading Content */}
         <article
           className={cn(
-            'min-w-0 rounded-[12px] border border-[#E5E1EF] bg-white p-4 sm:p-8 space-y-6 shadow-xs',
+            'min-w-0 rounded-[12px] border border-[var(--color-hairline)] bg-[var(--color-surface)] p-4 sm:p-8 space-y-6 shadow-xs',
             sidebarOpen ? 'lg:col-span-6' : 'lg:col-span-9'
           )}
         >
-          <header className="pb-4 border-b border-[#E5E1EF] space-y-2.5">
+          <header className="pb-4 border-b border-[var(--color-hairline)] space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge tone={catTheme.badgeTone} icon={<BookOpen className="h-3 w-3" />}>
@@ -545,11 +545,11 @@ export function LessonLearningPage() {
               </div>
               <BookmarkButton targetType="Lesson" targetId={data.lesson.id} />
             </div>
-            <h1 className="text-[24px] sm:text-[28px] font-bold text-[#17243A] tracking-tight leading-snug">
+            <h1 className="text-[24px] sm:text-[28px] font-bold text-[var(--color-ink)] tracking-tight leading-snug">
               {data.lesson.title}
             </h1>
             {editorMeta?.summary && (
-              <p className="text-[14px] text-[#637189] leading-relaxed">{editorMeta.summary}</p>
+              <p className="text-[14px] text-[var(--color-stone)] leading-relaxed">{editorMeta.summary}</p>
             )}
           </header>
 
@@ -581,10 +581,10 @@ export function LessonLearningPage() {
           {data.lesson.contentMarkdown.trim() ? (
             <MarkdownRenderer content={data.lesson.contentMarkdown} />
           ) : (
-            <p className="text-[14px] text-[#637189]">Bài học này chưa có nội dung.</p>
+            <p className="text-[14px] text-[var(--color-stone)]">Bài học này chưa có nội dung.</p>
           )}
 
-          <footer className="pt-6 border-t border-[#E5E1EF] flex flex-wrap items-center justify-between gap-3">
+          <footer className="pt-6 border-t border-[var(--color-hairline)] flex flex-wrap items-center justify-between gap-3">
             <Button
               variant="outline"
               size="sm"
@@ -629,7 +629,7 @@ export function LessonLearningPage() {
         </article>
 
         {/* Zone 3: ToC, Resources, Practice & AI Panel */}
-        <aside className="lg:col-span-3 min-w-0 rounded-[12px] border border-[#E5E1EF] bg-white p-4 lg:sticky lg:top-20 space-y-4 shadow-xs">
+        <aside className="lg:col-span-3 min-w-0 rounded-[12px] border border-[var(--color-hairline)] bg-[var(--color-surface)] p-4 lg:sticky lg:top-20 space-y-4 shadow-xs">
           <Tabs
             activeKey={rightTab}
             onChange={(k) => setRightTab(k as 'toc' | 'resources')}
@@ -641,12 +641,12 @@ export function LessonLearningPage() {
 
           {rightTab === 'toc' && (
             <div className="space-y-3">
-              <div className="flex items-center gap-1.5 text-[13px] font-semibold text-[#17243A]">
-                <ListOrdered className="h-4 w-4 text-[#6D28D9]" />
+              <div className="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--color-ink)]">
+                <ListOrdered className="h-4 w-4 text-[#6D28D9] dark:text-[#C4B5FD]" />
                 <span>Mục lục bài học</span>
               </div>
               {headings.length === 0 ? (
-                <p className="text-[13px] text-[#637189]">Bài học không có đề mục con.</p>
+                <p className="text-[13px] text-[var(--color-stone)]">Bài học không có đề mục con.</p>
               ) : (
                 <ul className="space-y-1 max-h-80 overflow-y-auto pr-1">
                   {headings.map((h, idx) => (
@@ -654,8 +654,8 @@ export function LessonLearningPage() {
                       <a
                         href={`#${h.id}`}
                         className={cn(
-                          'block py-1 px-2 rounded-[6px] text-[13px] text-[#334155] hover:bg-[#F3E8FF] hover:text-[#6D28D9] transition-colors',
-                          h.level === 3 && 'pl-5 text-[12px] text-[#637189]'
+                          'block py-1 px-2 rounded-[6px] text-[13px] text-[var(--color-ink-secondary)] hover:bg-[#F3E8FF] dark:hover:bg-[#2E1F59] hover:text-[#6D28D9] dark:text-[#C4B5FD] transition-colors',
+                          h.level === 3 && 'pl-5 text-[12px] text-[var(--color-stone)]'
                         )}
                       >
                         {h.text}
@@ -666,9 +666,9 @@ export function LessonLearningPage() {
               )}
 
               {editorMeta && (
-                <div className="pt-3 border-t border-[#E5E1EF] space-y-2">
-                  <p className="text-[12px] font-semibold text-[#171329]">Kiến thức tiên quyết</p>
-                  <ul className="list-disc pl-4 space-y-1 text-[12px] text-[#637189]">
+                <div className="pt-3 border-t border-[var(--color-hairline)] space-y-2">
+                  <p className="text-[12px] font-semibold text-[var(--color-ink)]">Kiến thức tiên quyết</p>
+                  <ul className="list-disc pl-4 space-y-1 text-[12px] text-[var(--color-stone)]">
                     {editorMeta.prerequisites.map((pre) => (
                       <li key={pre}>{pre}</li>
                     ))}
@@ -681,9 +681,9 @@ export function LessonLearningPage() {
           {rightTab === 'resources' && (
             <div className="space-y-5">
               <div className="space-y-2">
-                <h3 className="text-[13px] font-semibold text-[#17243A]">Tài liệu đính kèm</h3>
+                <h3 className="text-[13px] font-semibold text-[var(--color-ink)]">Tài liệu đính kèm</h3>
                 {data.resources.length === 0 ? (
-                  <p className="text-[13px] text-[#637189]">Bài học này không có tài liệu đính kèm.</p>
+                  <p className="text-[13px] text-[var(--color-stone)]">Bài học này không có tài liệu đính kèm.</p>
                 ) : (
                   <ul className="space-y-2">
                     {data.resources.map((res) => (
@@ -692,16 +692,16 @@ export function LessonLearningPage() {
                           href={res.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="block p-3 rounded-[8px] border border-[#E5E1EF] hover:border-[#6D28D9] hover:bg-[#F8FAFC] transition-colors space-y-1"
+                          className="block p-3 rounded-[8px] border border-[var(--color-hairline)] hover:border-[#6D28D9] hover:bg-[var(--color-surface-soft)] transition-colors space-y-1"
                         >
                           <div className="flex items-start justify-between gap-2">
-                            <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#17243A]">
-                              <FileText className="h-3.5 w-3.5 text-[#6D28D9] shrink-0" />
+                            <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--color-ink)]">
+                              <FileText className="h-3.5 w-3.5 text-[#6D28D9] dark:text-[#C4B5FD] shrink-0" />
                               {res.title}
                             </span>
-                            <ExternalLink className="h-3.5 w-3.5 text-[#637189] shrink-0" />
+                            <ExternalLink className="h-3.5 w-3.5 text-[var(--color-stone)] shrink-0" />
                           </div>
-                          <div className="flex items-center gap-2 text-[11px] text-[#637189]">
+                          <div className="flex items-center gap-2 text-[11px] text-[var(--color-stone)]">
                             <span>{res.resourceType}</span>
                             {res.fileSizeBytes != null && <span>• {formatFileSize(res.fileSizeBytes)}</span>}
                           </div>

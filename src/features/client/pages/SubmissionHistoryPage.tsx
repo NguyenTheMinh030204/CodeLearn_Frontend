@@ -85,7 +85,7 @@ export function SubmissionHistoryPage() {
         <Link
           to={ROUTES.CLIENT.PROBLEM_WORKSPACE(row.problemId)}
           onClick={(e) => e.stopPropagation()}
-          className="font-medium text-[#0A0A0A] hover:underline"
+          className="font-medium text-[var(--color-ink)] hover:underline"
         >
           {row.problemCode} — {row.problemTitle}
         </Link>
@@ -114,7 +114,7 @@ export function SubmissionHistoryPage() {
       key: 'runtime',
       header: 'Thời gian',
       render: (row) => (
-        <span className="text-[13px] text-[#5A5A5C]">
+        <span className="text-[13px] text-[var(--color-stone)]">
           {row.executionTimeMs != null ? `${row.executionTimeMs} ms` : '—'}
         </span>
       ),
@@ -123,7 +123,7 @@ export function SubmissionHistoryPage() {
       key: 'memory',
       header: 'Bộ nhớ',
       render: (row) => (
-        <span className="text-[13px] text-[#5A5A5C]">
+        <span className="text-[13px] text-[var(--color-stone)]">
           {formatMemoryKb(row.memoryUsedKb)}
         </span>
       ),
@@ -131,7 +131,7 @@ export function SubmissionHistoryPage() {
     {
       key: 'submittedAt',
       header: 'Thời điểm nộp',
-      render: (row) => <span className="text-[13px] text-[#5A5A5C]">{formatDateTime(row.submittedAt)}</span>,
+      render: (row) => <span className="text-[13px] text-[var(--color-stone)]">{formatDateTime(row.submittedAt)}</span>,
     },
     {
       key: 'action',
@@ -161,31 +161,31 @@ export function SubmissionHistoryPage() {
         ]}
       />
 
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-[#EDEDED]">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-[var(--color-hairline)]">
         <div className="space-y-1.5">
-          <span className="text-[12px] font-medium uppercase tracking-wider text-[#008C6B]">
+          <span className="text-[12px] font-medium uppercase tracking-wider text-[#008C6B] dark:text-[#34D399]">
             Nhật ký thực hành
           </span>
-          <h1 className="text-[28px] font-bold tracking-tight text-[#0A0A0A] uppercase">Lịch sử nộp bài</h1>
-          <p className="text-[14px] text-[#5A5A5C]">
+          <h1 className="text-[28px] font-bold tracking-tight text-[var(--color-ink)] uppercase">Lịch sử nộp bài</h1>
+          <p className="text-[14px] text-[var(--color-stone)]">
             Tra cứu các lần nộp bài chính thức (Submit Code), trạng thái chấm và mã nguồn đã nộp.
           </p>
         </div>
 
-        <div className="flex items-center gap-4 px-4 py-2.5 rounded-[8px] border border-[#E5E5E5] bg-[#FAFAFA] text-[13px]">
+        <div className="flex items-center gap-4 px-4 py-2.5 rounded-[8px] border border-[var(--color-hairline)] bg-[var(--color-surface-soft)] text-[13px]">
           <div>
-            <span className="text-[#888888] block text-[11px]">Tổng lượt nộp</span>
-            <strong className="text-[#0A0A0A]">{submissions.length}</strong>
+            <span className="text-[var(--color-muted)] block text-[11px]">Tổng lượt nộp</span>
+            <strong className="text-[var(--color-ink)]">{submissions.length}</strong>
           </div>
-          <div className="h-7 w-px bg-[#E5E5E5]" />
+          <div className="h-7 w-px bg-[var(--color-hairline)]" />
           <div>
-            <span className="text-[#888888] block text-[11px]">Accepted</span>
-            <strong className="text-[#1BA673]">{acceptedCount}</strong>
+            <span className="text-[var(--color-muted)] block text-[11px]">Accepted</span>
+            <strong className="text-[#1BA673] dark:text-[#4ADE80]">{acceptedCount}</strong>
           </div>
-          <div className="h-7 w-px bg-[#E5E5E5]" />
+          <div className="h-7 w-px bg-[var(--color-hairline)]" />
           <div>
-            <span className="text-[#888888] block text-[11px]">Tỷ lệ đúng</span>
-            <strong className="text-[#0A0A0A]">{acceptedRate}%</strong>
+            <span className="text-[var(--color-muted)] block text-[11px]">Tỷ lệ đúng</span>
+            <strong className="text-[var(--color-ink)]">{acceptedRate}%</strong>
           </div>
         </div>
       </div>

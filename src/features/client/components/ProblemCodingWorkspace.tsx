@@ -547,12 +547,12 @@ export function ProblemCodingWorkspace({
           {lessonContext.lessonContentMarkdown?.trim() ? (
             <MarkdownRenderer content={lessonContext.lessonContentMarkdown} />
           ) : (
-            <p className="text-[13.5px] text-[#64748B]">Bài thực hành này không có hướng dẫn bổ sung.</p>
+            <p className="text-[13.5px] text-[var(--color-muted)]">Bài thực hành này không có hướng dẫn bổ sung.</p>
           )}
 
           {lessonContext.resources && lessonContext.resources.length > 0 && (
-            <div className="space-y-2.5 pt-3 border-t border-[#F1F5F9]">
-              <h3 className="text-[13.5px] font-semibold text-[#0F172A]">Tài liệu đính kèm</h3>
+            <div className="space-y-2.5 pt-3 border-t border-[var(--color-hairline-soft)]">
+              <h3 className="text-[13.5px] font-semibold text-[var(--color-ink)]">Tài liệu đính kèm</h3>
               <ul className="space-y-2">
                 {lessonContext.resources.map((res) => (
                   <li key={res.id}>
@@ -560,7 +560,7 @@ export function ProblemCodingWorkspace({
                       href={res.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="block p-3 rounded-[8px] border border-[#E5E1EF] hover:border-[#6D28D9] hover:bg-[#F8FAFC] transition-colors space-y-1"
+                      className="block p-3 rounded-[8px] border border-[#E5E1EF] hover:border-[#6D28D9] hover:bg-[var(--color-surface-soft)] transition-colors space-y-1"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#17243A]">
@@ -583,9 +583,9 @@ export function ProblemCodingWorkspace({
       ) : (
         <>
           {/* Compact Problem Header */}
-          <div className="space-y-3 pb-4 border-b border-[#F1F5F9]">
+          <div className="space-y-3 pb-4 border-b border-[var(--color-hairline-soft)]">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center rounded-[5px] border border-[#E5E7EB] bg-[#F8FAFC] px-2 py-0.5 text-[12px] font-semibold text-[#475569]">
+              <span className="inline-flex items-center rounded-[5px] border border-[var(--color-hairline)] bg-[var(--color-surface-soft)] px-2 py-0.5 text-[12px] font-semibold text-[var(--color-stone)]">
                 {problem.code}
               </span>
               <Badge
@@ -607,21 +607,21 @@ export function ProblemCodingWorkspace({
               )}
             </div>
 
-            <h1 className="text-[20px] sm:text-[22px] font-bold text-[#0F172A] tracking-tight leading-snug">
+            <h1 className="text-[20px] sm:text-[22px] font-bold text-[var(--color-ink)] tracking-tight leading-snug">
               {problem.title}
             </h1>
 
-            <div className="flex flex-wrap items-center gap-4 text-[12px] text-[#64748B]">
+            <div className="flex flex-wrap items-center gap-4 text-[12px] text-[var(--color-muted)]">
               <span
                 className="inline-flex items-center gap-1.5"
                 title="Thời gian thực thi tối đa cho mỗi test case khi hệ thống chấm bài (Time Limit)"
               >
                 <Clock className="h-3.5 w-3.5 text-[#94A3B8]" />
-                Giới hạn chạy code: <strong className="font-medium text-[#334155]">{problem.timeLimitMs} ms</strong>
+                Giới hạn chạy code: <strong className="font-medium text-[var(--color-ink-secondary)]">{problem.timeLimitMs} ms</strong>
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <Cpu className="h-3.5 w-3.5 text-[#94A3B8]" />
-                Giới hạn bộ nhớ: <strong className="font-medium text-[#334155]">{formatMemoryKb(problem.memoryLimitKb)}</strong>
+                Giới hạn bộ nhớ: <strong className="font-medium text-[var(--color-ink-secondary)]">{formatMemoryKb(problem.memoryLimitKb)}</strong>
               </span>
               {isPracticeScope &&
                 problem.attemptDurationMinutes != null &&
@@ -646,7 +646,7 @@ export function ProblemCodingWorkspace({
           {/* SQL Init Script if applicable */}
           {problem.sqlInitScript && (
             <div className="space-y-2 pt-1">
-              <h3 className="text-[13.5px] font-semibold text-[#0F172A]">
+              <h3 className="text-[13.5px] font-semibold text-[var(--color-ink)]">
                 Kịch bản bảng dữ liệu mẫu (SQL)
               </h3>
               <CodeBlock code={problem.sqlInitScript} language="sql" />
@@ -655,16 +655,16 @@ export function ProblemCodingWorkspace({
 
           {/* Sample Test Cases */}
           {sampleTestCases.length > 0 && (
-            <div className="space-y-3 pt-2 border-t border-[#F1F5F9]">
+            <div className="space-y-3 pt-2 border-t border-[var(--color-hairline-soft)]">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-[14px] font-semibold text-[#0F172A]">
+                <h3 className="text-[14px] font-semibold text-[var(--color-ink)]">
                   Ví dụ kiểm thử công khai
                 </h3>
                 <button
                   type="button"
                   disabled={running || submitting || isEditorLocked}
                   onClick={handleRunCode}
-                  className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-[6px] border border-[#E5E7EB] bg-white hover:bg-[#F5F3FF] hover:border-[#C4B5FD] text-[12px] font-medium text-[#6D28D9] disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-[6px] border border-[var(--color-hairline)] bg-[var(--color-surface)] hover:bg-[#F5F3FF] hover:border-[#C4B5FD] text-[12px] font-medium text-[#6D28D9] disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
                 >
                   <Play className="h-3 w-3" />
                   <span>Chạy tất cả mẫu</span>
@@ -676,10 +676,10 @@ export function ProblemCodingWorkspace({
                 return (
                   <div
                     key={tc.id}
-                    className="rounded-[10px] border border-[#E5E7EB] bg-[#FAFAFC] p-3.5 space-y-2.5 text-[13px]"
+                    className="rounded-[10px] border border-[var(--color-hairline)] bg-[var(--color-surface-soft)] p-3.5 space-y-2.5 text-[13px]"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[12.5px] font-semibold text-[#0F172A]">
+                      <span className="text-[12.5px] font-semibold text-[var(--color-ink)]">
                         Ví dụ {idx + 1}
                       </span>
                       <button
@@ -700,14 +700,14 @@ export function ProblemCodingWorkspace({
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       <div className="space-y-1">
                         <div className="flex items-center justify-between">
-                          <span className="text-[11px] font-medium uppercase tracking-wider text-[#64748B]">
+                          <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--color-muted)]">
                             Đầu vào
                           </span>
                           {tc.input && (
                             <button
                               type="button"
                               onClick={() => void handleCopyText(tc.input, inputKey)}
-                              className="inline-flex items-center gap-1 text-[11px] text-[#64748B] hover:text-[#0F172A] transition-colors"
+                              className="inline-flex items-center gap-1 text-[11px] text-[var(--color-muted)] hover:text-[var(--color-ink)] transition-colors"
                               aria-label={`Sao chép đầu vào ví dụ ${idx + 1}`}
                             >
                               {copiedKey === inputKey ? (
@@ -719,20 +719,20 @@ export function ProblemCodingWorkspace({
                             </button>
                           )}
                         </div>
-                        <pre className="p-2.5 rounded-[7px] bg-white border border-[#E5E7EB] text-[12px] text-[#0F172A] overflow-x-auto whitespace-pre-wrap">
+                        <pre className="p-2.5 rounded-[7px] bg-[var(--color-surface)] border border-[var(--color-hairline)] text-[12px] text-[var(--color-ink)] overflow-x-auto whitespace-pre-wrap">
                           {tc.input || '(trống)'}
                         </pre>
                       </div>
 
                       <div className="space-y-1">
                         <div className="flex items-center justify-between">
-                          <span className="text-[11px] font-medium uppercase tracking-wider text-[#64748B]">
+                          <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--color-muted)]">
                             Đầu ra mong đợi
                           </span>
                           <button
                             type="button"
                             onClick={() => void handleCopyText(tc.expectedOutput, outputKey)}
-                            className="inline-flex items-center gap-1 text-[11px] text-[#64748B] hover:text-[#0F172A] transition-colors"
+                            className="inline-flex items-center gap-1 text-[11px] text-[var(--color-muted)] hover:text-[var(--color-ink)] transition-colors"
                             aria-label={`Sao chép đầu ra ví dụ ${idx + 1}`}
                           >
                             {copiedKey === outputKey ? (
@@ -743,15 +743,15 @@ export function ProblemCodingWorkspace({
                             <span>{copiedKey === outputKey ? 'Đã chép' : 'Chép'}</span>
                           </button>
                         </div>
-                        <pre className="p-2.5 rounded-[7px] bg-white border border-[#E5E7EB] text-[12px] text-[#0F172A] overflow-x-auto whitespace-pre-wrap">
+                        <pre className="p-2.5 rounded-[7px] bg-[var(--color-surface)] border border-[var(--color-hairline)] text-[12px] text-[var(--color-ink)] overflow-x-auto whitespace-pre-wrap">
                           {tc.expectedOutput}
                         </pre>
                       </div>
                     </div>
 
                     {tc.explanation && (
-                      <p className="text-[12.5px] text-[#475569] leading-relaxed pt-0.5">
-                        <strong className="font-medium text-[#334155]">Giải thích:</strong>{' '}
+                      <p className="text-[12.5px] text-[var(--color-stone)] leading-relaxed pt-0.5">
+                        <strong className="font-medium text-[var(--color-ink-secondary)]">Giải thích:</strong>{' '}
                         {tc.explanation}
                       </p>
                     )}
@@ -983,9 +983,9 @@ export function ProblemCodingWorkspace({
   );
 
   const consolePanel = (
-    <div className="rounded-[12px] border border-[#E5E7EB] bg-white overflow-hidden">
+    <div className="rounded-[12px] border border-[var(--color-hairline)] bg-[var(--color-surface)] overflow-hidden">
       {/* Console Tab Bar */}
-      <div className="flex items-center justify-between gap-2 px-3 border-b border-[#E5E7EB] bg-[#FAFAFC]">
+      <div className="flex items-center justify-between gap-2 px-3 border-b border-[var(--color-hairline)] bg-[var(--color-surface-soft)]">
         <div className="flex items-center gap-1 overflow-x-auto">
           {isFrontendUi && (
             <button
@@ -998,7 +998,7 @@ export function ProblemCodingWorkspace({
                 'inline-flex items-center gap-1.5 px-3 py-2.5 text-[12.5px] font-medium border-b-2 whitespace-nowrap transition-colors',
                 consoleTab === 'preview' && !consoleCollapsed
                   ? 'border-[#6D28D9] text-[#6D28D9]'
-                  : 'border-transparent text-[#64748B] hover:text-[#0F172A]'
+                  : 'border-transparent text-[var(--color-muted)] hover:text-[var(--color-ink)]'
               )}
             >
               <Eye className="h-3.5 w-3.5" />
@@ -1015,7 +1015,7 @@ export function ProblemCodingWorkspace({
               'inline-flex items-center gap-1.5 px-3 py-2.5 text-[12.5px] font-medium border-b-2 whitespace-nowrap transition-colors',
               consoleTab === 'input' && !consoleCollapsed
                 ? 'border-[#6D28D9] text-[#6D28D9]'
-                : 'border-transparent text-[#64748B] hover:text-[#0F172A]'
+                : 'border-transparent text-[var(--color-muted)] hover:text-[var(--color-ink)]'
             )}
           >
             <Terminal className="h-3.5 w-3.5" />
@@ -1032,7 +1032,7 @@ export function ProblemCodingWorkspace({
               'inline-flex items-center gap-1.5 px-3 py-2.5 text-[12.5px] font-medium border-b-2 whitespace-nowrap transition-colors',
               consoleTab === 'run' && !consoleCollapsed
                 ? 'border-[#6D28D9] text-[#6D28D9]'
-                : 'border-transparent text-[#64748B] hover:text-[#0F172A]'
+                : 'border-transparent text-[var(--color-muted)] hover:text-[var(--color-ink)]'
             )}
           >
             <Play className="h-3.5 w-3.5" />
@@ -1057,7 +1057,7 @@ export function ProblemCodingWorkspace({
               'inline-flex items-center gap-1.5 px-3 py-2.5 text-[12.5px] font-medium border-b-2 whitespace-nowrap transition-colors',
               consoleTab === 'submit' && !consoleCollapsed
                 ? 'border-[#6D28D9] text-[#6D28D9]'
-                : 'border-transparent text-[#64748B] hover:text-[#0F172A]'
+                : 'border-transparent text-[var(--color-muted)] hover:text-[var(--color-ink)]'
             )}
           >
             <CheckCircle2 className="h-3.5 w-3.5" />
@@ -1076,7 +1076,7 @@ export function ProblemCodingWorkspace({
         <button
           type="button"
           onClick={() => setConsoleCollapsed((p) => !p)}
-          className="inline-flex items-center gap-1 px-2 py-1 rounded-[6px] text-[12px] text-[#64748B] hover:text-[#0F172A] hover:bg-[#F1F5F9] transition-colors shrink-0"
+          className="inline-flex items-center gap-1 px-2 py-1 rounded-[6px] text-[12px] text-[var(--color-muted)] hover:text-[var(--color-ink)] hover:bg-[var(--color-surface-soft)] transition-colors shrink-0"
           aria-label={consoleCollapsed ? 'Mở rộng bảng kết quả' : 'Thu gọn bảng kết quả'}
         >
           {consoleCollapsed ? (
@@ -1099,7 +1099,7 @@ export function ProblemCodingWorkspace({
           {consoleTab === 'preview' && isFrontendUi && (
             <div className="space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-[12.5px] text-[#475569]">
+                <p className="text-[12.5px] text-[var(--color-stone)]">
                   Khung <strong>Live Preview (iframe sandbox)</strong> — cập nhật trực tiếp khi chỉnh sửa HTML, CSS hoặc React JSX.
                 </p>
                 <Button
@@ -1116,7 +1116,7 @@ export function ProblemCodingWorkspace({
                 title="Frontend Live Preview"
                 sandbox="allow-scripts"
                 srcDoc={previewSrcDoc}
-                className="w-full h-[340px] rounded-[8px] border border-[#E5E7EB] bg-white"
+                className="w-full h-[340px] rounded-[8px] border border-[var(--color-hairline)] bg-[var(--color-surface)]"
               />
             </div>
           )}
@@ -1124,7 +1124,7 @@ export function ProblemCodingWorkspace({
           {consoleTab === 'input' && (
             <div className="space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <label htmlFor="custom-stdin" className="text-[12.5px] text-[#475569]">
+                <label htmlFor="custom-stdin" className="text-[12.5px] text-[var(--color-stone)]">
                   Nhập dữ liệu đầu vào (stdin) cho chương trình khi bấm <strong>Chạy thử</strong>:
                 </label>
                 <div className="flex items-center gap-2">
@@ -1141,7 +1141,7 @@ export function ProblemCodingWorkspace({
                     <button
                       type="button"
                       onClick={() => setCustomInput('')}
-                      className="inline-flex items-center gap-1 text-[12px] text-[#64748B] hover:text-[#DC2626] transition-colors"
+                      className="inline-flex items-center gap-1 text-[12px] text-[var(--color-muted)] hover:text-[#DC2626] transition-colors"
                     >
                       <Trash2 className="h-3 w-3" />
                       Xóa
@@ -1163,20 +1163,20 @@ export function ProblemCodingWorkspace({
           {consoleTab === 'run' && (
             <div className="space-y-3">
               {running ? (
-                <p className="text-[13px] text-[#64748B]">Đang biên dịch và chạy thử chương trình...</p>
+                <p className="text-[13px] text-[var(--color-muted)]">Đang biên dịch và chạy thử chương trình...</p>
               ) : !runResult ? (
-                <p className="text-[13px] text-[#64748B]">
+                <p className="text-[13px] text-[var(--color-muted)]">
                   Chưa có kết quả chạy thử. Nhấn <strong>Chạy thử</strong> trên thanh công cụ để kiểm tra nhanh với test mẫu.
                 </p>
               ) : (
                 <>
-                  <div className="flex flex-wrap items-center gap-3 text-[13px] pb-2.5 border-b border-[#F1F5F9]">
+                  <div className="flex flex-wrap items-center gap-3 text-[13px] pb-2.5 border-b border-[var(--color-hairline-soft)]">
                     <SubmissionStatusBadge status={runResult.status} />
-                    <span className="inline-flex items-center gap-1 text-[#475569]">
+                    <span className="inline-flex items-center gap-1 text-[var(--color-stone)]">
                       <Clock className="h-3.5 w-3.5 text-[#94A3B8]" />
                       {runResult.executionTimeMs} ms
                     </span>
-                    <span className="inline-flex items-center gap-1 text-[#475569]">
+                    <span className="inline-flex items-center gap-1 text-[var(--color-stone)]">
                       <Cpu className="h-3.5 w-3.5 text-[#94A3B8]" />
                       {formatMemoryKb(runResult.memoryUsedKb)}
                     </span>
@@ -1195,10 +1195,10 @@ export function ProblemCodingWorkspace({
 
                   <div className="space-y-2.5">
                     {runResult.sampleResults.length > 0 && (
-                      <div className="flex items-center justify-between text-[12px] text-[#64748B]">
+                      <div className="flex items-center justify-between text-[12px] text-[var(--color-muted)]">
                         <span>
                           Đạt{' '}
-                          <strong className="text-[#0F172A]">
+                          <strong className="text-[var(--color-ink)]">
                             {runResult.sampleResults.filter((s) => s.passed).length}/
                             {runResult.sampleResults.length}
                           </strong>{' '}
@@ -1214,10 +1214,10 @@ export function ProblemCodingWorkspace({
                       return (
                         <div
                           key={sr.testCaseId}
-                          className="p-3 rounded-[8px] border border-[#E5E7EB] bg-[#FAFAFC] text-[12.5px] space-y-2"
+                          className="p-3 rounded-[8px] border border-[var(--color-hairline)] bg-[var(--color-surface-soft)] text-[12.5px] space-y-2"
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="inline-flex items-center gap-1.5 font-semibold text-[#0F172A]">
+                            <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--color-ink)]">
                               {sr.passed ? (
                                 <CheckCircle2 className="h-4 w-4 text-[#16A34A]" />
                               ) : (
@@ -1236,12 +1236,12 @@ export function ProblemCodingWorkspace({
                           </div>
 
                           {sr.passed ? (
-                            <div className="text-[12px] font-mono text-[#334155] bg-white border border-[#E5E7EB] rounded-[6px] px-2.5 py-1.5 overflow-x-auto whitespace-pre">
+                            <div className="text-[12px] font-mono text-[var(--color-ink-secondary)] bg-[var(--color-surface)] border border-[var(--color-hairline)] rounded-[6px] px-2.5 py-1.5 overflow-x-auto whitespace-pre">
                               {sr.actualOutput || '(không có đầu ra)'}
                             </div>
                           ) : (
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                              <div className="rounded-[6px] border border-[#BBF7D0] bg-white overflow-hidden">
+                              <div className="rounded-[6px] border border-[#BBF7D0] bg-[var(--color-surface)] overflow-hidden">
                                 <div className="px-2.5 py-1 bg-[#F0FDF4] border-b border-[#BBF7D0] text-[11px] font-semibold text-[#15803D]">
                                   Đầu ra mong đợi
                                 </div>
@@ -1268,7 +1268,7 @@ export function ProblemCodingWorkspace({
                                 </div>
                               </div>
 
-                              <div className="rounded-[6px] border border-[#FECACA] bg-white overflow-hidden">
+                              <div className="rounded-[6px] border border-[#FECACA] bg-[var(--color-surface)] overflow-hidden">
                                 <div className="px-2.5 py-1 bg-[#FEF2F2] border-b border-[#FECACA] text-[11px] font-semibold text-[#DC2626]">
                                   Đầu ra thực tế
                                 </div>
@@ -1308,14 +1308,14 @@ export function ProblemCodingWorkspace({
           {consoleTab === 'submit' && (
             <div className="space-y-3">
               {submitting ? (
-                <p className="text-[13px] text-[#64748B]">Đang nộp bài và chấm toàn bộ bộ kiểm thử...</p>
+                <p className="text-[13px] text-[var(--color-muted)]">Đang nộp bài và chấm toàn bộ bộ kiểm thử...</p>
               ) : !submitResult ? (
-                <p className="text-[13px] text-[#64748B]">
+                <p className="text-[13px] text-[var(--color-muted)]">
                   Chưa có kết quả chấm bài. Nhấn <strong>Nộp bài</strong> để hệ thống chấm toàn bộ bộ kiểm thử (bao gồm test ẩn).
                 </p>
               ) : (
                 <>
-                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#F1F5F9]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--color-hairline-soft)]">
                     <div className="flex flex-wrap items-center gap-3 text-[13px]">
                       <SubmissionStatusBadge status={submitResult.status} />
                       {submitResult.isOvertime && (
@@ -1325,13 +1325,13 @@ export function ProblemCodingWorkspace({
                         </span>
                       )}
                       {submitResult.executionTimeMs != null && (
-                        <span className="inline-flex items-center gap-1 text-[#475569]">
+                        <span className="inline-flex items-center gap-1 text-[var(--color-stone)]">
                           <Clock className="h-3.5 w-3.5 text-[#94A3B8]" />
                           {submitResult.executionTimeMs} ms
                         </span>
                       )}
                       {submitResult.memoryUsedKb != null && (
-                        <span className="inline-flex items-center gap-1 text-[#475569]">
+                        <span className="inline-flex items-center gap-1 text-[var(--color-stone)]">
                           <Cpu className="h-3.5 w-3.5 text-[#94A3B8]" />
                           {formatMemoryKb(submitResult.memoryUsedKb)}
                         </span>
@@ -1367,9 +1367,9 @@ export function ProblemCodingWorkspace({
                     </div>
                   )}
 
-                  <div className="rounded-[8px] border border-[#E5E7EB] bg-[#FAFAFC] px-3.5 py-2.5 text-[13px] text-[#475569]">
+                  <div className="rounded-[8px] border border-[var(--color-hairline)] bg-[var(--color-surface-soft)] px-3.5 py-2.5 text-[13px] text-[var(--color-stone)]">
                     Test ẩn: đã vượt qua{' '}
-                    <strong className="text-[#0F172A]">
+                    <strong className="text-[var(--color-ink)]">
                       {submitResult.hiddenTestSummary.passedHidden}/
                       {submitResult.hiddenTestSummary.totalHidden}
                     </strong>{' '}
@@ -1398,7 +1398,7 @@ export function ProblemCodingWorkspace({
           ]}
         />
         {mobileTab === 'description' && (
-          <div className="rounded-[12px] border border-[#E5E7EB] bg-white p-4 sm:p-5">
+          <div className="rounded-[12px] border border-[var(--color-hairline)] bg-[var(--color-surface)] p-4 sm:p-5">
             {statementPanel}
           </div>
         )}
@@ -1419,7 +1419,7 @@ export function ProblemCodingWorkspace({
             <section
               aria-label="Đề bài lập trình"
               style={{ width: `${leftWidthPercent}%` }}
-              className="shrink-0 rounded-[12px] border border-[#E5E7EB] bg-white p-5 max-h-[calc(100vh-124px)] overflow-y-auto sticky top-20 scrollbar-thin"
+              className="shrink-0 rounded-[12px] border border-[var(--color-hairline)] bg-[var(--color-surface)] p-5 max-h-[calc(100vh-124px)] overflow-y-auto sticky top-20 scrollbar-thin"
             >
               {statementPanel}
             </section>

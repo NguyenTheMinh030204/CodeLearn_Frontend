@@ -41,7 +41,7 @@ const CATEGORY_META: Record<
     label: 'Học tập',
     icon: BookOpen,
     iconBg: 'bg-[#F5F3FF]',
-    iconColor: 'text-[#6D28D9]',
+    iconColor: 'text-[#6D28D9] dark:text-[#C4B5FD]',
   },
   exercise: {
     label: 'Bài tập',
@@ -59,7 +59,7 @@ const CATEGORY_META: Record<
     label: 'Hệ thống',
     icon: Bell,
     iconBg: 'bg-[#F1F5F9]',
-    iconColor: 'text-[#475569]',
+    iconColor: 'text-[var(--color-stone)]',
   },
 };
 
@@ -202,15 +202,15 @@ export function NotificationsPage() {
       />
 
       {/* Page Header */}
-      <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[#E5E7EB]">
+      <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[var(--color-hairline)]">
         <div className="space-y-1.5">
-          <span className="inline-block text-[11.5px] font-semibold uppercase tracking-wider text-[#6D28D9]">
+          <span className="inline-block text-[11.5px] font-semibold uppercase tracking-wider text-[#6D28D9] dark:text-[#C4B5FD]">
             Hoạt động & cập nhật
           </span>
-          <h1 className="text-[26px] sm:text-[30px] font-bold tracking-tight text-[#0F172A] leading-tight uppercase">
+          <h1 className="text-[26px] sm:text-[30px] font-bold tracking-tight text-[var(--color-ink)] leading-tight uppercase">
             Trung tâm thông báo
           </h1>
-          <p className="text-[14px] text-[#475569]">
+          <p className="text-[14px] text-[var(--color-stone)]">
             Cập nhật những hoạt động mới nhất về khóa học, bài tập, thành tích và hệ thống trên CodeLearn.
           </p>
         </div>
@@ -232,24 +232,24 @@ export function NotificationsPage() {
         aria-label="Thống kê thông báo"
         className="grid grid-cols-3 gap-3"
       >
-        <div className="rounded-[10px] border border-[#E5E7EB] bg-white px-4 py-3">
-          <p className="text-[12px] text-[#64748B]">Tổng thông báo</p>
-          <p className="text-[20px] font-bold text-[#0F172A] tabular-nums mt-0.5">{totalCount}</p>
+        <div className="rounded-[10px] border border-[var(--color-hairline)] bg-[var(--color-surface)] px-4 py-3">
+          <p className="text-[12px] text-[var(--color-muted)]">Tổng thông báo</p>
+          <p className="text-[20px] font-bold text-[var(--color-ink)] tabular-nums mt-0.5">{totalCount}</p>
         </div>
-        <div className="rounded-[10px] border border-[#E5E1EF] bg-[#FAF8FF] px-4 py-3">
-          <p className="text-[12px] text-[#6D28D9] font-medium">Chưa đọc</p>
-          <p className="text-[20px] font-bold text-[#6D28D9] tabular-nums mt-0.5">{unreadCount}</p>
+        <div className="rounded-[10px] border border-[var(--color-hairline)] bg-[#FAF8FF] dark:bg-[#241747] px-4 py-3">
+          <p className="text-[12px] text-[#6D28D9] dark:text-[#C4B5FD] font-medium">Chưa đọc</p>
+          <p className="text-[20px] font-bold text-[#6D28D9] dark:text-[#C4B5FD] tabular-nums mt-0.5">{unreadCount}</p>
         </div>
-        <div className="rounded-[10px] border border-[#E5E7EB] bg-white px-4 py-3">
-          <p className="text-[12px] text-[#64748B]">Đã đọc</p>
-          <p className="text-[20px] font-bold text-[#0F172A] tabular-nums mt-0.5">{readCount}</p>
+        <div className="rounded-[10px] border border-[var(--color-hairline)] bg-[var(--color-surface)] px-4 py-3">
+          <p className="text-[12px] text-[var(--color-muted)]">Đã đọc</p>
+          <p className="text-[20px] font-bold text-[var(--color-ink)] tabular-nums mt-0.5">{readCount}</p>
         </div>
       </section>
 
       {/* Filter & Sort Panel */}
       <section
         aria-label="Bộ lọc và sắp xếp thông báo"
-        className="rounded-[12px] border border-[#E5E7EB] bg-white p-4 space-y-3.5"
+        className="rounded-[12px] border border-[var(--color-hairline)] bg-[var(--color-surface)] p-4 space-y-3.5"
       >
         <div className="flex flex-col sm:flex-row gap-2.5">
           <SearchInput
@@ -273,7 +273,7 @@ export function NotificationsPage() {
           />
         </div>
 
-        <div className="flex items-center justify-between gap-3 pt-2.5 border-t border-[#F1F5F9]">
+        <div className="flex items-center justify-between gap-3 pt-2.5 border-t border-[var(--color-hairline-soft)]">
           <div className="flex flex-1 min-w-0 items-center gap-2 overflow-x-auto pb-1 scrollbar-thin">
             {filterChips.map((chip) => {
               const isActive = activeFilter === chip.key;
@@ -289,7 +289,7 @@ export function NotificationsPage() {
 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[13px] font-medium border whitespace-nowrap transition-colors shrink-0',
                     isActive
                       ? 'bg-[#6D28D9] text-white border-[#6D28D9]'
-                      : 'bg-[#F8FAFC] text-[#334155] border-[#E5E7EB] hover:bg-[#F5F3FF] hover:border-[#DDD6FE] hover:text-[#6D28D9]'
+                      : 'bg-[var(--color-surface-soft)] text-[var(--color-ink-secondary)] border-[var(--color-hairline)] hover:bg-[#F5F3FF] hover:border-[#DDD6FE] hover:text-[#6D28D9] dark:text-[#C4B5FD]'
                   )}
                 >
                   <span>{chip.label}</span>
@@ -298,8 +298,8 @@ export function NotificationsPage() {
                       className={cn(
 'inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10.5px] font-semibold tabular-nums',
                         isActive
-                          ? 'bg-white/20 text-white'
-                          : 'bg-[#EDE9FE] text-[#6D28D9]'
+                          ? 'bg-[var(--color-surface)]/20 text-white'
+                          : 'bg-[#EDE9FE] text-[#6D28D9] dark:text-[#C4B5FD]'
                       )}
                     >
                       {chip.badge}
@@ -314,7 +314,7 @@ export function NotificationsPage() {
             <button
               type="button"
               onClick={handleResetFilters}
-              className="hidden sm:inline-flex items-center gap-1 text-[12.5px] font-medium text-[#64748B] hover:text-[#6D28D9] whitespace-nowrap transition-colors shrink-0"
+              className="hidden sm:inline-flex items-center gap-1 text-[12.5px] font-medium text-[var(--color-muted)] hover:text-[#6D28D9] dark:text-[#C4B5FD] whitespace-nowrap transition-colors shrink-0"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               Đặt lại
@@ -343,10 +343,10 @@ export function NotificationsPage() {
         <div className="space-y-5">
           {groupedItems.map((group) => (
             <section key={group.label} className="space-y-2">
-              <h2 className="text-[12px] font-semibold uppercase tracking-wider text-[#64748B] px-1">
+              <h2 className="text-[12px] font-semibold uppercase tracking-wider text-[var(--color-muted)] px-1">
                 {group.label}
               </h2>
-              <div className="rounded-[12px] border border-[#E5E7EB] bg-white divide-y divide-[#F1F5F9] overflow-hidden">
+              <div className="rounded-[12px] border border-[var(--color-hairline)] bg-[var(--color-surface)] divide-y divide-[var(--color-hairline-soft)] overflow-hidden">
                 {group.items.map((item) => {
                   const meta = CATEGORY_META[item.category];
                   const Icon = meta.icon;
@@ -355,7 +355,7 @@ export function NotificationsPage() {
                       key={item.id}
                       className={cn(
 'flex items-start gap-3.5 px-4 sm:px-5 py-4 transition-colors',
-                        !item.isRead ? 'bg-[#FAF8FF]' : 'bg-white',
+                        !item.isRead ? 'bg-[#FAF8FF] dark:bg-[#241747]' : 'bg-[var(--color-surface)]',
                         item.to && 'hover:bg-[#F5F3FF]/60'
                       )}
                     >
@@ -386,7 +386,7 @@ export function NotificationsPage() {
                           )}
                           <p
                             className={cn(
-'text-[14px] leading-snug text-[#0F172A]',
+'text-[14px] leading-snug text-[var(--color-ink)]',
                               !item.isRead ? 'font-semibold' : 'font-medium'
                             )}
                           >
@@ -394,12 +394,12 @@ export function NotificationsPage() {
                           </p>
                         </div>
 
-                        <p className="text-[13px] text-[#475569] leading-relaxed">
+                        <p className="text-[13px] text-[var(--color-stone)] leading-relaxed">
                           {item.summary}
                         </p>
 
-                        <div className="flex flex-wrap items-center gap-2 pt-0.5 text-[11.5px] text-[#64748B]">
-                          <span className="inline-flex items-center rounded-[5px] border border-[#E5E7EB] bg-[#F8FAFC] px-1.5 py-0.5 font-medium text-[#475569]">
+                        <div className="flex flex-wrap items-center gap-2 pt-0.5 text-[11.5px] text-[var(--color-muted)]">
+                          <span className="inline-flex items-center rounded-[5px] border border-[var(--color-hairline)] bg-[var(--color-surface-soft)] px-1.5 py-0.5 font-medium text-[var(--color-stone)]">
                             {meta.label}
                           </span>
                           <span aria-hidden="true">•</span>
@@ -417,7 +417,7 @@ export function NotificationsPage() {
                           }
                           title={item.isRead ? 'Đánh dấu chưa đọc' : 'Đánh dấu đã đọc'}
                           aria-label={item.isRead ? 'Đánh dấu chưa đọc' : 'Đánh dấu đã đọc'}
-                          className="h-8 w-8 rounded-[7px] flex items-center justify-center text-[#64748B] hover:text-[#6D28D9] hover:bg-[#F5F3FF] transition-colors"
+                          className="h-8 w-8 rounded-[7px] flex items-center justify-center text-[var(--color-muted)] hover:text-[#6D28D9] dark:text-[#C4B5FD] hover:bg-[#F5F3FF] transition-colors"
                         >
                           {item.isRead ? (
                             <Mail className="h-4 w-4" />
@@ -433,7 +433,7 @@ export function NotificationsPage() {
                           }}
                           title="Xóa thông báo"
                           aria-label="Xóa thông báo"
-                          className="h-8 w-8 rounded-[7px] flex items-center justify-center text-[#64748B] hover:text-[#DC2626] hover:bg-[#FEF2F2] transition-colors"
+                          className="h-8 w-8 rounded-[7px] flex items-center justify-center text-[var(--color-muted)] hover:text-[#DC2626] hover:bg-[#FEF2F2] transition-colors"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>

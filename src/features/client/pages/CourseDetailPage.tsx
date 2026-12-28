@@ -158,73 +158,73 @@ export function CourseDetailPage() {
         {/* Main Content Column */}
         <div className="lg:col-span-8 space-y-7 min-w-0">
           {/* Course Hero */}
-          <section className="rounded-[12px] border border-[#E5E1EF] bg-white overflow-hidden">
+          <section className="rounded-[12px] border border-[var(--color-hairline)] bg-[var(--color-surface)] overflow-hidden">
             <div className="p-6 sm:p-7 space-y-5">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge tone="brand">{course.categoryName}</Badge>
                 <Badge tone={levelInfo.tone}>{levelInfo.label}</Badge>
-                <span className="inline-flex items-center rounded-[6px] border border-[#E5E7EB] bg-[#F8FAFC] px-2 py-0.5 text-[11px] font-medium text-[#64748B]">
+                <span className="inline-flex items-center rounded-[6px] border border-[var(--color-hairline)] bg-[var(--color-surface-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--color-muted)]">
                   {course.code}
                 </span>
                 {course.isEnrolled && <Badge tone="success">Đã đăng ký</Badge>}
               </div>
 
               <div className="space-y-2.5">
-                <h1 className="text-[26px] sm:text-[32px] font-bold text-[#0F172A] tracking-tight leading-[1.2]">
+                <h1 className="text-[26px] sm:text-[32px] font-bold text-[var(--color-ink)] tracking-tight leading-[1.2]">
                   {course.title}
                 </h1>
                 {course.description && (
-                  <p className="text-[15px] text-[#475569] leading-relaxed max-w-2xl">
+                  <p className="text-[15px] text-[var(--color-stone)] leading-relaxed max-w-2xl">
                     {course.description}
                   </p>
                 )}
               </div>
 
               {/* Quick Stats Strip */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-[#F1F5F9]">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-[var(--color-hairline-soft)]">
                 <div className="flex items-center gap-2.5">
-                  <span className="h-9 w-9 rounded-[8px] bg-[#F5F3FF] text-[#6D28D9] flex items-center justify-center shrink-0">
+                  <span className="h-9 w-9 rounded-[8px] bg-[#F5F3FF] dark:bg-[#2E1F59] text-[#6D28D9] dark:text-[#C4B5FD] flex items-center justify-center shrink-0">
                     <Layers className="h-4 w-4" />
                   </span>
                   <div className="min-w-0">
-                    <p className="text-[11px] text-[#64748B]">Chương học</p>
-                    <p className="text-[13.5px] font-semibold text-[#0F172A] truncate">
+                    <p className="text-[11px] text-[var(--color-muted)]">Chương học</p>
+                    <p className="text-[13.5px] font-semibold text-[var(--color-ink)] truncate">
                       {course.chapterCount} chương
                     </p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2.5">
-                  <span className="h-9 w-9 rounded-[8px] bg-[#F5F3FF] text-[#6D28D9] flex items-center justify-center shrink-0">
+                  <span className="h-9 w-9 rounded-[8px] bg-[#F5F3FF] dark:bg-[#2E1F59] text-[#6D28D9] dark:text-[#C4B5FD] flex items-center justify-center shrink-0">
                     <BookOpen className="h-4 w-4" />
                   </span>
                   <div className="min-w-0">
-                    <p className="text-[11px] text-[#64748B]">Bài học</p>
-                    <p className="text-[13.5px] font-semibold text-[#0F172A] truncate">
+                    <p className="text-[11px] text-[var(--color-muted)]">Bài học</p>
+                    <p className="text-[13.5px] font-semibold text-[var(--color-ink)] truncate">
                       {course.lessonCount} bài
                     </p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2.5">
-                  <span className="h-9 w-9 rounded-[8px] bg-[#F5F3FF] text-[#6D28D9] flex items-center justify-center shrink-0">
+                  <span className="h-9 w-9 rounded-[8px] bg-[#F5F3FF] dark:bg-[#2E1F59] text-[#6D28D9] dark:text-[#C4B5FD] flex items-center justify-center shrink-0">
                     <Clock className="h-4 w-4" />
                   </span>
                   <div className="min-w-0">
-                    <p className="text-[11px] text-[#64748B]">Thời lượng</p>
-                    <p className="text-[13.5px] font-semibold text-[#0F172A] truncate">
+                    <p className="text-[11px] text-[var(--color-muted)]">Thời lượng</p>
+                    <p className="text-[13.5px] font-semibold text-[var(--color-ink)] truncate">
                       {formatDuration(totalMinutes)}
                     </p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2.5">
-                  <span className="h-9 w-9 rounded-[8px] bg-[#F5F3FF] text-[#6D28D9] flex items-center justify-center shrink-0">
+                  <span className="h-9 w-9 rounded-[8px] bg-[#F5F3FF] dark:bg-[#2E1F59] text-[#6D28D9] dark:text-[#C4B5FD] flex items-center justify-center shrink-0">
                     <BarChart3 className="h-4 w-4" />
                   </span>
                   <div className="min-w-0">
-                    <p className="text-[11px] text-[#64748B]">Cấp độ</p>
-                    <p className="text-[13.5px] font-semibold text-[#0F172A] truncate">
+                    <p className="text-[11px] text-[var(--color-muted)]">Cấp độ</p>
+                    <p className="text-[13.5px] font-semibold text-[var(--color-ink)] truncate">
                       {levelInfo.label}
                     </p>
                   </div>
@@ -235,16 +235,16 @@ export function CourseDetailPage() {
 
           {/* Outcomes & Prerequisites */}
           <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="rounded-[12px] border border-[#E5E1EF] bg-white p-5 space-y-3.5">
+            <div className="rounded-[12px] border border-[var(--color-hairline)] bg-[var(--color-surface)] p-5 space-y-3.5">
               <div className="flex items-center gap-2.5">
-                <span className="h-8 w-8 rounded-[8px] bg-[#F5F3FF] text-[#6D28D9] flex items-center justify-center shrink-0">
+                <span className="h-8 w-8 rounded-[8px] bg-[#F5F3FF] dark:bg-[#2E1F59] text-[#6D28D9] dark:text-[#C4B5FD] flex items-center justify-center shrink-0">
                   <Target className="h-4 w-4" />
                 </span>
-                <h2 className="text-[15px] font-semibold text-[#0F172A]">Kết quả đạt được</h2>
+                <h2 className="text-[15px] font-semibold text-[var(--color-ink)]">Kết quả đạt được</h2>
               </div>
               <ul className="space-y-2.5">
                 {learningOutcomes.map((item, idx) => (
-                  <li key={idx} className="flex items-start gap-2.5 text-[13.5px] text-[#334155] leading-relaxed">
+                  <li key={idx} className="flex items-start gap-2.5 text-[13.5px] text-[var(--color-ink-secondary)] leading-relaxed">
                     <span className="mt-0.5 h-4 w-4 rounded-full bg-[#DCFCE7] text-[#15803D] flex items-center justify-center shrink-0">
                       <Check className="h-3 w-3" strokeWidth={2.5} />
                     </span>
@@ -254,17 +254,17 @@ export function CourseDetailPage() {
               </ul>
             </div>
 
-            <div className="rounded-[12px] border border-[#E5E7EB] bg-[#FAFAFC] p-5 space-y-3.5">
+            <div className="rounded-[12px] border border-[var(--color-hairline)] bg-[#FAFAFC] p-5 space-y-3.5">
               <div className="flex items-center gap-2.5">
-                <span className="h-8 w-8 rounded-[8px] bg-white border border-[#E5E7EB] text-[#475569] flex items-center justify-center shrink-0">
+                <span className="h-8 w-8 rounded-[8px] bg-[var(--color-surface)] border border-[var(--color-hairline)] text-[var(--color-stone)] flex items-center justify-center shrink-0">
                   <Compass className="h-4 w-4" />
                 </span>
-                <h2 className="text-[15px] font-semibold text-[#0F172A]">Yêu cầu đầu vào</h2>
+                <h2 className="text-[15px] font-semibold text-[var(--color-ink)]">Yêu cầu đầu vào</h2>
               </div>
               <ul className="space-y-2.5">
                 {prerequisites.map((item, idx) => (
-                  <li key={idx} className="flex items-start gap-2.5 text-[13.5px] text-[#475569] leading-relaxed">
-                    <ChevronRight className="mt-1 h-3.5 w-3.5 text-[#6D28D9] shrink-0" />
+                  <li key={idx} className="flex items-start gap-2.5 text-[13.5px] text-[var(--color-stone)] leading-relaxed">
+                    <ChevronRight className="mt-1 h-3.5 w-3.5 text-[#6D28D9] dark:text-[#C4B5FD] shrink-0" />
                     <span>{item}</span>
                   </li>
                 ))}
@@ -276,10 +276,10 @@ export function CourseDetailPage() {
           <section className="space-y-4">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div className="space-y-1">
-                <h2 className="text-[20px] font-bold text-[#0F172A] tracking-tight">
+                <h2 className="text-[20px] font-bold text-[var(--color-ink)] tracking-tight">
                   Nội dung chương trình học
                 </h2>
-                <p className="text-[13px] text-[#64748B]">
+                <p className="text-[13px] text-[var(--color-muted)]">
                   {course.chapterCount} chương • {course.lessonCount} bài học • Tổng thời lượng{' '}
                   {formatDuration(totalMinutes)}
                 </p>
@@ -288,7 +288,7 @@ export function CourseDetailPage() {
                 <button
                   type="button"
                   onClick={handleToggleAllChapters}
-                  className="text-[13px] font-medium text-[#6D28D9] hover:text-[#5B21B6] transition-colors"
+                  className="text-[13px] font-medium text-[#6D28D9] dark:text-[#C4B5FD] hover:text-[#5B21B6] transition-colors"
                 >
                   {allExpanded ? 'Thu gọn tất cả' : 'Mở rộng tất cả'}
                 </button>
@@ -296,7 +296,7 @@ export function CourseDetailPage() {
             </div>
 
             {course.isEnrolled && course.lessonCount > 0 && (
-              <div className="rounded-[10px] border border-[#E5E1EF] bg-[#FAF8FF] px-4 py-3">
+              <div className="rounded-[10px] border border-[var(--color-hairline)] bg-[#FAF8FF] px-4 py-3">
                 <ProgressBar
                   value={course.completedLessonsCount}
                   max={course.lessonCount}
@@ -326,8 +326,8 @@ export function CourseDetailPage() {
                     <div
                       key={chapter.id}
                       className={cn(
-'rounded-[10px] border bg-white overflow-hidden transition-colors',
-                        isOpen ? 'border-[#DDD6FE]' : 'border-[#E5E7EB] hover:border-[#CBD5E1]'
+'rounded-[10px] border bg-[var(--color-surface)] overflow-hidden transition-colors',
+                        isOpen ? 'border-[#DDD6FE]' : 'border-[var(--color-hairline)] hover:border-[#CBD5E1]'
                       )}
                     >
                       <button
@@ -336,7 +336,7 @@ export function CourseDetailPage() {
                         aria-expanded={isOpen}
                         className={cn(
 'w-full px-4 sm:px-5 py-3.5 transition-colors flex items-center justify-between gap-3 text-left',
-                          isOpen ? 'bg-[#FAF8FF]' : 'bg-white hover:bg-[#F8FAFC]'
+                          isOpen ? 'bg-[#FAF8FF]' : 'bg-[var(--color-surface)] hover:bg-[var(--color-surface-soft)]'
                         )}
                       >
                         <div className="flex items-start sm:items-center gap-3 min-w-0">
@@ -345,17 +345,17 @@ export function CourseDetailPage() {
 'h-7 w-7 rounded-[7px] text-[12px] font-semibold flex items-center justify-center shrink-0 transition-colors',
                               isOpen
                                 ? 'bg-[#6D28D9] text-white'
-                                : 'bg-[#F1F5F9] text-[#475569]'
+                                : 'bg-[#F1F5F9] text-[var(--color-stone)]'
                             )}
                           >
                             {String(chIdx + 1).padStart(2, '0')}
                           </span>
                           <div className="min-w-0">
-                            <h3 className="text-[15px] font-semibold text-[#0F172A] truncate">
+                            <h3 className="text-[15px] font-semibold text-[var(--color-ink)] truncate">
                               {chapter.title}
                             </h3>
                             {chapter.description && (
-                              <p className="text-[12.5px] text-[#64748B] truncate mt-0.5">
+                              <p className="text-[12.5px] text-[var(--color-muted)] truncate mt-0.5">
                                 {chapter.description}
                               </p>
                             )}
@@ -363,7 +363,7 @@ export function CourseDetailPage() {
                         </div>
 
                         <div className="flex items-center gap-3 shrink-0">
-                          <div className="hidden sm:flex items-center gap-2 text-[12px] text-[#64748B]">
+                          <div className="hidden sm:flex items-center gap-2 text-[12px] text-[var(--color-muted)]">
                             <span>
                               {course.isEnrolled
                                 ? `${completedInChapter}/${chapter.lessons.length} bài`
@@ -378,8 +378,8 @@ export function CourseDetailPage() {
                           </div>
                           <ChevronDown
                             className={cn(
-'h-4 w-4 text-[#64748B] transition-transform duration-150',
-                              isOpen && 'rotate-180 text-[#6D28D9]'
+'h-4 w-4 text-[var(--color-muted)] transition-transform duration-150',
+                              isOpen && 'rotate-180 text-[#6D28D9] dark:text-[#C4B5FD]'
                             )}
                           />
                         </div>
@@ -388,7 +388,7 @@ export function CourseDetailPage() {
                       {isOpen && (
                         <ul className="divide-y divide-[#F1F5F9] border-t border-[#EDE9FE]">
                           {chapter.lessons.length === 0 ? (
-                            <li className="px-5 py-3.5 text-[13px] text-[#64748B]">
+                            <li className="px-5 py-3.5 text-[13px] text-[var(--color-muted)]">
                               Chưa có bài học nào trong chương này.
                             </li>
                           ) : (
@@ -408,7 +408,7 @@ export function CourseDetailPage() {
                                     'px-4 sm:px-5 py-3 flex items-center justify-between gap-3 transition-colors',
                                     canAccessLessons && !isLessonLocked
                                       ? 'hover:bg-[#FAF8FF]'
-                                      : 'hover:bg-[#F8FAFC]'
+                                      : 'hover:bg-[var(--color-surface-soft)]'
                                   )}
                                 >
                                   <div className="flex items-center gap-3 min-w-0">
@@ -417,11 +417,11 @@ export function CourseDetailPage() {
                                     ) : lesson.isCompleted ? (
                                       <CheckCircle2 className="h-4 w-4 text-[#16A34A] shrink-0" />
                                     ) : isNextLesson ? (
-                                      <PlayCircle className="h-4 w-4 text-[#6D28D9] shrink-0" />
+                                      <PlayCircle className="h-4 w-4 text-[#6D28D9] dark:text-[#C4B5FD] shrink-0" />
                                     ) : lesson.lessonType === 'Practice' ? (
                                       <Code2 className="h-4 w-4 text-[#087F8C] shrink-0" />
                                     ) : lesson.lessonType === 'Quiz' ? (
-                                      <CheckCircle2 className="h-4 w-4 text-[#6D28D9] shrink-0" />
+                                      <CheckCircle2 className="h-4 w-4 text-[#6D28D9] dark:text-[#C4B5FD] shrink-0" />
                                     ) : (
                                       <FileText className="h-4 w-4 text-[#94A3B8] shrink-0" />
                                     )}
@@ -434,17 +434,17 @@ export function CourseDetailPage() {
                                       <Link
                                         to={ROUTES.CLIENT.LESSON_LEARNING(lesson.id)}
                                         className={cn(
-                                          'text-[14px] hover:text-[#6D28D9] hover:underline truncate transition-colors',
+                                          'text-[14px] hover:text-[#6D28D9] dark:text-[#C4B5FD] hover:underline truncate transition-colors',
                                           isNextLesson
-                                            ? 'font-semibold text-[#6D28D9]'
-                                            : 'font-medium text-[#0F172A]'
+                                            ? 'font-semibold text-[#6D28D9] dark:text-[#C4B5FD]'
+                                            : 'font-medium text-[var(--color-ink)]'
                                         )}
                                       >
                                         {lesson.title}
                                       </Link>
                                     ) : (
                                       <span
-                                        className="text-[14px] text-[#64748B] truncate"
+                                        className="text-[14px] text-[var(--color-muted)] truncate"
                                         title={
                                           course.isEnrolled && isLessonLocked
                                             ? 'Hoàn thành bài học trước để mở khóa'
@@ -463,7 +463,7 @@ export function CourseDetailPage() {
                                       </span>
                                     )}
                                     {lesson.lessonType === 'Quiz' && (
-                                      <span className="hidden sm:inline-flex items-center rounded-full bg-[#F3E8FF] px-2 py-0.5 text-[11px] font-medium text-[#6D28D9]">
+                                      <span className="hidden sm:inline-flex items-center rounded-full bg-[#F3E8FF] px-2 py-0.5 text-[11px] font-medium text-[#6D28D9] dark:text-[#C4B5FD]">
                                         Kiểm tra
                                       </span>
                                     )}
@@ -473,11 +473,11 @@ export function CourseDetailPage() {
                                       </span>
                                     )}
                                     {course.isEnrolled && isLessonLocked && (
-                                      <span className="hidden sm:inline-flex items-center rounded-full bg-[#F1F5F9] px-2 py-0.5 text-[11px] font-medium text-[#64748B]">
+                                      <span className="hidden sm:inline-flex items-center rounded-full bg-[#F1F5F9] px-2 py-0.5 text-[11px] font-medium text-[var(--color-muted)]">
                                         Chưa mở khóa
                                       </span>
                                     )}
-                                    <span className="inline-flex items-center gap-1 text-[12px] text-[#64748B] tabular-nums">
+                                    <span className="inline-flex items-center gap-1 text-[12px] text-[var(--color-muted)] tabular-nums">
                                       <Clock className="h-3.5 w-3.5 text-[#94A3B8]" />
                                       {lesson.durationMinutes > 0
                                         ? `${lesson.durationMinutes} phút`
@@ -502,7 +502,7 @@ export function CourseDetailPage() {
 
         {/* Right Column: Sticky Enrollment / Progress Card */}
         <aside className="lg:col-span-4 lg:sticky lg:top-24">
-          <div className="rounded-[12px] border border-[#E5E1EF] bg-white overflow-hidden shadow-xs">
+          <div className="rounded-[12px] border border-[var(--color-hairline)] bg-[var(--color-surface)] overflow-hidden shadow-xs">
             <CourseIllustration
               categoryCode={course.categoryCode}
               thumbnailUrl={course.thumbnailUrl}
@@ -512,10 +512,10 @@ export function CourseDetailPage() {
 
             <div className="p-5 space-y-5">
               <div className="space-y-1">
-                <p className="text-[11px] font-medium uppercase tracking-wider text-[#6D28D9]">
+                <p className="text-[11px] font-medium uppercase tracking-wider text-[#6D28D9] dark:text-[#C4B5FD]">
                   {course.categoryName}
                 </p>
-                <h2 className="text-[16px] font-semibold text-[#0F172A] leading-snug line-clamp-2">
+                <h2 className="text-[16px] font-semibold text-[var(--color-ink)] leading-snug line-clamp-2">
                   {course.title}
                 </h2>
               </div>
@@ -528,10 +528,10 @@ export function CourseDetailPage() {
                     label="Tiến độ khóa học"
                     showPercent
                   />
-                  <p className="text-[13px] text-[#475569]">
+                  <p className="text-[13px] text-[var(--color-stone)]">
                     Đã hoàn thành{' '}
-                    <strong className="text-[#0F172A]">{course.completedLessonsCount}</strong>/
-                    <strong className="text-[#0F172A]">{course.lessonCount}</strong> bài học.
+                    <strong className="text-[var(--color-ink)]">{course.completedLessonsCount}</strong>/
+                    <strong className="text-[var(--color-ink)]">{course.lessonCount}</strong> bài học.
                   </p>
                   {nextIncompleteLesson && (
                     <Button
@@ -558,7 +558,7 @@ export function CourseDetailPage() {
                       Xem trước bài học (Admin)
                     </Button>
                   )}
-                  <p className="text-[12px] text-center text-[#64748B]">
+                  <p className="text-[12px] text-center text-[var(--color-muted)]">
                     Tài khoản Quản trị viên có thể mở xem toàn bộ bài học mà không cần đăng ký.
                   </p>
                 </div>
@@ -572,28 +572,28 @@ export function CourseDetailPage() {
                   >
                     Đăng ký khóa học
                   </Button>
-                  <p className="text-[12px] text-center text-[#64748B]">
+                  <p className="text-[12px] text-center text-[var(--color-muted)]">
                     Đăng ký miễn phí để mở khóa toàn bộ bài học & theo dõi tiến độ.
                   </p>
                 </div>
               )}
 
-              <dl className="divide-y divide-[#F1F5F9] border-t border-[#F1F5F9] pt-1 text-[13px]">
+              <dl className="divide-y divide-[#F1F5F9] border-t border-[var(--color-hairline-soft)] pt-1 text-[13px]">
                 <div className="py-2.5 flex items-center justify-between gap-2">
-                  <dt className="text-[#64748B]">Cấp độ</dt>
-                  <dd className="font-medium text-[#0F172A]">{levelInfo.label}</dd>
+                  <dt className="text-[var(--color-muted)]">Cấp độ</dt>
+                  <dd className="font-medium text-[var(--color-ink)]">{levelInfo.label}</dd>
                 </div>
                 <div className="py-2.5 flex items-center justify-between gap-2">
-                  <dt className="text-[#64748B]">Số chương</dt>
-                  <dd className="font-medium text-[#0F172A]">{course.chapterCount} chương</dd>
+                  <dt className="text-[var(--color-muted)]">Số chương</dt>
+                  <dd className="font-medium text-[var(--color-ink)]">{course.chapterCount} chương</dd>
                 </div>
                 <div className="py-2.5 flex items-center justify-between gap-2">
-                  <dt className="text-[#64748B]">Số bài học</dt>
-                  <dd className="font-medium text-[#0F172A]">{course.lessonCount} bài học</dd>
+                  <dt className="text-[var(--color-muted)]">Số bài học</dt>
+                  <dd className="font-medium text-[var(--color-ink)]">{course.lessonCount} bài học</dd>
                 </div>
                 <div className="py-2.5 flex items-center justify-between gap-2">
-                  <dt className="text-[#64748B]">Thời lượng ước tính</dt>
-                  <dd className="font-medium text-[#0F172A]">{formatDuration(totalMinutes)}</dd>
+                  <dt className="text-[var(--color-muted)]">Thời lượng ước tính</dt>
+                  <dd className="font-medium text-[var(--color-ink)]">{formatDuration(totalMinutes)}</dd>
                 </div>
               </dl>
             </div>

@@ -12,11 +12,13 @@ import { Breadcrumb } from '@/shared/components/navigation/Breadcrumb';
 import { Pagination } from '@/shared/components/navigation/Pagination';
 import { Badge } from '@/shared/components/ui/Badge';
 import { Card } from '@/shared/components/ui/Card';
+import { cn } from '@/shared/utils/cn';
 import { formatDate } from '@/shared/utils/format';
 
 export function AchievementsPage() {
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
+  const [statusFilter, setStatusFilter] = useState<'all' | 'earned' | 'locked'>('all');
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 9;
   const [error, setError] = useState('');
@@ -50,6 +52,12 @@ export function AchievementsPage() {
   if (error || !summary) return <ErrorState message={error || 'Chưa có dữ liệu.'} onRetry={loadData} />;
 
   const earnedCount = summary.badges.filter((b) => b.isEarned).length;
+  const lockedCount = summary.badges.length - earnedCount;
+  const filteredBadges = summary.badges.filter((b) => {
+    if (statusFilter === 'earned') return b.isEarned;
+    if (statusFilter === 'locked') return !b.isEarned;
+    return true;
+  });
 
   return (
     <div className="space-y-6">
@@ -72,15 +80,50 @@ export function AchievementsPage() {
         <StatCard label="Huy hiệu đạt được" value={`${earnedCount}/${summary.badges.length}`} />
       </div>
 
+      <div className="flex flex-wrap items-center gap-2">
+        {(
+          [
+            { key: 'all', label: 'Tất cả', count: summary.badges.length },
+            { key: 'earned', label: 'Đã đạt', count: earnedCount },
+            { key: 'locked', label: 'Chưa đạt', count: lockedCount },
+          ] as const
+        ).map((tab) => {
+          const active = statusFilter === tab.key;
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => {
+                setStatusFilter(tab.key);
+                setPage(1);
+              }}
+              className={cn(
+                'inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium border transition-colors cursor-pointer',
+                active
+                  ? 'bg-[#6D28D9] text-white border-[#6D28D9]'
+                  : 'bg-[var(--color-surface)] text-[var(--color-stone)] border-[var(--color-hairline)] hover:text-[var(--color-ink)] hover:border-[#A78BFA]'
+              )}
+            >
+              <span>{tab.label}</span>
+              <span className="text-[11px] opacity-80">({tab.count})</span>
+            </button>
+          );
+        })}
+      </div>
+
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {summary.badges.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((badge) => (
+        {filteredBadges.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((badge) => (
           <Card
             key={badge.id}
             padding="md"
-            className={badge.isEarned ? 'border-[#A7F3D0] bg-[#ECFDF5]/30' : 'bg-white'}
+            className={
+              badge.isEarned
+                ? 'border-[#A7F3D0] dark:border-[#166534] bg-[#ECFDF5]/40 dark:bg-[#052E16]/35'
+                : 'bg-[var(--color-surface)]'
+            }
           >
             <div className="flex items-start justify-between gap-3">
-              <div className="h-9 w-9 rounded-[8px] border border-[#E5E5E5] bg-white flex items-center justify-center shrink-0 overflow-hidden">
+              <div className="h-9 w-9 rounded-[8px] border border-[var(--color-hairline)] bg-[var(--color-surface-soft)] flex items-center justify-center shrink-0 overflow-hidden">
                 {badge.iconUrl ? (
                   <img
                     src={badge.iconUrl}
@@ -92,9 +135,9 @@ export function AchievementsPage() {
                     }
                   />
                 ) : badge.isEarned ? (
-                  <Award className="h-5 w-5 text-[#1BA673]" />
+                  <Award className="h-5 w-5 text-[#1BA673] dark:text-[#4ADE80]" />
                 ) : (
-                  <Lock className="h-4 w-4 text-[#888888]" />
+                  <Lock className="h-4 w-4 text-[var(--color-muted)]" />
                 )}
               </div>
               {badge.isEarned ? (
@@ -106,12 +149,12 @@ export function AchievementsPage() {
               )}
             </div>
 
-            <h3 className="text-[15px] font-semibold text-[#0A0A0A] mt-3">{badge.name}</h3>
-            <p className="text-[13px] text-[#5A5A5C] mt-1">{badge.description}</p>
+            <h3 className="text-[15px] font-semibold text-[var(--color-ink)] mt-3">{badge.name}</h3>
+            <p className="text-[13px] text-[var(--color-stone)] mt-1">{badge.description}</p>
 
-            <div className="mt-4 pt-3 border-t border-[#EDEDED]">
+            <div className="mt-4 pt-3 border-t border-[var(--color-hairline-soft)]">
               {badge.isEarned ? (
-                <p className="text-[12px] text-[#1BA673] font-medium">
+                <p className="text-[12px] text-[#1BA673] dark:text-[#4ADE80] font-medium">
                   Mở khóa ngày {formatDate(badge.earnedAt)}
                 </p>
               ) : (
@@ -130,8 +173,8 @@ export function AchievementsPage() {
 
       <Pagination
         page={page}
-        totalPages={Math.max(1, Math.ceil(summary.badges.length / PAGE_SIZE))}
-        totalItems={summary.badges.length}
+        totalPages={Math.max(1, Math.ceil(filteredBadges.length / PAGE_SIZE))}
+        totalItems={filteredBadges.length}
         pageSize={PAGE_SIZE}
         onPageChange={setPage}
       />
