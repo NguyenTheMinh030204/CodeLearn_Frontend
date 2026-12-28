@@ -36,6 +36,7 @@ import { CommunityChatWidget } from '@/features/client/components/CommunityChatW
 import { Avatar } from '@/shared/components/ui/Avatar';
 import { BrandLogo } from '@/shared/components/ui/BrandLogo';
 import { Button } from '@/shared/components/ui/Button';
+import { CommandPalette } from '@/shared/components/ui/CommandPalette';
 import { IconButton } from '@/shared/components/ui/IconButton';
 import { ThemeToggle } from '@/shared/components/ui/ThemeToggle';
 import { useDebounce } from '@/shared/hooks/useDebounce';
@@ -69,6 +70,7 @@ export function ClientHeader() {
   const [chatOpen, setChatOpen] = useState(false);
   const [chatUnreadCount, setChatUnreadCount] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
   const chatOpenRef = useRef(false);
   chatOpenRef.current = chatOpen;
 
@@ -386,6 +388,18 @@ export function ClientHeader() {
               </IconButton>
             )}
           </div>
+
+          <button
+            type="button"
+            onClick={() => setCommandOpen(true)}
+            title="Tìm nhanh & Điều hướng (Ctrl + K)"
+            className="hidden md:inline-flex items-center gap-2 h-9 px-2.5 rounded-[8px] border border-[var(--color-hairline)] bg-[var(--color-surface)] hover:bg-[var(--color-surface-soft)] text-[12px] text-[var(--color-stone)] hover:text-[var(--color-ink)] transition-colors cursor-pointer"
+          >
+            <span>Đi tới...</span>
+            <kbd className="px-1.5 py-0.5 rounded border border-[var(--color-hairline)] bg-[var(--color-surface-soft)] font-mono text-[10.5px] text-[var(--color-muted)]">
+              Ctrl K
+            </kbd>
+          </button>
 
           <ThemeToggle size="md" />
 
@@ -861,6 +875,8 @@ export function ClientHeader() {
           </div>,
           document.body
         )}
+
+      <CommandPalette open={commandOpen} onOpenChange={setCommandOpen} mode="client" />
     </header>
   );
 }

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { ROUTES } from '@/app/routes/route-paths';
 import { judgeService, type SubmissionListItem } from '@/services';
 import { FilterBar } from '@/shared/components/data-display/FilterBar';
+import { LanguageBadge } from '@/shared/components/data-display/LanguageBadge';
 import {
   SUBMISSION_STATUS_OPTIONS,
   SubmissionStatusBadge,
@@ -22,15 +23,31 @@ const PAGE_SIZE = 12;
 export function SubmissionHistoryPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [submissions, setSubmissions] = useState<SubmissionListItem[]>([]);
   const [languages, setLanguages] = useState<ProgrammingLanguage[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const [languageId, setLanguageId] = useState('');
-  const [status, setStatus] = useState<SubmissionStatus | ''>('');
-  const [page, setPage] = useState(1);
+  const [languageId, setLanguageId] = useState(() => searchParams.get('language') ?? '');
+  const [status, setStatus] = useState<SubmissionStatus | ''>(
+    () => (searchParams.get('status') as SubmissionStatus | '') ?? ''
+  );
+  const [page, setPage] = useState(() => {
+    const p = Number(searchParams.get('page'));
+    return Number.isFinite(p) && p >= 1 ? Math.floor(p) : 1;
+  });
+
+  useEffect(() => {
+    const next = new URLSearchParams();
+    if (languageId) next.set('language', languageId);
+    if (status) next.set('status', status);
+    if (page > 1) next.set('page', String(page));
+    if (next.toString() !== searchParams.toString()) {
+      setSearchParams(next, { replace: true });
+    }
+  }, [languageId, status, page, searchParams, setSearchParams]);
 
   const loadData = async () => {
     if (!user) return;
@@ -43,7 +60,6 @@ export function SubmissionHistoryPage() {
       ]);
       setLanguages(langs);
       setSubmissions(subs);
-      setPage(1);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể tải lịch sử nộp bài.');
     } finally {
@@ -78,7 +94,7 @@ export function SubmissionHistoryPage() {
     {
       key: 'language',
       header: 'Ngôn ngữ',
-      render: (row) => <span className="text-[13px] text-[#5A5A5C]">{row.languageName}</span>,
+      render: (row) => <LanguageBadge name={row.languageName} />,
     },
     {
       key: 'status',
@@ -177,7 +193,10 @@ export function SubmissionHistoryPage() {
       <FilterBar>
         <Select
           value={languageId}
-          onChange={(e) => setLanguageId(e.target.value)}
+          onChange={(e) => {
+            setLanguageId(e.target.value);
+            setPage(1);
+          }}
           placeholder="Tất cả ngôn ngữ"
           options={languages.map((l) => ({ value: l.id, label: l.name }))}
           className="md:w-56"
@@ -185,7 +204,10 @@ export function SubmissionHistoryPage() {
         />
         <Select
           value={status}
-          onChange={(e) => setStatus(e.target.value as SubmissionStatus | '')}
+          onChange={(e) => {
+            setStatus(e.target.value as SubmissionStatus | '');
+            setPage(1);
+          }}
           placeholder="Tất cả trạng thái"
           options={SUBMISSION_STATUS_OPTIONS}
           className="md:w-52"

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CheckCircle2, Circle, RotateCcw } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { ROUTES } from '@/app/routes/route-paths';
 import { APP_CONFIG } from '@/config/app-config';
@@ -44,17 +44,37 @@ const DIFFICULTY_STYLES: Record<
 export function ProblemListPage() {
   const { user, openAuthModal } = useAuth();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [problems, setProblems] = useState<ProblemListItem[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const [search, setSearch] = useState('');
-  const [difficulty, setDifficulty] = useState<ProblemDifficulty | ''>('');
-  const [categoryId, setCategoryId] = useState('');
-  const [status, setStatus] = useState<'solved' | 'unsolved' | ''>('');
-  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState(() => searchParams.get('q') ?? '');
+  const [difficulty, setDifficulty] = useState<ProblemDifficulty | ''>(
+    () => (searchParams.get('difficulty') as ProblemDifficulty | '') ?? ''
+  );
+  const [categoryId, setCategoryId] = useState(() => searchParams.get('category') ?? '');
+  const [status, setStatus] = useState<'solved' | 'unsolved' | ''>(
+    () => (searchParams.get('status') as 'solved' | 'unsolved' | '') ?? ''
+  );
+  const [page, setPage] = useState(() => {
+    const p = Number(searchParams.get('page'));
+    return Number.isFinite(p) && p >= 1 ? Math.floor(p) : 1;
+  });
+
+  useEffect(() => {
+    const next = new URLSearchParams();
+    if (search.trim()) next.set('q', search.trim());
+    if (difficulty) next.set('difficulty', difficulty);
+    if (categoryId) next.set('category', categoryId);
+    if (status) next.set('status', status);
+    if (page > 1) next.set('page', String(page));
+    if (next.toString() !== searchParams.toString()) {
+      setSearchParams(next, { replace: true });
+    }
+  }, [search, difficulty, categoryId, status, page, searchParams, setSearchParams]);
 
   const loadData = async () => {
     setLoading(true);
@@ -66,7 +86,6 @@ export function ProblemListPage() {
       ]);
       setCategories(cats);
       setProblems(list);
-      setPage(1);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể tải danh sách bài tập.');
     } finally {
@@ -85,6 +104,7 @@ export function ProblemListPage() {
     setCategoryId('');
     setDifficulty('');
     setStatus('');
+    setPage(1);
   };
 
   const handleOpenProblem = (problemId: string) => {
@@ -296,14 +316,20 @@ export function ProblemListPage() {
         <div className="flex flex-col md:flex-row items-stretch md:items-center gap-2.5">
           <SearchInput
             value={search}
-            onChange={setSearch}
+            onChange={(val) => {
+              setSearch(val);
+              setPage(1);
+            }}
             placeholder="Tìm theo mã bài hoặc tên bài tập..."
             className="flex-1 min-w-0"
           />
           <div className="grid grid-cols-1 sm:grid-cols-3 md:flex items-center gap-2.5 shrink-0">
             <Select
               value={categoryId}
-              onChange={(e) => setCategoryId(e.target.value)}
+              onChange={(e) => {
+                setCategoryId(e.target.value);
+                setPage(1);
+              }}
               placeholder="Tất cả chủ đề"
               options={categories.map((c) => ({ value: c.id, label: c.name }))}
               className="md:w-48"
@@ -311,7 +337,10 @@ export function ProblemListPage() {
             />
             <Select
               value={difficulty}
-              onChange={(e) => setDifficulty(e.target.value as ProblemDifficulty | '')}
+              onChange={(e) => {
+                setDifficulty(e.target.value as ProblemDifficulty | '');
+                setPage(1);
+              }}
               placeholder="Độ khó"
               options={[
                 { value: 'Easy', label: 'Dễ (+10đ)' },
@@ -323,7 +352,10 @@ export function ProblemListPage() {
             />
             <Select
               value={status}
-              onChange={(e) => setStatus(e.target.value as 'solved' | 'unsolved' | '')}
+              onChange={(e) => {
+                setStatus(e.target.value as 'solved' | 'unsolved' | '');
+                setPage(1);
+              }}
               placeholder="Trạng thái"
               options={[
                 { value: 'solved', label: 'Đã giải' },
