@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { AdminRefreshButton } from '@/features/admin/components/AdminRefreshButton';
-import { Lock, Unlock, UserCheck, Users } from 'lucide-react';
+import { Download, Lock, Unlock, UserCheck, Users, X } from 'lucide-react';
+import { exportToCsv } from '@/shared/utils/csv';
 import { adminService } from '@/services';
 import { adminUsersApiService, type UserPresenceItem } from '@/services/admin.api-service';
 import { FilterBar } from '@/shared/components/data-display/FilterBar';
@@ -29,14 +31,33 @@ const PAGE_SIZE = 10;
 
 export function AdminUsersPage() {
   const { showToast } = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const [search, setSearch] = useState('');
-  const [roleFilter, setRoleFilter] = useState<UserRole |''>('');
-  const [statusFilter, setStatusFilter] = useState<'active' |'locked' |''>('');
-  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState(() => searchParams.get('q') ?? '');
+  const [roleFilter, setRoleFilter] = useState<UserRole | ''>(
+    () => (searchParams.get('role') as UserRole | '') ?? ''
+  );
+  const [statusFilter, setStatusFilter] = useState<'active' | 'locked' | ''>(
+    () => (searchParams.get('status') as 'active' | 'locked' | '') ?? ''
+  );
+  const [page, setPage] = useState(() => {
+    const p = Number(searchParams.get('page'));
+    return Number.isFinite(p) && p >= 1 ? Math.floor(p) : 1;
+  });
+
+  useEffect(() => {
+    const next = new URLSearchParams();
+    if (search.trim()) next.set('q', search.trim());
+    if (roleFilter) next.set('role', roleFilter);
+    if (statusFilter) next.set('status', statusFilter);
+    if (page > 1) next.set('page', String(page));
+    if (next.toString() !== searchParams.toString()) {
+      setSearchParams(next, { replace: true });
+    }
+  }, [search, roleFilter, statusFilter, page, searchParams, setSearchParams]);
 
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [lockTarget, setLockTarget] = useState<User | null>(null);
@@ -44,6 +65,7 @@ export function AdminUsersPage() {
   const [processing, setProcessing] = useState(false);
   const [presenceMap, setPresenceMap] = useState<Record<string, UserPresenceItem>>({});
   const [onlineCount, setOnlineCount] = useState(0);
+  const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set());
 
   const loadPresence = useCallback(async (userList: User[]) => {
     if (userList.length === 0) return;
@@ -268,6 +290,32 @@ export function AdminUsersPage() {
               <span className="h-2 w-2 rounded-full bg-[#22C55E]" />
               {onlineCount} đang hoạt động
             </span>
+            <Button
+              variant="outline"
+              size="sm"
+              leftIcon={<Download className="h-4 w-4" />}
+              onClick={() => {
+                const targetRows =
+                  selectedKeys.size > 0
+                    ? filtered.filter((u) => selectedKeys.has(u.id))
+                    : filtered;
+                exportToCsv(
+                  `nguoi-dung-${new Date().toISOString().slice(0, 10)}.csv`,
+                  ['Họ và tên', 'Email', 'Vai trò', 'Trạng thái', 'Lý do khóa', 'Ngày tạo'],
+                  targetRows.map((u) => [
+                    u.fullName,
+                    u.email,
+                    formatUserRole(u.role),
+                    u.isLocked ? 'Đang khóa' : 'Hoạt động',
+                    u.lockedReason ?? '',
+                    formatDate(u.createdAt),
+                  ])
+                );
+                showToast(`Đã xuất ${targetRows.length} tài khoản ra CSV.`, 'success');
+              }}
+            >
+              Xuất CSV
+            </Button>
             <AdminRefreshButton onRefresh={loadUsers} loading={loading} />
           </div>
         }
@@ -375,11 +423,59 @@ export function AdminUsersPage() {
         />
       </FilterBar>
 
+      {selectedKeys.size > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-[8px] border border-[var(--color-brand)]/30 bg-[var(--color-brand-soft)] text-[13px]">
+          <span className="font-medium text-[var(--color-ink)]">
+            Đã chọn <strong>{selectedKeys.size}</strong> người dùng
+          </span>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              leftIcon={<Download className="h-3.5 w-3.5" />}
+              onClick={() => {
+                const targetRows = filtered.filter((u) => selectedKeys.has(u.id));
+                exportToCsv(
+                  `nguoi-dung-da-chon-${new Date().toISOString().slice(0, 10)}.csv`,
+                  ['Họ và tên', 'Email', 'Vai trò', 'Trạng thái', 'Lý do khóa', 'Ngày tạo'],
+                  targetRows.map((u) => [
+                    u.fullName,
+                    u.email,
+                    formatUserRole(u.role),
+                    u.isLocked ? 'Đang khóa' : 'Hoạt động',
+                    u.lockedReason ?? '',
+                    formatDate(u.createdAt),
+                  ])
+                );
+                showToast(`Đã xuất ${targetRows.length} tài khoản đã chọn.`, 'success');
+              }}
+            >
+              Xuất CSV đã chọn
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              leftIcon={<X className="h-3.5 w-3.5" />}
+              onClick={() => setSelectedKeys(new Set())}
+            >
+              Bỏ chọn
+            </Button>
+          </div>
+        </div>
+      )}
+
       {error ? (
         <ErrorState message={error} onRetry={loadUsers} />
       ) : (
         <>
-          <Table columns={columns} data={paged} rowKey={(r) => r.id} loading={loading} />
+          <Table
+            columns={columns}
+            data={paged}
+            rowKey={(r) => r.id}
+            loading={loading}
+            selectedKeys={selectedKeys}
+            onSelectionChange={setSelectedKeys}
+          />
           <Pagination
             page={page}
             totalPages={totalPages}

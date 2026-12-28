@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { AdminRefreshButton } from '@/features/admin/components/AdminRefreshButton';
 import {
   InlineTestCasesEditor,
@@ -22,7 +22,9 @@ import { Checkbox } from '@/shared/components/ui/Checkbox';
 import { ConfirmDialog } from '@/shared/components/ui/ConfirmDialog';
 import { FormField } from '@/shared/components/ui/FormField';
 import { Input } from '@/shared/components/ui/Input';
+import { MarkdownSplitEditor } from '@/shared/components/ui/MarkdownSplitEditor';
 import { Modal } from '@/shared/components/ui/Modal';
+import { useUnsavedChangesWarning } from '@/shared/hooks/useUnsavedChangesWarning';
 import { SearchInput } from '@/shared/components/ui/SearchInput';
 import { Select } from '@/shared/components/ui/Select';
 import { Switch } from '@/shared/components/ui/Switch';
@@ -78,6 +80,51 @@ export function AdminProblemsPage() {
   const [isPublished, setIsPublished] = useState(true);
   const [selectedLangIds, setSelectedLangIds] = useState<string[]>([]);
   const [draftTestCases, setDraftTestCases] = useState<DraftTestCase[]>([]);
+  const [initialFormSnapshot, setInitialFormSnapshot] = useState('');
+  const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false);
+
+  const currentFormSnapshot = useMemo(
+    () =>
+      JSON.stringify({
+        title,
+        categoryId,
+        scope,
+        difficulty,
+        problemType,
+        timeLimitMs,
+        attemptDurationMinutes,
+        descriptionMarkdown,
+        sqlInitScript,
+        isPublished,
+        selectedLangIds,
+        draftTestCasesCount: draftTestCases.length,
+      }),
+    [
+      title,
+      categoryId,
+      scope,
+      difficulty,
+      problemType,
+      timeLimitMs,
+      attemptDurationMinutes,
+      descriptionMarkdown,
+      sqlInitScript,
+      isPublished,
+      selectedLangIds,
+      draftTestCases.length,
+    ]
+  );
+
+  const isFormDirty = modalOpen && initialFormSnapshot !== '' && currentFormSnapshot !== initialFormSnapshot;
+  useUnsavedChangesWarning(isFormDirty);
+
+  const handleRequestCloseModal = () => {
+    if (isFormDirty) {
+      setDiscardConfirmOpen(true);
+      return;
+    }
+    setModalOpen(false);
+  };
   const [saving, setSaving] = useState(false);
 
   const [deleteTarget, setDeleteTarget] = useState<ProblemRow | null>(null);
@@ -141,40 +188,79 @@ export function AdminProblemsPage() {
         maxNum = Math.max(maxNum, Number.parseInt(m[1], 10));
       }
     }
+    const starterMd = '### Mô tả bài toán\n\n### Định dạng đầu vào\n\n### Định dạng đầu ra\n';
+    const defaultCategoryId = categories[0]?.id ?? '';
+    const defaultScope = scopeFilter === 'all' ? 'Practice' : scopeFilter;
+    const defaultLangIds = languages.slice(0, 3).map((l) => l.id);
+
     setEditing(null);
     setCode(`CL-${String(maxNum + 1).padStart(3, '0')}`);
     setTitle('');
-    setCategoryId(categories[0]?.id ?? '');
-    setScope(scopeFilter === 'all' ? 'Practice' : scopeFilter);
+    setCategoryId(defaultCategoryId);
+    setScope(defaultScope);
     setDifficulty('Easy');
     setProblemType('Algorithm');
     setTimeLimitMs(2000);
     setAttemptDurationMinutes('');
-    setDescriptionMarkdown('### Mô tả bài toán\n\n### Định dạng đầu vào\n\n### Định dạng đầu ra\n');
+    setDescriptionMarkdown(starterMd);
     setSqlInitScript('');
     setIsPublished(true);
-    setSelectedLangIds(languages.slice(0, 3).map((l) => l.id));
+    setSelectedLangIds(defaultLangIds);
     setDraftTestCases([]);
+    setInitialFormSnapshot(
+      JSON.stringify({
+        title: '',
+        categoryId: defaultCategoryId,
+        scope: defaultScope,
+        difficulty: 'Easy',
+        problemType: 'Algorithm',
+        timeLimitMs: 2000,
+        attemptDurationMinutes: '',
+        descriptionMarkdown: starterMd,
+        sqlInitScript: '',
+        isPublished: true,
+        selectedLangIds: defaultLangIds,
+        draftTestCasesCount: 0,
+      })
+    );
     setModalOpen(true);
   };
 
   const openEdit = (row: ProblemRow) => {
+    const resolvedScope = row.scope ?? (row.lessonId ? 'Lesson' : 'Practice');
+    const resolvedDuration = row.attemptDurationMinutes != null ? String(row.attemptDurationMinutes) : '';
+    const resolvedSql = row.sqlInitScript ?? '';
+
     setEditing(row);
     setCode(row.code);
     setTitle(row.title);
     setCategoryId(row.categoryId);
-    setScope(row.scope ?? (row.lessonId ? 'Lesson' : 'Practice'));
+    setScope(resolvedScope);
     setDifficulty(row.difficulty);
     setProblemType(row.problemType);
     setTimeLimitMs(row.timeLimitMs);
-    setAttemptDurationMinutes(
-      row.attemptDurationMinutes != null ? String(row.attemptDurationMinutes) : ''
-    );
+    setAttemptDurationMinutes(resolvedDuration);
     setDescriptionMarkdown(row.descriptionMarkdown);
-    setSqlInitScript(row.sqlInitScript ?? '');
+    setSqlInitScript(resolvedSql);
     setIsPublished(row.isPublished);
     setSelectedLangIds(row.languageIds);
     setDraftTestCases([]);
+    setInitialFormSnapshot(
+      JSON.stringify({
+        title: row.title,
+        categoryId: row.categoryId,
+        scope: resolvedScope,
+        difficulty: row.difficulty,
+        problemType: row.problemType,
+        timeLimitMs: row.timeLimitMs,
+        attemptDurationMinutes: resolvedDuration,
+        descriptionMarkdown: row.descriptionMarkdown,
+        sqlInitScript: resolvedSql,
+        isPublished: row.isPublished,
+        selectedLangIds: row.languageIds,
+        draftTestCasesCount: 0,
+      })
+    );
     setModalOpen(true);
   };
 
@@ -599,7 +685,7 @@ export function AdminProblemsPage() {
 
       <Modal
         open={modalOpen}
-        onClose={() => setModalOpen(false)}
+        onClose={handleRequestCloseModal}
         title={editing ? 'Chỉnh sửa bài tập' : 'Thêm bài tập mới'}
         size="xl"
       >
@@ -686,12 +772,12 @@ export function AdminProblemsPage() {
           </div>
 
           <FormField label="Đề bài (Markdown)" htmlFor="prb-md" required>
-            <Textarea
+            <MarkdownSplitEditor
               id="prb-md"
-              rows={6}
+              rows={7}
               value={descriptionMarkdown}
-              onChange={(e) => setDescriptionMarkdown(e.target.value)}
-              className="text-[13px]"
+              onChange={setDescriptionMarkdown}
+              placeholder="### Mô tả bài toán..."
             />
           </FormField>
 
@@ -738,6 +824,18 @@ export function AdminProblemsPage() {
           </div>
         </form>
       </Modal>
+
+      <ConfirmDialog
+        open={discardConfirmOpen}
+        onClose={() => setDiscardConfirmOpen(false)}
+        onConfirm={() => {
+          setDiscardConfirmOpen(false);
+          setModalOpen(false);
+        }}
+        title="Bỏ qua thay đổi chưa lưu?"
+        description="Biểu mẫu bài tập đang có thay đổi chưa được lưu. Nếu đóng ngay, toàn bộ nội dung vừa chỉnh sửa sẽ bị mất."
+        confirmLabel="Đóng và bỏ thay đổi"
+      />
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Eye, EyeOff, Pencil, Plus, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Eye, EyeOff, FileUp, Pencil, Plus, Trash2 } from 'lucide-react';
 import { adminService } from '@/services';
 import { Table, type ColumnDef } from '@/shared/components/data-display/Table';
 import { ErrorState } from '@/shared/components/feedback/ErrorState';
@@ -42,6 +42,79 @@ export function ProblemTestCasesModal({
   const [explanation, setExplanation] = useState('');
   const [orderIndex, setOrderIndex] = useState(1);
   const [saving, setSaving] = useState(false);
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkRaw, setBulkRaw] = useState('');
+  const [bulkSampleDefault, setBulkSampleDefault] = useState(false);
+  const [bulkSaving, setBulkSaving] = useState(false);
+
+  const parsedBulkCases = useMemo(() => {
+    const trimmed = bulkRaw.trim();
+    if (!trimmed) return { items: [] as Array<{ input: string; expectedOutput: string; isSample: boolean; explanation?: string }>, error: '' };
+
+    if (trimmed.startsWith('[')) {
+      try {
+        const arr = JSON.parse(trimmed) as Array<Record<string, unknown>>;
+        if (!Array.isArray(arr)) return { items: [], error: 'JSON phải là một mảng object.' };
+        const items = arr
+          .filter((item) => typeof item.expectedOutput === 'string' && String(item.expectedOutput).trim() !== '')
+          .map((item) => ({
+            input: typeof item.input === 'string' ? item.input : '',
+            expectedOutput: String(item.expectedOutput),
+            isSample: typeof item.isSample === 'boolean' ? item.isSample : bulkSampleDefault,
+            explanation: typeof item.explanation === 'string' ? item.explanation : undefined,
+          }));
+        return { items, error: items.length === 0 ? 'Không tìm thấy test case hợp lệ (cần có expectedOutput).' : '' };
+      } catch {
+        return { items: [], error: 'Cú pháp JSON không hợp lệ.' };
+      }
+    }
+
+    const blocks = trimmed.split(/\r?\n---\r?\n/);
+    const items: Array<{ input: string; expectedOutput: string; isSample: boolean; explanation?: string }> = [];
+    for (const block of blocks) {
+      const parts = block.split(/\r?\n===\r?\n/);
+      if (parts.length !== 2) continue;
+      const [tcInput, tcOutput] = parts;
+      if (!tcOutput.trim()) continue;
+      items.push({
+        input: tcInput.trimEnd(),
+        expectedOutput: tcOutput.trimEnd(),
+        isSample: bulkSampleDefault,
+      });
+    }
+    return {
+      items,
+      error: items.length === 0 ? 'Chưa khớp định dạng block (dùng === giữa Input/Output và --- giữa các test).' : '',
+    };
+  }, [bulkRaw, bulkSampleDefault]);
+
+  const handleBulkImport = async () => {
+    if (!problem || parsedBulkCases.items.length === 0) return;
+    setBulkSaving(true);
+    try {
+      const startOrder = testCases.reduce((m, t) => Math.max(m, t.orderIndex), 0) + 1;
+      for (let i = 0; i < parsedBulkCases.items.length; i += 1) {
+        const item = parsedBulkCases.items[i];
+        await adminService.saveTestCase({
+          problemId: problem.id,
+          input: item.input,
+          expectedOutput: item.expectedOutput,
+          isSample: item.isSample,
+          explanation: item.explanation ?? '',
+          orderIndex: startOrder + i,
+        });
+      }
+      showToast(`Đã nhập thành công ${parsedBulkCases.items.length} test case.`, 'success');
+      setBulkOpen(false);
+      setBulkRaw('');
+      await loadTestCases();
+      onChanged();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Nhập hàng loạt thất bại.', 'error');
+    } finally {
+      setBulkSaving(false);
+    }
+  };
 
   const [deleteTarget, setDeleteTarget] = useState<TestCaseRow | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -228,9 +301,19 @@ export function ProblemTestCasesModal({
               placeholder="Tất cả loại"
               className="w-48"
             />
-            <Button size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={openCreate}>
-              Thêm test case
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                leftIcon={<FileUp className="h-4 w-4" />}
+                onClick={() => setBulkOpen(true)}
+              >
+                Nhập hàng loạt
+              </Button>
+              <Button size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={openCreate}>
+                Thêm test case
+              </Button>
+            </div>
           </div>
 
           {error ? (
@@ -306,6 +389,68 @@ export function ProblemTestCasesModal({
             </Button>
           </div>
         </form>
+      </Modal>
+
+      <Modal
+        open={bulkOpen}
+        onClose={() => !bulkSaving && setBulkOpen(false)}
+        title="Nhập test case hàng loạt"
+        description="Hỗ trợ mảng JSON hoặc các block Input/Output phân tách bằng === và ---."
+        size="lg"
+      >
+        <div className="space-y-4">
+          <div className="flex items-center justify-between gap-2 p-2.5 rounded-[8px] border border-[var(--color-hairline)] bg-[var(--color-surface-soft)]">
+            <span className="text-[12.5px] text-[var(--color-ink-secondary)]">
+              Đánh dấu các test case nhập mới là Sample (công khai)?
+            </span>
+            <Switch checked={bulkSampleDefault} onChange={setBulkSampleDefault} label="" />
+          </div>
+
+          <FormField
+            label="Dữ liệu test case (JSON hoặc Block)"
+            htmlFor="bulk-tc-raw"
+          >
+            <Textarea
+              id="bulk-tc-raw"
+              rows={9}
+              value={bulkRaw}
+              onChange={(e) => setBulkRaw(e.target.value)}
+              placeholder={`Ví dụ dạng Block:\n3 5\n===\n8\n---\n-10 25\n===\n15\n\nHoặc JSON:\n[{"input": "3 5", "expectedOutput": "8", "isSample": true}]`}
+              className="font-mono text-[12.5px]"
+            />
+          </FormField>
+
+          {bulkRaw.trim() && (
+            <p
+              className={`text-[12.5px] font-medium ${
+                parsedBulkCases.error ? 'text-[#DC2626]' : 'text-[#15803D]'
+              }`}
+            >
+              {parsedBulkCases.error
+                ? parsedBulkCases.error
+                : `Nhận diện hợp lệ ${parsedBulkCases.items.length} test case sẵn sàng nhập.`}
+            </p>
+          )}
+
+          <div className="flex justify-end gap-2 pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setBulkOpen(false)}
+              disabled={bulkSaving}
+            >
+              Hủy
+            </Button>
+            <Button
+              type="button"
+              loading={bulkSaving}
+              disabled={parsedBulkCases.items.length === 0}
+              onClick={() => void handleBulkImport()}
+            >
+              Nhập {parsedBulkCases.items.length > 0 ? `${parsedBulkCases.items.length} ` : ''}test case
+            </Button>
+          </div>
+        </div>
       </Modal>
 
       <ConfirmDialog

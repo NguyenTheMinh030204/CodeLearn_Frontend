@@ -11,6 +11,7 @@ import {
   RotateCcw,
   Trash2,
   Users,
+  X,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { ROUTES } from '@/app/routes/route-paths';
@@ -424,6 +425,27 @@ export function AdminCoursesPage() {
   ];
 
   const selectedCategoryName = categories.find((c) => c.id === categoryId)?.name;
+  const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set());
+  const [bulkPublishing, setBulkPublishing] = useState(false);
+
+  const handleBulkPublish = async (publish: boolean) => {
+    const targets = courses.filter((c) => selectedKeys.has(c.id) && !c.deletedAt);
+    if (targets.length === 0) return;
+    setBulkPublishing(true);
+    try {
+      await Promise.all(targets.map((c) => adminService.toggleCoursePublish(c.id, publish)));
+      showToast(
+        `Đã ${publish ? 'công khai' : 'ẩn'} ${targets.length} khóa học.`,
+        'success'
+      );
+      setSelectedKeys(new Set());
+      await loadData();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Thao tác hàng loạt thất bại.', 'error');
+    } finally {
+      setBulkPublishing(false);
+    }
+  };
 
   return (
     <div className="space-y-5">
@@ -635,11 +657,49 @@ export function AdminCoursesPage() {
         />
       ) : (
         <>
+          {selectedKeys.size > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-[8px] border border-[var(--color-brand)]/30 bg-[var(--color-brand-soft)] text-[13px]">
+              <span className="font-medium text-[var(--color-ink)]">
+                Đã chọn <strong>{selectedKeys.size}</strong> khóa học
+              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  loading={bulkPublishing}
+                  leftIcon={<Eye className="h-3.5 w-3.5" />}
+                  onClick={() => void handleBulkPublish(true)}
+                >
+                  Công khai hàng loạt
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  loading={bulkPublishing}
+                  leftIcon={<EyeOff className="h-3.5 w-3.5" />}
+                  onClick={() => void handleBulkPublish(false)}
+                >
+                  Ẩn hàng loạt
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  leftIcon={<X className="h-3.5 w-3.5" />}
+                  onClick={() => setSelectedKeys(new Set())}
+                >
+                  Bỏ chọn
+                </Button>
+              </div>
+            </div>
+          )}
+
           <Table
             columns={columns}
             data={paged}
             rowKey={(r) => r.id}
             loading={loading}
+            selectedKeys={selectedKeys}
+            onSelectionChange={setSelectedKeys}
             className="rounded-[10px] border-[#E5E7EB]"
           />
           <Pagination

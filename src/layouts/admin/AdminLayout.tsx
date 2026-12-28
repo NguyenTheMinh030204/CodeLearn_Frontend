@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   Activity,
   Award,
@@ -19,6 +19,7 @@ import {
   Menu,
   MessageCircle,
   MessageSquareText,
+  Search,
   ShieldCheck,
   Trophy,
   Users,
@@ -27,9 +28,11 @@ import {
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { ROUTES } from '@/app/routes/route-paths';
+import { env } from '@/config/env';
 import { Avatar } from '@/shared/components/ui/Avatar';
 import { Badge } from '@/shared/components/ui/Badge';
 import { BrandLogo } from '@/shared/components/ui/BrandLogo';
+import { CommandPalette, type CommandPaletteItem } from '@/shared/components/ui/CommandPalette';
 import { IconButton } from '@/shared/components/ui/IconButton';
 import { ThemeToggle } from '@/shared/components/ui/ThemeToggle';
 import { cn } from '@/shared/utils/cn';
@@ -118,8 +121,71 @@ export function AdminLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [backendHealth, setBackendHealth] = useState<'checking' | 'healthy' | 'degraded' | 'offline'>(
+    env.useMock ? 'healthy' : 'checking'
+  );
+  const [healthTooltip, setHealthTooltip] = useState(
+    env.useMock ? 'Đang chạy chế độ dữ liệu mô phỏng (Mock)' : 'Đang kiểm tra kết nối Backend...'
+  );
+
+  const checkBackendHealth = useCallback(async () => {
+    if (env.useMock) return;
+    const healthUrl = `${env.apiBaseUrl.replace(/\/api\/?$/, '')}/health`;
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 5000);
+    try {
+      const res = await fetch(healthUrl, { signal: controller.signal });
+      const data = (await res.json().catch(() => null)) as
+        | { status?: string; postgres?: string; redis?: string }
+        | null;
+
+      if (res.ok) {
+        setBackendHealth('healthy');
+        setHealthTooltip(
+          `Kết nối Backend ổn định (PostgreSQL: ${data?.postgres ?? 'Connected'}, Redis: ${data?.redis ?? 'Connected'})`
+        );
+      } else {
+        setBackendHealth('degraded');
+        setHealthTooltip(
+          `Backend phản hồi ${res.status} (PostgreSQL: ${data?.postgres ?? '?'}, Redis: ${data?.redis ?? '?'})`
+        );
+      }
+    } catch {
+      setBackendHealth('offline');
+      setHealthTooltip('Không thể kết nối tới Backend API. Nhấn để thử kiểm tra lại.');
+    } finally {
+      window.clearTimeout(timeout);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (env.useMock) return;
+    void checkBackendHealth();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void checkBackendHealth();
+      }
+    }, 25000);
+    return () => window.clearInterval(timer);
+  }, [checkBackendHealth]);
 
   const pageTitle = ADMIN_ROUTE_TITLES[location.pathname] ?? 'Quản trị CodeLearn';
+  const [commandOpen, setCommandOpen] = useState(false);
+
+  const adminCommandItems = useMemo<CommandPaletteItem[]>(
+    () =>
+      ADMIN_NAV_GROUPS.flatMap((group) =>
+        group.items.map((item) => ({
+          id: `adm-${item.to}`,
+          label: item.label,
+          group: group.label,
+          to: item.to,
+          keywords: `${group.label} ${item.label}`,
+          icon: 'admin' as const,
+        }))
+      ),
+    []
+  );
 
   const handleLogout = async () => {
     await logout();
@@ -210,7 +276,7 @@ export function AdminLayout() {
   );
 
   return (
-    <div className="min-h-screen bg-[#F7F7F7] flex">
+    <div className="min-h-screen bg-[var(--color-canvas)] flex">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:block w-[260px] shrink-0 sticky top-0 h-screen">
         {sidebarContent}
@@ -225,7 +291,7 @@ export function AdminLayout() {
       )}
 
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="h-14 bg-white border-b border-[#E5E5E5] px-4 sm:px-6 flex items-center justify-between gap-3 sticky top-0 z-20">
+        <header className="h-14 bg-[var(--color-surface)] border-b border-[var(--color-hairline)] px-4 sm:px-6 flex items-center justify-between gap-3 sticky top-0 z-20">
           <div className="flex items-center gap-2.5 min-w-0">
             <IconButton
               label="Mở menu quản trị"
@@ -235,14 +301,69 @@ export function AdminLayout() {
             >
               <Menu className="h-5 w-5" />
             </IconButton>
-            <div className="flex items-center gap-2 text-[13px] text-[#5A5A5C] truncate">
+            <div className="flex items-center gap-2 text-[13px] text-[var(--color-stone)] truncate">
               <span className="hidden sm:inline">Quản trị</span>
-              <span className="hidden sm:inline text-[#A8A8AA]">/</span>
-              <span className="font-medium text-[#0A0A0A] truncate">{pageTitle}</span>
+              <span className="hidden sm:inline text-[var(--color-muted)]">/</span>
+              <span className="font-medium text-[var(--color-ink)] truncate">{pageTitle}</span>
             </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setCommandOpen(true)}
+              title="Tìm nhanh trang quản trị (Ctrl + K)"
+              className="hidden sm:inline-flex items-center gap-2 h-7 px-2.5 rounded-[6px] border border-[var(--color-hairline)] bg-[var(--color-surface-soft)] hover:border-[var(--color-brand)]/40 text-[12px] text-[var(--color-stone)] hover:text-[var(--color-ink)] transition-colors cursor-pointer"
+            >
+              <Search className="h-3.5 w-3.5" />
+              <span>Tìm nhanh</span>
+              <kbd className="px-1 py-0.5 rounded border border-[var(--color-hairline)] bg-[var(--color-surface)] font-mono text-[10px] text-[var(--color-muted)]">
+                Ctrl K
+              </kbd>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void checkBackendHealth()}
+              title={healthTooltip}
+              className={cn(
+                'inline-flex items-center gap-2 h-7 px-2.5 rounded-full border text-[12px] font-medium transition-colors cursor-pointer',
+                backendHealth === 'healthy'
+                  ? 'border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D] dark:border-[#166534] dark:bg-[#052E16]/70 dark:text-[#4ADE80]'
+                  : backendHealth === 'degraded'
+                    ? 'border-[#FDE68A] bg-[#FFFBEB] text-[#B45309] dark:border-[#92400E] dark:bg-[#451A03]/60 dark:text-[#FBBF24]'
+                    : backendHealth === 'offline'
+                      ? 'border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C] dark:border-[#991B1B] dark:bg-[#450A0A]/60 dark:text-[#F87171]'
+                      : 'border-[var(--color-hairline)] bg-[var(--color-surface-soft)] text-[var(--color-stone)]'
+              )}
+            >
+              <span className="relative flex h-2 w-2 shrink-0">
+                {backendHealth === 'healthy' && (
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#22C55E] opacity-75" />
+                )}
+                <span
+                  className={cn(
+                    'relative inline-flex rounded-full h-2 w-2',
+                    backendHealth === 'healthy'
+                      ? 'bg-[#16A34A] dark:bg-[#4ADE80]'
+                      : backendHealth === 'degraded'
+                        ? 'bg-[#F59E0B]'
+                        : backendHealth === 'offline'
+                          ? 'bg-[#DC2626]'
+                          : 'bg-[#94A3B8]'
+                  )}
+                />
+              </span>
+              <span className="hidden md:inline">
+                {backendHealth === 'healthy'
+                  ? 'Realtime'
+                  : backendHealth === 'degraded'
+                    ? 'Cảnh báo'
+                    : backendHealth === 'offline'
+                      ? 'Mất kết nối'
+                      : 'Đang kiểm tra'}
+              </span>
+            </button>
             <Link
               to={ROUTES.CLIENT.HOME}
               className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[6px] border border-[#E5E1EF] bg-white hover:bg-[#F5F3FF] hover:border-[#C4B5FD] hover:text-[#6D28D9] text-[12.5px] font-medium text-[#3B3254] dark:border-[#4C3488] dark:bg-[#241747] dark:text-[#E9D5FF] dark:hover:bg-[#2E1F59] dark:hover:border-[#7C3AED] dark:hover:text-white transition-colors"
@@ -263,6 +384,13 @@ export function AdminLayout() {
           </div>
         </main>
       </div>
+
+      <CommandPalette
+        open={commandOpen}
+        onOpenChange={setCommandOpen}
+        mode="admin"
+        adminItems={adminCommandItems}
+      />
     </div>
   );
 }

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { AdminRefreshButton } from '@/features/admin/components/AdminRefreshButton';
-import { Eye } from 'lucide-react';
+import { Download, Eye } from 'lucide-react';
+import { exportToCsv } from '@/shared/utils/csv';
 import { adminService } from '@/services';
 import { CodeBlock } from '@/shared/components/data-display/CodeBlock';
 import { FilterBar } from '@/shared/components/data-display/FilterBar';
@@ -27,12 +29,26 @@ type AdminSubmissionDetail = Awaited<ReturnType<typeof adminService.getSubmissio
 const PAGE_SIZE = 12;
 
 export function AdminSubmissionsPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [rows, setRows] = useState<AdminSubmissionRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
-  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState(() => searchParams.get('q') ?? '');
+  const [statusFilter, setStatusFilter] = useState(() => searchParams.get('status') ?? '');
+  const [page, setPage] = useState(() => {
+    const p = Number(searchParams.get('page'));
+    return Number.isFinite(p) && p >= 1 ? Math.floor(p) : 1;
+  });
+
+  useEffect(() => {
+    const next = new URLSearchParams();
+    if (search.trim()) next.set('q', search.trim());
+    if (statusFilter) next.set('status', statusFilter);
+    if (page > 1) next.set('page', String(page));
+    if (next.toString() !== searchParams.toString()) {
+      setSearchParams(next, { replace: true });
+    }
+  }, [search, statusFilter, page, searchParams, setSearchParams]);
 
   const [detailOpen, setDetailOpen] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -151,7 +167,35 @@ export function AdminSubmissionsPage() {
       <PageHeader
         title="Theo dõi bài nộp & kết quả chấm"
         description="Kiểm tra chi tiết các lượt Submit chính thức, mã nguồn đã nộp và kết quả từng test case (bao gồm Hidden Test Case theo quyền Admin)."
-        actions={<AdminRefreshButton onRefresh={loadData} loading={loading} />}
+        actions={
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              leftIcon={<Download className="h-4 w-4" />}
+              onClick={() =>
+                exportToCsv(
+                  `bai-nop-${new Date().toISOString().slice(0, 10)}.csv`,
+                  ['Học viên', 'Email', 'Mã bài', 'Bài tập', 'Ngôn ngữ', 'Trạng thái', 'Thời gian (ms)', 'Bộ nhớ (KB)', 'Thời điểm nộp'],
+                  filtered.map((r) => [
+                    r.userName,
+                    r.userEmail,
+                    r.problemCode,
+                    r.problemTitle,
+                    r.languageName,
+                    r.status,
+                    r.executionTimeMs ?? '',
+                    r.memoryUsedKb ?? '',
+                    formatDateTime(r.submittedAt),
+                  ])
+                )
+              }
+            >
+              Xuất CSV
+            </Button>
+            <AdminRefreshButton onRefresh={loadData} loading={loading} />
+          </div>
+        }
       />
 
       <FilterBar>

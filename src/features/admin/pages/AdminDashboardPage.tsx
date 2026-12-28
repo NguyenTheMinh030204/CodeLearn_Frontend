@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
 import { AdminRefreshButton } from '@/features/admin/components/AdminRefreshButton';
 import {
+  AlertTriangle,
   ArrowRight,
   BookOpen,
   Cpu,
   FileCode2,
   FileText,
+  History,
   Send,
+  Trophy,
   Users,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -104,6 +107,104 @@ export function AdminDashboardPage() {
         actions={<AdminRefreshButton onRefresh={loadStats} loading={loading} />}
       />
 
+      {/* Actionable Quick Ops */}
+      <div className="flex flex-wrap items-center gap-2">
+        <Link
+          to={ROUTES.ADMIN.COURSES}
+          className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[7px] border border-[var(--color-hairline)] bg-[var(--color-surface)] hover:border-[var(--color-brand)]/50 hover:text-[var(--color-brand)] text-[12.5px] font-medium text-[var(--color-ink-secondary)] transition-colors"
+        >
+          <BookOpen className="h-3.5 w-3.5" />
+          <span>Quản lý khóa học</span>
+        </Link>
+        <Link
+          to={ROUTES.ADMIN.PROBLEMS}
+          className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[7px] border border-[var(--color-hairline)] bg-[var(--color-surface)] hover:border-[var(--color-brand)]/50 hover:text-[var(--color-brand)] text-[12.5px] font-medium text-[var(--color-ink-secondary)] transition-colors"
+        >
+          <FileCode2 className="h-3.5 w-3.5" />
+          <span>Ngân hàng bài tập</span>
+        </Link>
+        <Link
+          to={ROUTES.ADMIN.CONTESTS}
+          className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[7px] border border-[var(--color-hairline)] bg-[var(--color-surface)] hover:border-[var(--color-brand)]/50 hover:text-[var(--color-brand)] text-[12.5px] font-medium text-[var(--color-ink-secondary)] transition-colors"
+        >
+          <Trophy className="h-3.5 w-3.5" />
+          <span>Điều phối kỳ thi</span>
+        </Link>
+        <Link
+          to={ROUTES.ADMIN.AUDIT_LOGS}
+          className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[7px] border border-[var(--color-hairline)] bg-[var(--color-surface)] hover:border-[var(--color-brand)]/50 hover:text-[var(--color-brand)] text-[12.5px] font-medium text-[var(--color-ink-secondary)] transition-colors"
+        >
+          <History className="h-3.5 w-3.5" />
+          <span>Nhật ký kiểm toán</span>
+        </Link>
+      </div>
+
+      {(extras.lockedUsers > 0 ||
+        stats.totalCourses - extras.publishedCourses > 0 ||
+        extras.totalRagLessons - extras.ragSynced > 0) && (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          {extras.lockedUsers > 0 && (
+            <Link
+              to={`${ROUTES.ADMIN.USERS}?status=locked`}
+              className="flex items-center justify-between gap-3 px-4 py-3 rounded-[10px] border border-[#FECACA] bg-[#FEF2F2] dark:border-[#991B1B] dark:bg-[#450A0A]/45 hover:brightness-98 transition"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <AlertTriangle className="h-4 w-4 text-[#DC2626] dark:text-[#F87171] shrink-0" />
+                <div className="min-w-0">
+                  <p className="text-[13px] font-semibold text-[#991B1B] dark:text-[#FCA5A5] truncate">
+                    {extras.lockedUsers} tài khoản đang bị khóa
+                  </p>
+                  <p className="text-[11.5px] text-[#B91C1C]/80 dark:text-[#FCA5A5]/75">
+                    Kiểm tra hoặc mở khóa ngay
+                  </p>
+                </div>
+              </div>
+              <ArrowRight className="h-4 w-4 text-[#DC2626] dark:text-[#F87171] shrink-0" />
+            </Link>
+          )}
+
+          {stats.totalCourses - extras.publishedCourses > 0 && (
+            <Link
+              to={ROUTES.ADMIN.COURSES}
+              className="flex items-center justify-between gap-3 px-4 py-3 rounded-[10px] border border-[#FDE68A] bg-[#FFFBEB] dark:border-[#92400E] dark:bg-[#451A03]/45 hover:brightness-98 transition"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <BookOpen className="h-4 w-4 text-[#D97706] dark:text-[#FBBF24] shrink-0" />
+                <div className="min-w-0">
+                  <p className="text-[13px] font-semibold text-[#92400E] dark:text-[#FDE68A] truncate">
+                    {stats.totalCourses - extras.publishedCourses} khóa học chưa công khai
+                  </p>
+                  <p className="text-[11.5px] text-[#B45309]/80 dark:text-[#FDE68A]/75">
+                    Rà soát và phát hành
+                  </p>
+                </div>
+              </div>
+              <ArrowRight className="h-4 w-4 text-[#D97706] dark:text-[#FBBF24] shrink-0" />
+            </Link>
+          )}
+
+          {extras.totalRagLessons - extras.ragSynced > 0 && (
+            <Link
+              to={ROUTES.ADMIN.AI_MONITORING}
+              className="flex items-center justify-between gap-3 px-4 py-3 rounded-[10px] border border-[var(--color-hairline)] bg-[var(--color-surface)] hover:border-[var(--color-brand)]/40 transition"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Cpu className="h-4 w-4 text-[var(--color-brand)] shrink-0" />
+                <div className="min-w-0">
+                  <p className="text-[13px] font-semibold text-[var(--color-ink)] truncate">
+                    {extras.totalRagLessons - extras.ragSynced} bài học chờ đồng bộ RAG
+                  </p>
+                  <p className="text-[11.5px] text-[var(--color-stone)]">
+                    Mở trang theo dõi đồng bộ
+                  </p>
+                </div>
+              </div>
+              <ArrowRight className="h-4 w-4 text-[var(--color-brand)] shrink-0" />
+            </Link>
+          )}
+        </div>
+      )}
+
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
         <StatCard
           label="Người dùng"
@@ -194,17 +295,17 @@ export function AdminDashboardPage() {
               </Link>
             }
           />
-          <ul className="divide-y divide-[#EDEDED]">
+          <ul className="divide-y divide-[var(--color-hairline-soft)]">
             {stats.recentSubmissions.map((item) => (
               <li key={item.id}>
                 <Link
                   to={ROUTES.ADMIN.SUBMISSIONS}
-                  className="py-2.5 flex items-center justify-between gap-2 hover:bg-[#F8FAFC] rounded-[6px] px-1.5 -mx-1.5 transition-colors"
+                  className="py-2.5 flex items-center justify-between gap-2 hover:bg-[var(--color-surface-soft)] rounded-[6px] px-1.5 -mx-1.5 transition-colors"
                 >
                   <div className="min-w-0">
-                    <p className="text-[13px] font-medium text-[#0A0A0A] truncate">{item.userName}</p>
-                    <p className="text-[12px] text-[#5A5A5C] truncate">{item.problemTitle}</p>
-                    <p className="text-[11px] text-[#888888]">{formatDateTime(item.submittedAt)}</p>
+                    <p className="text-[13px] font-medium text-[var(--color-ink)] truncate">{item.userName}</p>
+                    <p className="text-[12px] text-[var(--color-stone)] truncate">{item.problemTitle}</p>
+                    <p className="text-[11px] text-[var(--color-muted)]">{formatDateTime(item.submittedAt)}</p>
                   </div>
                   <SubmissionStatusBadge status={item.status} />
                 </Link>

@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, Database, ShieldCheck, User, X } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { ChevronDown, Database, Download, ShieldCheck, User, X } from 'lucide-react';
+import { Button } from '@/shared/components/ui/Button';
+import { exportToCsv } from '@/shared/utils/csv';
 import { AdminRefreshButton } from '@/features/admin/components/AdminRefreshButton';
 import { adminAuditApiService, type AuditLogItem } from '@/services/admin-audit.api-service';
 import { PageHeader } from '@/shared/components/data-display/PageHeader';
@@ -218,18 +221,33 @@ function getRoleBadge(role: string | null, hasUser: boolean): { label: string; t
 }
 
 export function AdminAuditLogsPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [logs, setLogs] = useState<AuditLogItem[]>([]);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState('');
-  const [actionFilter, setActionFilter] = useState('');
+  const [page, setPage] = useState(() => {
+    const p = Number(searchParams.get('page'));
+    return Number.isFinite(p) && p >= 1 ? Math.floor(p) : 1;
+  });
+  const [search, setSearch] = useState(() => searchParams.get('q') ?? '');
+  const [actionFilter, setActionFilter] = useState(() => searchParams.get('action') ?? '');
   const [actionSearch, setActionSearch] = useState('');
   const [actionDropdownOpen, setActionDropdownOpen] = useState(false);
-  const [roleFilter, setRoleFilter] = useState('');
+  const [roleFilter, setRoleFilter] = useState(() => searchParams.get('role') ?? '');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const actionBoxRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const next = new URLSearchParams();
+    if (search.trim()) next.set('q', search.trim());
+    if (actionFilter) next.set('action', actionFilter);
+    if (roleFilter) next.set('role', roleFilter);
+    if (page > 1) next.set('page', String(page));
+    if (next.toString() !== searchParams.toString()) {
+      setSearchParams(next, { replace: true });
+    }
+  }, [search, actionFilter, roleFilter, page, searchParams, setSearchParams]);
 
   const filteredActionOptions = useMemo(() => {
     const keyword = actionSearch.trim().toLowerCase();
@@ -365,6 +383,28 @@ export function AdminAuditLogsPage() {
               <ShieldCheck className="h-3.5 w-3.5" />
               <span>Chuẩn kiểm toán toàn vẹn dữ liệu</span>
             </div>
+            <Button
+              variant="outline"
+              size="sm"
+              leftIcon={<Download className="h-4 w-4" />}
+              onClick={() =>
+                exportToCsv(
+                  `audit-logs-${new Date().toISOString().slice(0, 10)}.csv`,
+                  ['Thời gian', 'Người thực hiện', 'Vai trò', 'Hành động', 'Đối tượng', 'Giá trị trước', 'Giá trị mới'],
+                  logs.map((row) => [
+                    formatDateTime(row.createdAt),
+                    row.actorFullName || 'Hệ thống',
+                    row.actorRole || '',
+                    getActionLabel(row.action),
+                    getEntityLabel(row.entityName),
+                    row.oldValue || '',
+                    row.newValue || '',
+                  ])
+                )
+              }
+            >
+              Xuất CSV
+            </Button>
             <AdminRefreshButton onRefresh={loadLogs} loading={loading} />
           </div>
         }
