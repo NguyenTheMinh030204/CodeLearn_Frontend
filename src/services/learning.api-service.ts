@@ -1,4 +1,5 @@
 import { apiRequest } from '@/shared/api/http-client';
+import { cachedQuery } from '@/shared/utils/query-cache';
 import type { PaginatedResult } from '@/shared/types/common.types';
 import type {
   Category,
@@ -213,7 +214,9 @@ export interface LessonHeartbeatDto {
 
 export const learningApiService = {
   async getCategories(): Promise<Category[]> {
-    return apiRequest<Category[]>('/v1/categories', { auth: false });
+    return cachedQuery('learning:categories', 60_000, () =>
+      apiRequest<Category[]>('/v1/categories', { auth: false })
+    );
   },
 
   async getCourses(

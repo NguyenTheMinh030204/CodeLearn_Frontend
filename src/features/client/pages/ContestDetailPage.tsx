@@ -65,6 +65,41 @@ export function ContestDetailPage() {
     () => typeof document !== 'undefined' && document.fullscreenElement !== null
   );
   const lastViolationAtRef = useRef(0);
+  const prevStandingsRef = useRef<Record<string, { rank: number; solvedCount: number; totalPenalty: number }>>({});
+  const [flashedRows, setFlashedRows] = useState<Record<string, 'up' | 'update'>>({});
+
+  const applyStandingsWithFlash = useCallback((nextStandings: ContestStandings) => {
+    const prevMap = prevStandingsRef.current;
+    const hasPrev = Object.keys(prevMap).length > 0;
+    const changes: Record<string, 'up' | 'update'> = {};
+
+    if (hasPrev) {
+      for (const row of nextStandings.rows) {
+        const old = prevMap[row.userId];
+        if (!old || row.solvedCount > old.solvedCount || row.rank < old.rank) {
+          changes[row.userId] = 'up';
+        } else if (row.rank !== old.rank || row.totalPenalty !== old.totalPenalty) {
+          changes[row.userId] = 'update';
+        }
+      }
+    }
+
+    const nextMap: Record<string, { rank: number; solvedCount: number; totalPenalty: number }> = {};
+    for (const row of nextStandings.rows) {
+      nextMap[row.userId] = {
+        rank: row.rank,
+        solvedCount: row.solvedCount,
+        totalPenalty: row.totalPenalty,
+      };
+    }
+    prevStandingsRef.current = nextMap;
+    setStandings(nextStandings);
+
+    if (Object.keys(changes).length > 0) {
+      setFlashedRows(changes);
+      window.setTimeout(() => setFlashedRows({}), 2200);
+    }
+  }, []);
 
   const loadAll = useCallback(async () => {
     if (!contestId) return;
@@ -75,14 +110,14 @@ export function ContestDetailPage() {
         contestApiService.getStandings(contestId),
       ]);
       setContest(detailRes);
-      setStandings(standingsRes);
+      applyStandingsWithFlash(standingsRes);
       setActiveProblemId((prev) => prev || detailRes.problems[0]?.problemId || '');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể tải thông tin kỳ thi.');
     } finally {
       setLoading(false);
     }
-  }, [contestId]);
+  }, [contestId, applyStandingsWithFlash]);
 
   useEffect(() => {
     setLoading(true);
@@ -97,6 +132,19 @@ export function ContestDetailPage() {
   const isRunningContest = Boolean(
     contest && nowMs >= new Date(contest.startAt).getTime() && nowMs <= new Date(contest.endAt).getTime()
   );
+
+  // Tự động làm mới bảng xếp hạng mỗi 20s khi đang xem tab xếp hạng trong kỳ thi đang diễn ra
+  useEffect(() => {
+    if (!contestId || !isRunningContest || activeTab !== 'standings') return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      void contestApiService
+        .getStandings(contestId)
+        .then((res) => applyStandingsWithFlash(res))
+        .catch(() => {});
+    }, 20_000);
+    return () => window.clearInterval(timer);
+  }, [contestId, isRunningContest, activeTab, applyStandingsWithFlash]);
   const proctoringActive = Boolean(
     isRunningContest && contest?.isRegistered && contest?.requireProctoring
   );
@@ -647,18 +695,29 @@ export function ContestDetailPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#F1F5F9] dark:divide-[#362666] tabular-nums">
-                  {standings.rows.map((row) => (
+                  {standings.rows.map((row) => {
+                    const flash = flashedRows[row.userId];
+                    return (
                     <tr
                       key={row.userId}
                       className={cn(
-                        'transition-colors',
-                        row.isCurrentUser
-                          ? 'bg-[#FAF8FF] dark:bg-[#2E1F59]/50 font-medium'
-                          : 'hover:bg-[#F8FAFC] dark:hover:bg-[#1E143B]'
+                        'transition-colors duration-500',
+                        flash === 'up'
+                          ? 'bg-[#DCFCE7] dark:bg-[#14532D]/60'
+                          : flash === 'update'
+                            ? 'bg-[#EDE9FE] dark:bg-[#3B2673]/60'
+                            : row.isCurrentUser
+                              ? 'bg-[#FAF8FF] dark:bg-[#2E1F59]/50 font-medium'
+                              : 'hover:bg-[#F8FAFC] dark:hover:bg-[#1E143B]'
                       )}
                     >
                       <td className="px-4 py-3 text-center font-bold text-[#0F172A] dark:text-[#F8FAFC]">
-                        {row.rank}
+                        <span>{row.rank}</span>
+                        {flash === 'up' && (
+                          <span className="ml-1 inline-block text-[10px] font-bold text-[#16A34A] dark:text-[#4ADE80]">
+                            ↑
+                          </span>
+                        )}
                       </td>
                       <td className="px-4 py-3">
                         <span className="font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
@@ -699,7 +758,8 @@ export function ContestDetailPage() {
                         </td>
                       ))}
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

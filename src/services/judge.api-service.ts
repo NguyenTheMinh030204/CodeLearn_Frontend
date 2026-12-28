@@ -1,6 +1,7 @@
 import * as signalR from '@microsoft/signalr';
 import { env } from '@/config/env';
 import { apiRequest, tokenStorage } from '@/shared/api/http-client';
+import { cachedQuery } from '@/shared/utils/query-cache';
 import type { PaginatedResult } from '@/shared/types/common.types';
 import type {
   Problem,
@@ -149,7 +150,9 @@ async function waitForSubmissionGraded(
 
 export const judgeApiService = {
   async getLanguages(): Promise<ProgrammingLanguage[]> {
-    return apiRequest<ProgrammingLanguage[]>('/v1/languages');
+    return cachedQuery('judge:languages', 60_000, () =>
+      apiRequest<ProgrammingLanguage[]>('/v1/languages')
+    );
   },
 
   async getProblems(
