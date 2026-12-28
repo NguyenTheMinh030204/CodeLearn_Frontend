@@ -6,6 +6,7 @@ import {
   Calendar,
   CheckCircle2,
   Code2,
+  Download,
   GraduationCap,
   Target,
   Trophy,
@@ -27,12 +28,14 @@ import {
   type ActivityHeatmapData,
   type PublicLearnerProfile,
 } from '@/services';
+import { AchievementShareCardModal } from '@/features/public/components/AchievementShareCardModal';
 import { ActivityHeatmap } from '@/shared/components/data-display/ActivityHeatmap';
 import { ErrorState } from '@/shared/components/feedback/ErrorState';
 import { PageSkeleton } from '@/shared/components/feedback/LoadingState';
 import { Avatar } from '@/shared/components/ui/Avatar';
 import { Badge } from '@/shared/components/ui/Badge';
 import { BrandLogo } from '@/shared/components/ui/BrandLogo';
+import { Button } from '@/shared/components/ui/Button';
 import { formatDate } from '@/shared/utils/format';
 
 const COURSE_LEVEL_LABELS: Record<string, string> = {
@@ -49,6 +52,7 @@ export function PublicProfilePage() {
 
   const [profile, setProfile] = useState<PublicLearnerProfile | null>(null);
   const [heatmap, setHeatmap] = useState<ActivityHeatmapData | null>(null);
+  const [shareOpen, setShareOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -108,6 +112,17 @@ export function PublicProfilePage() {
               <span>Quay lại</span>
             </button>
           </div>
+
+          {profile && (
+            <Button
+              size="sm"
+              variant="outline"
+              leftIcon={<Download className="h-4 w-4" />}
+              onClick={() => setShareOpen(true)}
+            >
+              Xuất thẻ thành tích (PNG)
+            </Button>
+          )}
         </div>
       </header>
 
@@ -158,6 +173,102 @@ export function PublicProfilePage() {
                       )}
                     </div>
                   </div>
+
+                  {/* Difficulty Donut Ring */}
+                  {(() => {
+                    const { easy, medium, hard } = profile.solvedByDifficulty;
+                    const total = easy + medium + hard;
+                    const r = 34;
+                    const c = 2 * Math.PI * r;
+                    const easyLen = total > 0 ? (easy / total) * c : 0;
+                    const medLen = total > 0 ? (medium / total) * c : 0;
+                    const hardLen = total > 0 ? (hard / total) * c : 0;
+
+                    return (
+                      <div className="flex items-center gap-4 px-4 py-3 rounded-[10px] border border-[#E5E1EF] dark:border-[#32225C] bg-[#FAFAFC] dark:bg-[#241747]/70 shrink-0">
+                        <div className="relative h-20 w-20 shrink-0 flex items-center justify-center">
+                          <svg className="h-20 w-20 -rotate-90" viewBox="0 0 84 84" aria-hidden="true">
+                            <circle
+                              cx="42"
+                              cy="42"
+                              r={r}
+                              fill="none"
+                              strokeWidth="7"
+                              className="stroke-[#E5E1EF] dark:stroke-[#32225C]"
+                            />
+                            {easyLen > 0 && (
+                              <circle
+                                cx="42"
+                                cy="42"
+                                r={r}
+                                fill="none"
+                                strokeWidth="7"
+                                stroke="#16A34A"
+                                strokeDasharray={`${easyLen} ${c}`}
+                                strokeDashoffset={0}
+                              />
+                            )}
+                            {medLen > 0 && (
+                              <circle
+                                cx="42"
+                                cy="42"
+                                r={r}
+                                fill="none"
+                                strokeWidth="7"
+                                stroke="#F59E0B"
+                                strokeDasharray={`${medLen} ${c}`}
+                                strokeDashoffset={-easyLen}
+                              />
+                            )}
+                            {hardLen > 0 && (
+                              <circle
+                                cx="42"
+                                cy="42"
+                                r={r}
+                                fill="none"
+                                strokeWidth="7"
+                                stroke="#DC2626"
+                                strokeDasharray={`${hardLen} ${c}`}
+                                strokeDashoffset={-(easyLen + medLen)}
+                              />
+                            )}
+                          </svg>
+                          <div className="absolute inset-0 flex flex-col items-center justify-center">
+                            <span className="text-[16px] font-bold tabular-nums leading-none">
+                              {total}
+                            </span>
+                            <span className="text-[10px] text-[#64748B] dark:text-[#94A3B8]">
+                              đã giải
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="space-y-1.5 text-[12px] tabular-nums">
+                          <div className="flex items-center justify-between gap-4">
+                            <span className="inline-flex items-center gap-1.5 text-[#15803D] dark:text-[#4ADE80] font-medium">
+                              <span className="h-2 w-2 rounded-full bg-[#16A34A]" />
+                              Dễ
+                            </span>
+                            <strong className="text-[#171329] dark:text-[#F8FAFC]">{easy}</strong>
+                          </div>
+                          <div className="flex items-center justify-between gap-4">
+                            <span className="inline-flex items-center gap-1.5 text-[#B45309] dark:text-[#FBBF24] font-medium">
+                              <span className="h-2 w-2 rounded-full bg-[#F59E0B]" />
+                              Trung bình
+                            </span>
+                            <strong className="text-[#171329] dark:text-[#F8FAFC]">{medium}</strong>
+                          </div>
+                          <div className="flex items-center justify-between gap-4">
+                            <span className="inline-flex items-center gap-1.5 text-[#DC2626] dark:text-[#F87171] font-medium">
+                              <span className="h-2 w-2 rounded-full bg-[#DC2626]" />
+                              Khó
+                            </span>
+                            <strong className="text-[#171329] dark:text-[#F8FAFC]">{hard}</strong>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 {/* 4 KPI tiles */}
@@ -447,6 +558,15 @@ export function PublicProfilePage() {
           </div>
         )}
       </main>
+
+      {profile && (
+        <AchievementShareCardModal
+          open={shareOpen}
+          onClose={() => setShareOpen(false)}
+          profile={profile}
+          heatmap={heatmap}
+        />
+      )}
     </div>
   );
 }
