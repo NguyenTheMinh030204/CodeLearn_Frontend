@@ -31,7 +31,7 @@ const toneClasses: Record<BadgeTone, string> = {
   info:
     'bg-[#F0F9FF] text-[#0284C7] border-[#BAE6FD] dark:bg-[#0C4A6E]/50 dark:text-[#38BDF8] dark:border-[#075985]',
   brand:
-    'bg-[#F3E8FF] text-[#5B21B6] border-[#E5E1EF] dark:bg-[#2E1F59] dark:text-[#D8B4FE] dark:border-[#4C1D95]',
+    'bg-[var(--color-brand-soft)] text-[var(--color-brand)] border-[var(--color-primary)]/25',
   teal:
     'bg-[#F0FDFA] text-[#0F766E] border-[#99F6E4] dark:bg-[#042F2E]/70 dark:text-[#2DD4BF] dark:border-[#115E59]',
   orange:

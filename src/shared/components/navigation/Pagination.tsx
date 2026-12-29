@@ -31,7 +31,7 @@ export function Pagination({
         className
       )}
     >
-      <span>
+      <span className="tabular-nums">
         Hiển thị <strong className="text-[var(--color-ink)] font-medium">{start}–{end}</strong> trong tổng số{' '}
         <strong className="text-[var(--color-ink)] font-medium">{totalItems}</strong> mục
       </span>
@@ -45,11 +45,11 @@ export function Pagination({
         >
           Trước
         </Button>
-        <span className="inline-flex items-center gap-1.5 px-1 text-[13px] text-[#475569]">
-          <span className="inline-flex h-8 min-w-8 items-center justify-center rounded-[7px] bg-[#6D28D9] px-2.5 text-[13px] font-semibold text-white">
+        <span className="inline-flex items-center gap-1.5 px-1 text-[13px] text-[var(--color-stone)] tabular-nums">
+          <span className="inline-flex h-8 min-w-8 items-center justify-center rounded-[7px] bg-[var(--color-primary)] px-2.5 text-[13px] font-semibold text-[var(--color-on-primary)]">
             {page}
           </span>
-          <span className="text-[#64748B]">/ {totalPages}</span>
+          <span>/ {totalPages}</span>
         </span>
         <Button
           variant="outline"

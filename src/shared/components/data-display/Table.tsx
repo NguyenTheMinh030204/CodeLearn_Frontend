@@ -114,9 +114,9 @@ export function Table<T>({
                 key={key}
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
                 className={cn(
-                  'transition-colors hover:bg-[var(--color-brand-50)]/70',
+                  'transition-colors hover:bg-[var(--color-brand-soft)]/55',
                   onRowClick && 'cursor-pointer',
-                  isSelected && 'bg-[var(--color-brand-soft)]/50',
+                  isSelected && 'bg-[var(--color-brand-soft)]/70',
                   isHighlighted && 'bg-[#E6FBF5]/60 dark:bg-[#052E16]/40'
                 )}
               >

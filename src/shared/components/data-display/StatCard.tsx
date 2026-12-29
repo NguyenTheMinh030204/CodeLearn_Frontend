@@ -21,7 +21,7 @@ export function StatCard({ label, value, subtext, icon, accent, to, className }:
       className={cn(
         'flex items-start justify-between gap-3 h-full',
         to &&
-          'transition-all duration-150 hover:border-[#6D28D9] hover:shadow-sm group-focus-visible:ring-2 group-focus-visible:ring-[#6D28D9]',
+          'transition-all duration-150 hover:border-[var(--color-primary)]/60 hover:shadow-[var(--shadow-sm)] group-focus-visible:ring-2 group-focus-visible:ring-[var(--color-primary)]',
         className
       )}
     >
@@ -29,13 +29,13 @@ export function StatCard({ label, value, subtext, icon, accent, to, className }:
         <p className="text-[13px] font-medium text-[var(--color-stone)] truncate inline-flex items-center gap-1 max-w-full">
           <span className="truncate">{label}</span>
           {to && (
-            <ArrowUpRight className="h-3.5 w-3.5 text-[var(--color-muted)] opacity-0 group-hover:opacity-100 group-hover:text-[var(--color-primary)] transition-opacity shrink-0" />
+            <ArrowUpRight className="h-3.5 w-3.5 text-[var(--color-muted)] opacity-0 group-hover:opacity-100 group-hover:text-[var(--color-brand)] transition-opacity shrink-0" />
           )}
         </p>
         <p
           className={cn(
-            'text-[24px] font-semibold tracking-tight mt-1 leading-tight tabular-nums',
-            accent ? 'text-[var(--color-primary)]' : 'text-[var(--color-ink)]'
+            'font-display text-[24px] font-bold tracking-tight mt-1 leading-tight tabular-nums',
+            accent ? 'text-[var(--color-brand)]' : 'text-[var(--color-ink)]'
           )}
         >
           {value}
@@ -45,8 +45,8 @@ export function StatCard({ label, value, subtext, icon, accent, to, className }:
       {icon && (
         <div
           className={cn(
-            'h-9 w-9 rounded-[8px] bg-[var(--color-surface-soft)] border border-[var(--color-hairline)] text-[var(--color-charcoal)] flex items-center justify-center shrink-0',
-            to && 'transition-colors group-hover:border-[var(--color-brand-300)] group-hover:text-[var(--color-primary)]'
+            'h-9 w-9 rounded-[8px] bg-[var(--color-surface-soft)] border border-[var(--color-hairline)] text-[var(--color-ink-secondary)] flex items-center justify-center shrink-0',
+            to && 'transition-colors group-hover:border-[var(--color-primary)]/45 group-hover:text-[var(--color-brand)]'
           )}
         >
           {icon}

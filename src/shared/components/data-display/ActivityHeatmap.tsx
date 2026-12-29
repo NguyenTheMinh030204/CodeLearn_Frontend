@@ -11,12 +11,12 @@ interface ActivityHeatmapProps {
   className?: string;
 }
 
-const LEVEL_CLASSES: Record<0 | 1 | 2 | 3 | 4, string> = {
-  0: 'bg-[#F1F5F9] dark:bg-[#241B45]',
-  1: 'bg-[#DDD6FE] dark:bg-[#4C1D95]',
-  2: 'bg-[#A78BFA] dark:bg-[#6D28D9]',
-  3: 'bg-[#7C3AED] dark:bg-[#8B5CF6]',
-  4: 'bg-[#5B21B6] dark:bg-[#A855F7]',
+const LEVEL_COLORS: Record<0 | 1 | 2 | 3 | 4, string> = {
+  0: 'var(--heatmap-0)',
+  1: 'var(--heatmap-1)',
+  2: 'var(--heatmap-2)',
+  3: 'var(--heatmap-3)',
+  4: 'var(--heatmap-4)',
 };
 
 const WEEKDAY_LABELS = [
@@ -100,18 +100,18 @@ export function ActivityHeatmap({
   return (
     <section
       className={cn(
-        'rounded-[12px] border border-[#E5E1EF] dark:border-[#32225C] bg-white dark:bg-[#1E1638] shadow-2xs',
+        'rounded-[12px] border border-[var(--color-hairline)] bg-[var(--color-surface)] shadow-2xs',
         compact ? 'p-4 sm:p-5' : 'p-5 sm:p-6',
         className
       )}
     >
       {/* Header & Streak summary */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[#F1F5F9] dark:border-[#2D2052]">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[var(--color-hairline-soft)]">
         <div className="space-y-0.5">
-          <h2 className="text-[17px] font-semibold tracking-tight text-[#171329] dark:text-[#F8FAFC]">
+          <h2 className="font-display text-[17px] font-semibold tracking-tight text-[var(--color-ink)]">
             {title}
           </h2>
-          <p className="text-[13px] text-[#625B75] dark:text-[#B4ACC9]">
+          <p className="text-[13px] text-[var(--color-stone)]">
             {subtitle ??
               `${data.totalActivities} hoạt động trong ${data.totalActiveDays} ngày có luyện tập (12 tháng gần nhất)`}
           </p>
@@ -123,7 +123,7 @@ export function ActivityHeatmap({
               'inline-flex items-center gap-2 px-3 py-1.5 rounded-[8px] border text-[13px]',
               data.isActiveToday && data.currentStreak > 0
                 ? 'border-[#FDBA74] bg-[#FFF7ED] text-[#9A3412] dark:border-[#B45309] dark:bg-[#431407]/40 dark:text-[#FDBA74]'
-                : 'border-[#E5E1EF] bg-[#F8FAFC] text-[#3B3254] dark:border-[#362666] dark:bg-[#241747] dark:text-[#E2E8F0]'
+                : 'border-[var(--color-hairline)] bg-[var(--color-surface-soft)] text-[var(--color-ink-secondary)]'
             )}
           >
             <Flame
@@ -131,7 +131,7 @@ export function ActivityHeatmap({
                 'h-4 w-4 shrink-0',
                 data.currentStreak > 0
                   ? 'text-[#EA580C] dark:text-[#FB923C]'
-                  : 'text-[#94A3B8] dark:text-[#64748B]'
+                  : 'text-[var(--color-muted)]'
               )}
             />
             <span>
@@ -140,15 +140,15 @@ export function ActivityHeatmap({
             </span>
           </div>
 
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[8px] border border-[#E5E1EF] dark:border-[#362666] bg-[#F8FAFC] dark:bg-[#241747] text-[13px] text-[#3B3254] dark:text-[#E2E8F0]">
-            <Trophy className="h-3.5 w-3.5 text-[#6D28D9] dark:text-[#C4B5FD] shrink-0" />
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[8px] border border-[var(--color-hairline)] bg-[var(--color-surface-soft)] text-[13px] text-[var(--color-ink-secondary)]">
+            <Trophy className="h-3.5 w-3.5 text-[var(--color-brand)] shrink-0" />
             <span>
               Dài nhất:{' '}
               <strong className="tabular-nums font-semibold">{data.longestStreak} ngày</strong>
             </span>
           </div>
 
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[8px] border border-[#E5E1EF] dark:border-[#362666] bg-[#F8FAFC] dark:bg-[#241747] text-[13px] text-[#3B3254] dark:text-[#E2E8F0]">
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[8px] border border-[var(--color-hairline)] bg-[var(--color-surface-soft)] text-[13px] text-[var(--color-ink-secondary)]">
             <CalendarDays className="h-3.5 w-3.5 text-[#0D9488] dark:text-[#2DD4BF] shrink-0" />
             <span>
               <strong className="tabular-nums font-semibold">{data.totalActiveDays}</strong> ngày học
@@ -211,10 +211,11 @@ export function ActivityHeatmap({
                         onBlur={() => setHovered(null)}
                         aria-label={`${formatVnDate(day.date)}: ${day.total} hoạt động (${day.lessonsCompleted} bài học, ${day.submissionsCount} lượt nộp bài)`}
                         title={`${formatVnDate(day.date)} — ${day.total} hoạt động (${day.lessonsCompleted} bài học, ${day.submissionsCount} lượt nộp bài)`}
+                        style={{ backgroundColor: LEVEL_COLORS[day.level] }}
                         className={cn(
-                          'h-[12px] w-[12px] rounded-[2.5px] transition-transform duration-100 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#6D28D9]',
-                          LEVEL_CLASSES[day.level],
-                          isSelected && 'ring-1 ring-[#171329] dark:ring-white scale-110'
+                          'h-[12px] w-[12px] rounded-[2.5px] transition-transform duration-100 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--color-primary)]',
+                          day.level === 0 && 'ring-1 ring-inset ring-[var(--color-hairline)]',
+                          isSelected && 'ring-1 ring-[var(--color-ink)] scale-115'
                         )}
                       />
                     );
@@ -227,11 +228,11 @@ export function ActivityHeatmap({
       </div>
 
       {/* Footer: Hover readout + Legend */}
-      <div className="mt-3 pt-3 border-t border-[#F1F5F9] dark:border-[#2D2052] flex flex-wrap items-center justify-between gap-3 text-[12px] text-[#625B75] dark:text-[#94A3B8]">
+      <div className="mt-3 pt-3 border-t border-[var(--color-hairline-soft)] flex flex-wrap items-center justify-between gap-3 text-[12px] text-[var(--color-stone)]">
         <div className="min-h-[18px]">
           {hovered ? (
             <span>
-              <strong className="text-[#171329] dark:text-[#F8FAFC] tabular-nums">
+              <strong className="text-[var(--color-ink)] tabular-nums">
                 {formatVnDate(hovered.date)}
               </strong>
               :{' '}
@@ -239,7 +240,7 @@ export function ActivityHeatmap({
                 'Chưa có hoạt động'
               ) : (
                 <>
-                  <strong className="text-[#6D28D9] dark:text-[#C4B5FD] tabular-nums">
+                  <strong className="text-[var(--color-brand)] tabular-nums">
                     {hovered.total} hoạt động
                   </strong>{' '}
                   ({hovered.lessonsCompleted} bài học · {hovered.submissionsCount} lượt nộp bài)
@@ -256,7 +257,11 @@ export function ActivityHeatmap({
           {([0, 1, 2, 3, 4] as const).map((lvl) => (
             <span
               key={lvl}
-              className={cn('h-[11px] w-[11px] rounded-[2.5px]', LEVEL_CLASSES[lvl])}
+              style={{ backgroundColor: LEVEL_COLORS[lvl] }}
+              className={cn(
+                'h-[11px] w-[11px] rounded-[2.5px]',
+                lvl === 0 && 'ring-1 ring-inset ring-[var(--color-hairline)]'
+              )}
             />
           ))}
           <span>Nhiều</span>

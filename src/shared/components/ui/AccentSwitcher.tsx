@@ -18,17 +18,17 @@ const THEME_PALETTE_META: Record<AccentPreset, ThemePaletteMeta> = {
     lightSwatches: ['#F8FAFC', '#FFFFFF', '#6D28D9'],
     darkSwatches: ['#0F0B1E', '#1A1333', '#8B5CF6'],
   },
-  catppuccin: {
-    label: 'Catppuccin',
-    subtitle: 'Latte / Mocha',
-    lightSwatches: ['#EFF1F5', '#FFFFFF', '#8839EF'],
-    darkSwatches: ['#11111B', '#1E1E2E', '#CBA6F7'],
+  github: {
+    label: 'GitHub Primer',
+    subtitle: 'Chuẩn đọc code',
+    lightSwatches: ['#F6F8FA', '#FFFFFF', '#0969DA'],
+    darkSwatches: ['#0D1117', '#161B22', '#2F81F7'],
   },
-  'tokyo-night': {
-    label: 'Tokyo Night',
-    subtitle: 'Day / Night',
-    lightSwatches: ['#E1E2E7', '#F3F4F8', '#2E7DE9'],
-    darkSwatches: ['#16161E', '#1A1B26', '#7AA2F7'],
+  emerald: {
+    label: 'Emerald Code',
+    subtitle: 'Luyện thuật toán',
+    lightSwatches: ['#F8FAFC', '#FFFFFF', '#059669'],
+    darkSwatches: ['#121212', '#1C1C1C', '#10B981'],
   },
   nord: {
     label: 'Nord',
@@ -36,11 +36,17 @@ const THEME_PALETTE_META: Record<AccentPreset, ThemePaletteMeta> = {
     lightSwatches: ['#ECEFF4', '#F8FAFC', '#5E81AC'],
     darkSwatches: ['#242933', '#2E3440', '#88C0D0'],
   },
-  gruvbox: {
-    label: 'Gruvbox',
-    subtitle: 'Cream / Retro Dark',
-    lightSwatches: ['#FBF1C7', '#FFF8DC', '#D65D0E'],
-    darkSwatches: ['#1D2021', '#282828', '#FE8019'],
+  flexoki: {
+    label: 'Flexoki',
+    subtitle: 'Paper / Ink',
+    lightSwatches: ['#F2F0E5', '#FFFCF0', '#24837B'],
+    darkSwatches: ['#100F0F', '#1C1B1A', '#3AA99F'],
+  },
+  'rose-pine': {
+    label: 'Rosé Pine',
+    subtitle: 'Dawn / Main',
+    lightSwatches: ['#FAF4ED', '#FFFDF9', '#286983'],
+    darkSwatches: ['#191724', '#1F1D2E', '#9CCFD8'],
   },
 };
 

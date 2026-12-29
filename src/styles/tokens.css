@@ -50,6 +50,7 @@
 
   /* Text */
   --color-ink: #171329;
+  --color-ink-secondary: #3B3254;
   --color-charcoal: #241747;
   --color-slate: #3B3254;
   --color-steel: #4E4663;
@@ -57,6 +58,13 @@
   --color-muted: #94A3B8;
   --color-on-dark: #F8FAFC;
   --color-on-dark-muted: #C4B5FD;
+
+  /* Heatmap intensity scale (tự động ăn theo màu chủ đạo từng theme) */
+  --heatmap-0: var(--color-surface-soft);
+  --heatmap-1: color-mix(in srgb, var(--color-primary) 24%, var(--color-surface));
+  --heatmap-2: color-mix(in srgb, var(--color-primary) 48%, var(--color-surface));
+  --heatmap-3: color-mix(in srgb, var(--color-primary) 74%, var(--color-surface));
+  --heatmap-4: var(--color-primary);
 
   /* Semantic Status */
   --color-brand-green: #16A34A;
@@ -70,6 +78,7 @@
 
   /* Typography */
   --font-family-base: 'Inter', Arial, sans-serif;
+  --font-display: 'Plus Jakarta Sans', 'Inter', Arial, sans-serif;
   --font-sans: var(--font-family-base);
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
@@ -129,6 +138,7 @@
   --color-hairline-soft: #261C47;
 
   --color-ink: #F8FAFC;
+  --color-ink-secondary: #C4BBD9;
   --color-charcoal: #E5E1EF;
   --color-slate: #D8D2E8;
   --color-steel: #C4BBD9;
@@ -145,72 +155,72 @@
 
 /* Open-Source Full-Web Developer Themes (Light + Dark) */
 
-/* 1. Catppuccin — Latte (Light) & Mocha (Dark) */
-[data-accent='catppuccin'] {
-  --color-canvas: #EFF1F5;
+/* 1. GitHub Primer — Light & Dark */
+[data-accent='github'] {
+  --color-canvas: #F6F8FA;
   --color-surface: #FFFFFF;
-  --color-surface-soft: #E6E9EF;
-  --color-hairline: #CCD0DA;
-  --color-hairline-soft: #DCE0E8;
-  --color-ink: #4C4F69;
-  --color-ink-secondary: #5C5F77;
-  --color-stone: #6C6F85;
-  --color-muted: #8C8FA1;
-  --color-brand: #8839EF;
-  --color-brand-soft: #F2E9FE;
-  --color-primary: #8839EF;
-  --color-primary-hover: #7229D6;
-  --color-primary-active: #5F1EB8;
+  --color-surface-soft: #EEF2F6;
+  --color-hairline: #D0D7DE;
+  --color-hairline-soft: #E5EAF0;
+  --color-ink: #1F2328;
+  --color-ink-secondary: #424A53;
+  --color-stone: #656D76;
+  --color-muted: #8C959F;
+  --color-brand: #0969DA;
+  --color-brand-soft: #DDF4FF;
+  --color-primary: #0969DA;
+  --color-primary-hover: #0550AE;
+  --color-primary-active: #033D8B;
 }
-.dark[data-accent='catppuccin'] {
-  --color-canvas: #11111B;
-  --color-surface: #1E1E2E;
-  --color-surface-soft: #28283D;
-  --color-hairline: #313244;
-  --color-hairline-soft: #252538;
-  --color-ink: #CDD6F4;
-  --color-ink-secondary: #BAC2DE;
-  --color-stone: #A6ADC8;
-  --color-muted: #7F849C;
-  --color-brand: #CBA6F7;
-  --color-brand-soft: rgba(203, 166, 247, 0.16);
-  --color-primary: #8839EF;
-  --color-primary-hover: #A66BFF;
-  --color-primary-active: #7229D6;
+.dark[data-accent='github'] {
+  --color-canvas: #0D1117;
+  --color-surface: #161B22;
+  --color-surface-soft: #21262D;
+  --color-hairline: #30363D;
+  --color-hairline-soft: #21262D;
+  --color-ink: #F0F6FC;
+  --color-ink-secondary: #C9D1D9;
+  --color-stone: #8B949E;
+  --color-muted: #6E7681;
+  --color-brand: #58A6FF;
+  --color-brand-soft: rgba(56, 139, 253, 0.16);
+  --color-primary: #1F6FEB;
+  --color-primary-hover: #388BFD;
+  --color-primary-active: #1158C7;
 }
 
-/* 2. Tokyo Night — Day (Light) & Night (Dark) */
-[data-accent='tokyo-night'] {
-  --color-canvas: #E1E2E7;
-  --color-surface: #F3F4F8;
-  --color-surface-soft: #D5D6DB;
-  --color-hairline: #C4C8DA;
-  --color-hairline-soft: #D8DCE8;
-  --color-ink: #1A1B26;
-  --color-ink-secondary: #3760BF;
-  --color-stone: #6172B0;
-  --color-muted: #848CB5;
-  --color-brand: #2E7DE9;
-  --color-brand-soft: #E3EEFD;
-  --color-primary: #2E7DE9;
-  --color-primary-hover: #1D68D1;
-  --color-primary-active: #1652A8;
+/* 2. Emerald Code — Cảm hứng HackerRank & Supabase */
+[data-accent='emerald'] {
+  --color-canvas: #F8FAFC;
+  --color-surface: #FFFFFF;
+  --color-surface-soft: #F1F5F9;
+  --color-hairline: #DCE4EC;
+  --color-hairline-soft: #E8EEF4;
+  --color-ink: #0F172A;
+  --color-ink-secondary: #334155;
+  --color-stone: #475569;
+  --color-muted: #64748B;
+  --color-brand: #059669;
+  --color-brand-soft: #ECFDF5;
+  --color-primary: #059669;
+  --color-primary-hover: #047857;
+  --color-primary-active: #065F46;
 }
-.dark[data-accent='tokyo-night'] {
-  --color-canvas: #16161E;
-  --color-surface: #1A1B26;
-  --color-surface-soft: #24283B;
-  --color-hairline: #292E42;
-  --color-hairline-soft: #1F2335;
-  --color-ink: #C0CAF5;
-  --color-ink-secondary: #A9B1D6;
-  --color-stone: #9AA5CE;
-  --color-muted: #565F89;
-  --color-brand: #7AA2F7;
-  --color-brand-soft: rgba(122, 162, 247, 0.16);
-  --color-primary: #3D59A1;
-  --color-primary-hover: #5374C7;
-  --color-primary-active: #2E4682;
+.dark[data-accent='emerald'] {
+  --color-canvas: #121212;
+  --color-surface: #1C1C1C;
+  --color-surface-soft: #262626;
+  --color-hairline: #2E2E2E;
+  --color-hairline-soft: #242424;
+  --color-ink: #F3F4F6;
+  --color-ink-secondary: #D1D5DB;
+  --color-stone: #9CA3AF;
+  --color-muted: #6B7280;
+  --color-brand: #3ECF8E;
+  --color-brand-soft: rgba(62, 207, 142, 0.16);
+  --color-primary: #059669;
+  --color-primary-hover: #10B981;
+  --color-primary-active: #047857;
 }
 
 /* 3. Nord — Snow Storm (Light) & Polar Night (Dark) */
@@ -247,36 +257,70 @@
   --color-primary-active: #4C6F99;
 }
 
-/* 4. Gruvbox — Warm Cream (Light) & Warm Dark (Dark) */
-[data-accent='gruvbox'] {
-  --color-canvas: #FBF1C7;
-  --color-surface: #FFF8DC;
-  --color-surface-soft: #EBDBB2;
-  --color-hairline: #D5C4A1;
-  --color-hairline-soft: #E5D6B5;
-  --color-ink: #282828;
-  --color-ink-secondary: #3C3836;
-  --color-stone: #665C54;
-  --color-muted: #7C6F64;
-  --color-brand: #D65D0E;
-  --color-brand-soft: #F9E5D2;
-  --color-primary: #D65D0E;
-  --color-primary-hover: #AF3A03;
-  --color-primary-active: #913002;
+/* 4. Flexoki — Paper (Light) & Ink (Dark) */
+[data-accent='flexoki'] {
+  --color-canvas: #F2F0E5;
+  --color-surface: #FFFCF0;
+  --color-surface-soft: #E6E4D9;
+  --color-hairline: #DAD8CE;
+  --color-hairline-soft: #E6E4D9;
+  --color-ink: #100F0F;
+  --color-ink-secondary: #403E3C;
+  --color-stone: #575653;
+  --color-muted: #878580;
+  --color-brand: #24837B;
+  --color-brand-soft: #E2F2EF;
+  --color-primary: #24837B;
+  --color-primary-hover: #1C6B64;
+  --color-primary-active: #165550;
 }
-.dark[data-accent='gruvbox'] {
-  --color-canvas: #1D2021;
-  --color-surface: #282828;
-  --color-surface-soft: #32302F;
-  --color-hairline: #504945;
-  --color-hairline-soft: #3C3836;
-  --color-ink: #EBDBB2;
-  --color-ink-secondary: #D5C4A1;
-  --color-stone: #BDAE93;
-  --color-muted: #928374;
-  --color-brand: #FE8019;
-  --color-brand-soft: rgba(254, 128, 25, 0.16);
-  --color-primary: #D65D0E;
-  --color-primary-hover: #FE8019;
-  --color-primary-active: #AF3A03;
+.dark[data-accent='flexoki'] {
+  --color-canvas: #100F0F;
+  --color-surface: #1C1B1A;
+  --color-surface-soft: #282726;
+  --color-hairline: #343331;
+  --color-hairline-soft: #242322;
+  --color-ink: #CECDC3;
+  --color-ink-secondary: #B7B5AC;
+  --color-stone: #878580;
+  --color-muted: #6F6E69;
+  --color-brand: #3AA99F;
+  --color-brand-soft: rgba(58, 169, 159, 0.16);
+  --color-primary: #24837B;
+  --color-primary-hover: #3AA99F;
+  --color-primary-active: #1C6B64;
+}
+
+/* 5. Rosé Pine — Dawn (Light) & Main (Dark) */
+[data-accent='rose-pine'] {
+  --color-canvas: #FAF4ED;
+  --color-surface: #FFFDF9;
+  --color-surface-soft: #F2E9E1;
+  --color-hairline: #DFDAD9;
+  --color-hairline-soft: #EFE6DE;
+  --color-ink: #575279;
+  --color-ink-secondary: #6E6A86;
+  --color-stone: #797593;
+  --color-muted: #9893A5;
+  --color-brand: #286983;
+  --color-brand-soft: #E6F0F3;
+  --color-primary: #286983;
+  --color-primary-hover: #1F546A;
+  --color-primary-active: #184254;
+}
+.dark[data-accent='rose-pine'] {
+  --color-canvas: #191724;
+  --color-surface: #1F1D2E;
+  --color-surface-soft: #26233A;
+  --color-hairline: #393552;
+  --color-hairline-soft: #2A273F;
+  --color-ink: #E0DEF4;
+  --color-ink-secondary: #C4C0DB;
+  --color-stone: #908CAA;
+  --color-muted: #6E6A86;
+  --color-brand: #9CCFD8;
+  --color-brand-soft: rgba(156, 207, 216, 0.16);
+  --color-primary: #31748F;
+  --color-primary-hover: #428BA8;
+  --color-primary-active: #286983;
 }

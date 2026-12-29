@@ -35,29 +35,35 @@ const THEME_CARDS: Record<AccentPreset, ThemeCardMeta> = {
     light: { canvas: '#F8FAFC', surface: '#FFFFFF', border: '#E5E1EF', primary: '#6D28D9', text: '#171329' },
     dark: { canvas: '#0F0B1E', surface: '#1A1333', border: '#312659', primary: '#8B5CF6', text: '#F8FAFC' },
   },
-  catppuccin: {
-    label: 'Catppuccin',
-    subtitle: 'Latte / Mocha · Pastel dịu mắt',
-    light: { canvas: '#EFF1F5', surface: '#FFFFFF', border: '#CCD0DA', primary: '#8839EF', text: '#4C4F69' },
-    dark: { canvas: '#11111B', surface: '#1E1E2E', border: '#313244', primary: '#CBA6F7', text: '#CDD6F4' },
+  github: {
+    label: 'GitHub Primer',
+    subtitle: 'Xanh kỹ thuật · Chuẩn đọc code',
+    light: { canvas: '#F6F8FA', surface: '#FFFFFF', border: '#D0D7DE', primary: '#0969DA', text: '#1F2328' },
+    dark: { canvas: '#0D1117', surface: '#161B22', border: '#30363D', primary: '#2F81F7', text: '#F0F6FC' },
   },
-  'tokyo-night': {
-    label: 'Tokyo Night',
-    subtitle: 'Day / Night · Xanh đêm hiện đại',
-    light: { canvas: '#E1E2E7', surface: '#F3F4F8', border: '#C4C8DA', primary: '#2E7DE9', text: '#1A1B26' },
-    dark: { canvas: '#16161E', surface: '#1A1B26', border: '#292E42', primary: '#7AA2F7', text: '#C0CAF5' },
+  emerald: {
+    label: 'Emerald Code',
+    subtitle: 'Xanh thực chiến · Luyện thuật toán',
+    light: { canvas: '#F8FAFC', surface: '#FFFFFF', border: '#DCE4EC', primary: '#059669', text: '#0F172A' },
+    dark: { canvas: '#121212', surface: '#1C1C1C', border: '#2E2E2E', primary: '#10B981', text: '#F3F4F6' },
   },
   nord: {
     label: 'Nord',
-    subtitle: 'Snow / Polar · Bắc Âu tối giản',
+    subtitle: 'Snow / Polar · Dịu mắt học đêm',
     light: { canvas: '#ECEFF4', surface: '#F8FAFC', border: '#D8DEE9', primary: '#5E81AC', text: '#2E3440' },
     dark: { canvas: '#242933', surface: '#2E3440', border: '#434C5E', primary: '#88C0D0', text: '#ECEFF4' },
   },
-  gruvbox: {
-    label: 'Gruvbox',
-    subtitle: 'Cream / Retro Dark · Tông ấm cổ điển',
-    light: { canvas: '#FBF1C7', surface: '#FFF8DC', border: '#D5C4A1', primary: '#D65D0E', text: '#282828' },
-    dark: { canvas: '#1D2021', surface: '#282828', border: '#504945', primary: '#FE8019', text: '#EBDBB2' },
+  flexoki: {
+    label: 'Flexoki',
+    subtitle: 'Giấy & Mực in · Đọc bài giảng dài',
+    light: { canvas: '#F2F0E5', surface: '#FFFCF0', border: '#DAD8CE', primary: '#24837B', text: '#100F0F' },
+    dark: { canvas: '#100F0F', surface: '#1C1B1A', border: '#343331', primary: '#3AA99F', text: '#CECDC3' },
+  },
+  'rose-pine': {
+    label: 'Rosé Pine',
+    subtitle: 'Dawn / Main · Kem ấm & thông xanh',
+    light: { canvas: '#FAF4ED', surface: '#FFFDF9', border: '#DFDAD9', primary: '#286983', text: '#575279' },
+    dark: { canvas: '#191724', surface: '#1F1D2E', border: '#393552', primary: '#9CCFD8', text: '#E0DEF4' },
   },
 };
 

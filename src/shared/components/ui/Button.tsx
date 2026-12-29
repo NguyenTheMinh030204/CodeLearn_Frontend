@@ -15,15 +15,15 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'bg-[var(--color-primary)] text-white border border-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] hover:border-[var(--color-primary-hover)] hover:shadow-sm active:bg-[var(--color-primary-active)] disabled:opacity-50 shadow-xs',
+    'bg-[var(--color-primary)] text-[var(--color-on-primary)] border border-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] hover:border-[var(--color-primary-hover)] hover:shadow-sm active:bg-[var(--color-primary-active)] disabled:opacity-50 shadow-xs',
   secondary:
-    'bg-[#F1F5F9] text-[#0F172A] border border-[#E2E8F0] hover:bg-[#E2E8F0] hover:border-[#CBD5E1] dark:bg-[#1E293B] dark:text-[#F1F5F9] dark:border-[#334155] dark:hover:bg-[#334155] disabled:opacity-50',
+    'bg-[var(--color-surface-soft)] text-[var(--color-ink)] border border-[var(--color-hairline)] hover:brightness-96 hover:border-[var(--color-stone)]/40 disabled:opacity-50',
   accent:
     'bg-[#0D9488] text-white border border-[#0D9488] hover:bg-[#0F766E] hover:shadow-sm active:bg-[#115E59] disabled:opacity-50 shadow-xs',
   outline:
-    'bg-white text-[#0F172A] border border-[#E2E8F0] hover:bg-[#F5F3FF] hover:border-[#C4B5FD] hover:text-[#6D28D9] dark:bg-[#111827] dark:text-[#F1F5F9] dark:border-[#1F2937] dark:hover:bg-[#2E1F59] dark:hover:border-[#7C3AED] dark:hover:text-[#E9D5FF] disabled:opacity-50',
+    'bg-[var(--color-surface)] text-[var(--color-ink)] border border-[var(--color-hairline)] hover:bg-[var(--color-brand-soft)] hover:border-[var(--color-primary)]/45 hover:text-[var(--color-brand)] disabled:opacity-50 shadow-2xs',
   ghost:
-    'bg-transparent text-[#334155] border border-transparent hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:text-[#CBD5E1] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] disabled:opacity-50',
+    'bg-transparent text-[var(--color-ink-secondary)] border border-transparent hover:bg-[var(--color-brand-soft)] hover:text-[var(--color-brand)] disabled:opacity-50',
   danger:
     'bg-[#DC2626] text-white border border-[#DC2626] hover:bg-[#B91C1C] hover:shadow-sm active:bg-[#991B1B] disabled:opacity-50',
 };

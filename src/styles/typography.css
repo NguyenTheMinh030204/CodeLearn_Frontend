@@ -28,7 +28,13 @@
   pre,
   kbd,
   samp {
-    font-family: var(--font-sans);
+    font-family: var(--font-mono);
+  }
+
+  h1,
+  h2,
+  .font-display {
+    font-family: var(--font-display);
   }
 }
 

@@ -1,14 +1,15 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
 export type ThemeMode = 'light' | 'dark';
-export type AccentPreset = 'default' | 'catppuccin' | 'tokyo-night' | 'nord' | 'gruvbox';
+export type AccentPreset = 'default' | 'github' | 'emerald' | 'nord' | 'flexoki' | 'rose-pine';
 
 export const ACCENT_PRESETS: readonly AccentPreset[] = [
   'default',
-  'catppuccin',
-  'tokyo-night',
+  'github',
+  'emerald',
   'nord',
-  'gruvbox',
+  'flexoki',
+  'rose-pine',
 ];
 
 interface ThemeContextValue {
@@ -34,14 +35,8 @@ function getInitialTheme(): ThemeMode {
 function getInitialAccent(): AccentPreset {
   if (typeof window === 'undefined') return 'default';
   const saved = localStorage.getItem(ACCENT_STORAGE_KEY);
-  if (
-    saved === 'default' ||
-    saved === 'catppuccin' ||
-    saved === 'tokyo-night' ||
-    saved === 'nord' ||
-    saved === 'gruvbox'
-  ) {
-    return saved;
+  if (saved && (ACCENT_PRESETS as readonly string[]).includes(saved)) {
+    return saved as AccentPreset;
   }
   return 'default';
 }
