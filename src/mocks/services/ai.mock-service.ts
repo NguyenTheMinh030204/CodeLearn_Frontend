@@ -227,6 +227,25 @@ export const aiMockService = {
     };
   },
 
+  async sendMessageStream(
+    payload: SendAiMessagePayload,
+    callbacks: { onChunk: (delta: string) => void; signal?: AbortSignal }
+  ): Promise<{
+    conversation: AiConversation;
+    userMessage: AiMessage;
+    assistantMessage: AiMessage;
+    remainingHourlyQuota?: number;
+  } | null> {
+    const res = await this.sendMessage(payload);
+    const text = res.assistantMessage.content;
+    for (let i = 0; i < text.length; i += 6) {
+      if (callbacks.signal?.aborted) return null;
+      callbacks.onChunk(text.slice(i, i + 6));
+      await simulateDelay(15);
+    }
+    return res;
+  },
+
   async deleteConversation(conversationId: string): Promise<void> {
     await simulateDelay(100);
     const idx = mockStore.aiConversations.findIndex((c) => c.id === conversationId);

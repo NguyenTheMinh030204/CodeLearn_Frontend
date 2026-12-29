@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from 'react';
-import { GripHorizontal, History, RotateCcw, Send, Sparkles, Trash2, X } from 'lucide-react';
+import { GripHorizontal, History, RotateCcw, Send, Sparkles, Square, Trash2, X } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ROUTES } from '@/app/routes/route-paths';
 import { useAiContext } from '@/app/providers/AiContextProvider';
@@ -79,7 +79,10 @@ export function FloatingAiWidget() {
   const navigate = useNavigate();
 
   const [open, setOpen] = useState(false);
-  const [showGreeting, setShowGreeting] = useState(true);
+  const [showGreeting, setShowGreeting] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return sessionStorage.getItem('codelearn_ai_greeting_dismissed') !== '1';
+  });
   const [showHistory, setShowHistory] = useState(false);
   const [conversations, setConversations] = useState<AiConversation[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
@@ -90,9 +93,13 @@ export function FloatingAiWidget() {
   );
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
+  const [streamingIndex, setStreamingIndex] = useState<number | null>(null);
   const hydratedUserRef = useRef<string | null>(null);
   const hasUserDraggedRef = useRef(false);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const pendingQueueRef = useRef('');
+  const dripTimerRef = useRef<number | null>(null);
 
   const isHiddenRoute =
     location.pathname.startsWith('/admin') ||
@@ -147,11 +154,26 @@ export function FloatingAiWidget() {
         ]
       : [{ value: 'Tutor', label: 'Gia sư' }];
 
+  const dismissGreeting = () => {
+    setShowGreeting(false);
+    try {
+      sessionStorage.setItem('codelearn_ai_greeting_dismissed', '1');
+    } catch {
+      // Bỏ qua nếu sessionStorage bị giới hạn.
+    }
+  };
+
   useEffect(() => {
     if (!showGreeting || open) return;
-    const timer = window.setTimeout(() => setShowGreeting(false), 5000);
+    const timer = window.setTimeout(() => dismissGreeting(), 4500);
     return () => window.clearTimeout(timer);
   }, [showGreeting, open]);
+
+  // Ẩn popup lời chào ở các trang danh sách/IDE có nút thao tác hoặc ô nhập nằm góc phải dưới.
+  const suppressGreetingOnRoute =
+    location.pathname.startsWith('/app/problems') ||
+    location.pathname === ROUTES.CLIENT.LEADERBOARD ||
+    location.pathname === ROUTES.CLIENT.SUBMISSIONS;
 
   useEffect(() => {
     const syncPosition = () => {
@@ -206,9 +228,34 @@ export function FloatingAiWidget() {
 
   useEffect(() => {
     if (open && !showHistory) {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+      messagesEndRef.current?.scrollIntoView({ behavior: streamingIndex !== null ? 'auto' : 'smooth' });
     }
-  }, [messages, open, showHistory]);
+  }, [messages, open, showHistory, streamingIndex]);
+
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+      if (dripTimerRef.current !== null) {
+        window.clearInterval(dripTimerRef.current);
+      }
+    };
+  }, []);
+
+  const stopDripTimer = () => {
+    if (dripTimerRef.current !== null) {
+      window.clearInterval(dripTimerRef.current);
+      dripTimerRef.current = null;
+    }
+  };
+
+  const handleStopStreaming = () => {
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = null;
+    pendingQueueRef.current = '';
+    stopDripTimer();
+    setStreamingIndex(null);
+    setSending(false);
+  };
 
   const toggleOpen = (nextOpen: boolean) => {
     const w = nextOpen ? Math.min(400, window.innerWidth - 16) : 56;
@@ -219,7 +266,7 @@ export function FloatingAiWidget() {
       }
       return clampPosition(prev.x + (400 - 56), prev.y + (540 - 56), 56, 56);
     });
-    if (nextOpen) setShowGreeting(false);
+    if (nextOpen) dismissGreeting();
     setOpen(nextOpen);
   };
 
@@ -271,6 +318,7 @@ export function FloatingAiWidget() {
   };
 
   const handleNewConversation = () => {
+    handleStopStreaming();
     setConversationId(undefined);
     setMessages([]);
     setSelectedMode(null);
@@ -336,32 +384,106 @@ export function FloatingAiWidget() {
 
     if (!overridePrompt) setInput('');
     setSending(true);
-    setMessages((prev) => [...prev, { role: 'User', content }]);
+    pendingQueueRef.current = '';
+    stopDripTimer();
+
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
+    let assistantMsgIndex = -1;
+    setMessages((prev) => {
+      assistantMsgIndex = prev.length + 1;
+      return [
+        ...prev,
+        { role: 'User', content },
+        { role: 'Assistant', content: '' },
+      ];
+    });
+    setStreamingIndex(assistantMsgIndex);
+
+    // Xả dần bộ đệm ký tự theo từng nhịp để chữ chạy đều mắt kể cả khi server gửi chunk lớn.
+    const startDrip = () => {
+      if (dripTimerRef.current !== null) return;
+      dripTimerRef.current = window.setInterval(() => {
+        const queued = pendingQueueRef.current;
+        if (!queued) {
+          stopDripTimer();
+          return;
+        }
+        const step = queued.length > 120 ? 8 : queued.length > 40 ? 4 : 2;
+        const slice = queued.slice(0, step);
+        pendingQueueRef.current = queued.slice(step);
+        setMessages((prev) => {
+          if (prev.length === 0) return prev;
+          const next = [...prev];
+          const lastIdx = next.length - 1;
+          if (next[lastIdx].role === 'Assistant') {
+            next[lastIdx] = { ...next[lastIdx], content: next[lastIdx].content + slice };
+          }
+          return next;
+        });
+      }, 18);
+    };
 
     try {
-      const res = await aiService.sendMessage({
-        userId: user.id,
-        conversationId,
-        mode: effectiveMode,
-        content,
-        courseId: activeCourseId,
-        lessonId: activeLessonId,
-        problemId: activeProblemId,
-        languageId: workspaceCtx.languageId ?? null,
-        codeSnapshot: workspaceCtx.codeSnapshot ?? null,
-        submissionId: workspaceCtx.submissionId ?? null,
-      });
-      setConversationId(res.conversation.id);
-      setMessages((prev) => [...prev, { role: 'Assistant', content: res.assistantMessage.content }]);
-      setConversations((prev) => [
-        res.conversation,
-        ...prev.filter((c) => c.id !== res.conversation.id),
-      ]);
+      const res = await aiService.sendMessageStream(
+        {
+          userId: user.id,
+          conversationId,
+          mode: effectiveMode,
+          content,
+          courseId: activeCourseId,
+          lessonId: activeLessonId,
+          problemId: activeProblemId,
+          languageId: workspaceCtx.languageId ?? null,
+          codeSnapshot: workspaceCtx.codeSnapshot ?? null,
+          submissionId: workspaceCtx.submissionId ?? null,
+        },
+        {
+          signal: controller.signal,
+          onChunk: (delta) => {
+            pendingQueueRef.current += delta;
+            startDrip();
+          },
+        }
+      );
+
+      // Chờ xả nốt các ký tự còn lại trong hàng đợi để hiệu ứng chạy chữ kết thúc tự nhiên.
+      while (pendingQueueRef.current.length > 0 && !controller.signal.aborted) {
+        await new Promise((resolve) => window.setTimeout(resolve, 24));
+      }
+      stopDripTimer();
+
+      if (res) {
+        setConversationId(res.conversation.id);
+        setMessages((prev) => {
+          if (prev.length === 0) return prev;
+          const next = [...prev];
+          const lastIdx = next.length - 1;
+          if (next[lastIdx].role === 'Assistant') {
+            next[lastIdx] = { ...next[lastIdx], content: res.assistantMessage.content };
+          }
+          return next;
+        });
+        setConversations((prev) => [
+          res.conversation,
+          ...prev.filter((c) => c.id !== res.conversation.id),
+        ]);
+      }
     } catch (err) {
-      setMessages((prev) => prev.slice(0, -1));
+      stopDripTimer();
+      pendingQueueRef.current = '';
+      if (controller.signal.aborted) {
+        return;
+      }
+      setMessages((prev) => prev.slice(0, -2));
       if (!overridePrompt) setInput(content);
       showToast(err instanceof Error ? err.message : 'Không thể gửi câu hỏi AI.', 'error');
     } finally {
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null;
+      }
+      setStreamingIndex(null);
       setSending(false);
     }
   };
@@ -583,16 +705,31 @@ export function FloatingAiWidget() {
                   className={cn(
                     'p-3 rounded-[10px]',
                     m.role === 'User'
-                      ? 'bg-[#6D28D9] text-white ml-6'
-                      : 'bg-[#F8FAFC] dark:bg-[#1A1033] border border-[#E5E1EF] dark:border-[#362666] text-[#171329] dark:text-[#F8FAFC] mr-3'
+                      ? 'bg-[var(--color-primary)] text-[var(--color-on-primary)] ml-6'
+                      : 'bg-[var(--color-surface-soft)] border border-[var(--color-hairline)] text-[var(--color-ink)] mr-3'
                   )}
                 >
                   {m.role === 'User' ? (
                     <p className="text-[13px] text-white whitespace-pre-wrap break-words leading-relaxed">
                       {m.content}
                     </p>
+                  ) : m.content.length === 0 && streamingIndex === idx ? (
+                    <div className="flex items-center gap-1.5 text-[12.5px] text-[var(--color-stone)] py-0.5">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-primary)] animate-bounce [animation-delay:-0.2s]" />
+                      <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-primary)] animate-bounce [animation-delay:-0.1s]" />
+                      <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-primary)] animate-bounce" />
+                      <span className="ml-1">Đang suy nghĩ...</span>
+                    </div>
                   ) : (
-                    <MarkdownRenderer content={m.content} className="text-[13px]" />
+                    <div>
+                      <MarkdownRenderer content={m.content} className="text-[13px]" />
+                      {streamingIndex === idx && (
+                        <span
+                          aria-hidden="true"
+                          className="inline-block w-1.5 h-3.5 ml-0.5 align-middle bg-[var(--color-primary)] animate-pulse rounded-[1px]"
+                        />
+                      )}
+                    </div>
                   )}
                 </div>
               ))
@@ -619,33 +756,45 @@ export function FloatingAiWidget() {
                 }
               }}
             />
-            <Button
-              type="submit"
-              size="md"
-              loading={sending}
-              disabled={!input.trim()}
-              aria-label="Gửi câu hỏi"
-            >
-              <Send className="h-4 w-4" />
-            </Button>
+            {sending ? (
+              <Button
+                type="button"
+                variant="secondary"
+                size="md"
+                onClick={handleStopStreaming}
+                aria-label="Dừng trả lời"
+                title="Dừng trả lời"
+              >
+                <Square className="h-3.5 w-3.5 fill-current" />
+              </Button>
+            ) : (
+              <Button
+                type="submit"
+                size="md"
+                disabled={!input.trim()}
+                aria-label="Gửi câu hỏi"
+              >
+                <Send className="h-4 w-4" />
+              </Button>
+            )}
           </form>
         </div>
       ) : (
         <div className="relative">
-          {showGreeting && (
-            <div className="absolute bottom-16 right-0 w-60 rounded-[12px] border border-[#E5E1EF] dark:border-[#362666] bg-white dark:bg-[#241747] p-3 shadow-lg text-[12.5px] text-[#171329] dark:text-[#F8FAFC]">
+          {showGreeting && !suppressGreetingOnRoute && (
+            <div className="absolute bottom-16 right-0 w-60 rounded-[12px] border border-[var(--color-hairline)] bg-[var(--color-surface)] p-3 shadow-lg text-[12.5px] text-[var(--color-ink)]">
               <button
                 type="button"
                 data-no-drag="true"
                 aria-label="Ẩn lời chào"
-                onClick={() => setShowGreeting(false)}
-                className="absolute top-2 right-2 p-0.5 rounded text-[#625B75] hover:text-[#171329] dark:text-[#B4ACC9] dark:hover:text-white"
+                onClick={dismissGreeting}
+                className="absolute top-2 right-2 p-0.5 rounded text-[var(--color-stone)] hover:text-[var(--color-ink)]"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
               <div className="pr-5">
                 <p className="font-semibold">Xin chào! 👋</p>
-                <p className="text-[#625B75] dark:text-[#D8D2E8] mt-0.5 leading-snug">
+                <p className="text-[var(--color-stone)] mt-0.5 leading-snug">
                   Bạn cần mình hỗ trợ gì không?
                 </p>
               </div>
@@ -655,7 +804,7 @@ export function FloatingAiWidget() {
           <div className="relative h-14 w-14">
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute -inset-1 rounded-full border-2 border-[#A855F7]/70 bg-[#7C3AED]/15 ai-halo-ring"
+              className="pointer-events-none absolute -inset-1 rounded-full border-2 border-[var(--color-primary)]/60 bg-[var(--color-primary)]/15 ai-halo-ring"
             />
             <div
               role="button"
@@ -669,10 +818,9 @@ export function FloatingAiWidget() {
                   toggleOpen(true);
                 }
               }}
-              className="relative h-14 w-14 rounded-full bg-[#1A1033] hover:bg-[#241747] border-2 border-[#7C3AED] text-white shadow-lg flex items-center justify-center cursor-grab active:cursor-grabbing touch-none transition-transform hover:scale-105 p-1"
+              className="relative h-14 w-14 rounded-full bg-[#1A1033] hover:bg-[#241747] border-2 border-[var(--color-primary)] text-white shadow-lg flex items-center justify-center cursor-grab active:cursor-grabbing touch-none transition-transform hover:scale-105 p-1"
             >
               <AiRobotMascot className="h-11 w-11" />
-              <span className="absolute -top-0.5 -right-0.5 h-3.5 w-3.5 rounded-full bg-[#DC2626] border-2 border-white dark:border-[#1A1033]" />
             </div>
           </div>
         </div>
