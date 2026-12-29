@@ -2,6 +2,8 @@
 
 Ứng dụng web học tập, luyện tập lập trình trực tuyến, thi đấu Coding Contest và trợ lý AI của hệ thống **CodeLearn**.
 
+> **Backend Repository:** [CodeLearn_Backend (.NET 10 Modular Monolith + Judge0 + pgvector RAG)](https://github.com/NguyenTheMinh030204/CodeLearn)
+
 ---
 
 ## Công nghệ sử dụng
@@ -78,3 +80,9 @@ npm run lint     # Kiểm tra lỗi bằng Oxlint
 npm run build    # Kiểm tra TypeScript (tsc -b) & đóng gói production
 npm run preview  # Xem trước bản build
 ```
+
+---
+
+## Liên kết hệ sinh thái CodeLearn
+- **Frontend Web App (Repo hiện tại):** [NguyenTheMinh030204/CodeLearn_Frontend](https://github.com/NguyenTheMinh030204/CodeLearn_Frontend)
+- **Backend API:** [NguyenTheMinh030204/CodeLearn](https://github.com/NguyenTheMinh030204/CodeLearn)
