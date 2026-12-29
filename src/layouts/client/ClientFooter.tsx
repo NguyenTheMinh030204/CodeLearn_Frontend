@@ -101,7 +101,7 @@ export function ClientFooter() {
           </div>
         </div>
 
-        <div className="mt-10 pt-6 border-t border-[#E5E1EF] dark:border-[#362666] text-center text-[12px] text-[#625B75] dark:text-[#94A3B8]">
+        <div className="mt-10 pt-6 pb-16 sm:pb-0 border-t border-[var(--color-hairline)] text-center text-[12px] text-[var(--color-stone)]">
           © 2026 CodeLearn. Bản quyền thuộc hệ thống học tập lập trình CodeLearn.
         </div>
       </div>

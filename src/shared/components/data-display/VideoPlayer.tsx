@@ -303,7 +303,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(funct
   }
 
   return (
-    <div className="rounded-[12px] border border-[#E3E9F2] bg-[#F8FAFC] overflow-hidden shadow-xs">
+    <div className="relative z-0 isolate rounded-[12px] border border-[var(--color-hairline)] bg-[var(--color-surface-soft)] overflow-hidden shadow-xs">
       <div className="relative w-full aspect-video bg-[#0F172A]">
         {youtubeId ? (
           <div ref={ytContainerRef} className="absolute inset-0 w-full h-full" />
@@ -320,7 +320,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(funct
         )}
       </div>
 
-      <div className="p-4 bg-white border-t border-[#E3E9F2] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="p-4 bg-[var(--color-surface)] border-t border-[var(--color-hairline)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="space-y-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone="info" icon={<Tv className="h-3 w-3" />}>
@@ -332,8 +332,8 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(funct
               </Badge>
             )}
           </div>
-          {title && <p className="text-[14px] font-semibold text-[#111827] truncate">{title}</p>}
-          {summary && <p className="text-[13px] text-[#64748B]">{summary}</p>}
+          {title && <p className="text-[14px] font-semibold text-[var(--color-ink)] truncate">{title}</p>}
+          {summary && <p className="text-[13px] text-[var(--color-stone)]">{summary}</p>}
         </div>
 
         <a href={resolvedWatchUrl} target="_blank" rel="noopener noreferrer" className="shrink-0">

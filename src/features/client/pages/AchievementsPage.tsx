@@ -109,8 +109,8 @@ export function AchievementsPage() {
               className={cn(
                 'inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium border transition-colors cursor-pointer',
                 active
-                  ? 'bg-[#6D28D9] text-white border-[#6D28D9]'
-                  : 'bg-[var(--color-surface)] text-[var(--color-stone)] border-[var(--color-hairline)] hover:text-[var(--color-ink)] hover:border-[#A78BFA]'
+                  ? 'bg-[var(--color-primary)] text-[var(--color-on-primary)] border-[var(--color-primary)]'
+                  : 'bg-[var(--color-surface)] text-[var(--color-stone)] border-[var(--color-hairline)] hover:text-[var(--color-ink)] hover:border-[var(--color-primary)]/45'
               )}
             >
               <span>{tab.label}</span>
@@ -135,10 +135,11 @@ export function AchievementsPage() {
           <Card
             key={badge.id}
             padding="md"
+            hoverable
             className={
               badge.isEarned
-                ? 'border-[#A7F3D0] dark:border-[#166534] bg-[#ECFDF5]/40 dark:bg-[#052E16]/35'
-                : 'bg-[var(--color-surface)]'
+                ? 'border-[#16A34A]/45 bg-[#ECFDF5]/40 dark:bg-[#052E16]/35'
+                : undefined
             }
           >
             <div className="flex items-start justify-between gap-3">

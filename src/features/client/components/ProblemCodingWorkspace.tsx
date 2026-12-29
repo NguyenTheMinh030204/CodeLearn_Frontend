@@ -770,18 +770,45 @@ export function ProblemCodingWorkspace({
     </div>
   );
 
+  const isDarkEditor = theme === 'dark';
+
   const editorPanel = (
-    <div className="flex flex-col rounded-[12px] border border-[#2D2D30] bg-[#1E1E1E] overflow-hidden">
+    <div
+      className={cn(
+        'flex flex-col rounded-[12px] border overflow-hidden',
+        isDarkEditor
+          ? 'border-[#2D2D30] bg-[#1E1E1E]'
+          : 'border-[var(--color-hairline)] bg-[var(--color-surface)]'
+      )}
+    >
       {/* IDE Toolbar */}
-      <div className="flex flex-wrap xl:flex-nowrap items-center justify-between gap-2 px-3 py-2 border-b border-[#333336] bg-[#252526]">
+      <div
+        className={cn(
+          'flex flex-wrap xl:flex-nowrap items-center justify-between gap-2 px-3 py-2 border-b',
+          isDarkEditor
+            ? 'border-[#333336] bg-[#252526]'
+            : 'border-[var(--color-hairline)] bg-[var(--color-surface-soft)]'
+        )}
+      >
         <div className="flex items-center gap-1.5 min-w-0">
           <div className="relative inline-flex items-center">
-            <Code2 className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[#A1A1AA]" />
+            <Code2
+              className={cn(
+                'pointer-events-none absolute left-2.5 h-3.5 w-3.5',
+                isDarkEditor ? 'text-[#A1A1AA]' : 'text-[var(--color-stone)]'
+              )}
+            />
             <select
               value={selectedLangId}
               onChange={(e) => handleLanguageChange(e.target.value)}
               aria-label="Chọn ngôn ngữ lập trình"
-              className="h-8 rounded-[6px] border border-[#3F3F46] bg-[#1E1E1E] pl-8 pr-6 text-[12.5px] font-medium text-[#F4F4F5] focus:border-[#8B5CF6] focus:outline-none cursor-pointer"
+              style={{ WebkitAppearance: 'none', MozAppearance: 'none', appearance: 'none' }}
+              className={cn(
+                'h-8 appearance-none bg-none rounded-[6px] border pl-8 pr-7 text-[12.5px] font-medium focus:border-[var(--color-primary)] focus:outline-none cursor-pointer',
+                isDarkEditor
+                  ? 'border-[#3F3F46] bg-[#1E1E1E] text-[#F4F4F5]'
+                  : 'border-[var(--color-hairline)] bg-[var(--color-surface)] text-[var(--color-ink)]'
+              )}
             >
               {allowedLanguages.map((l) => (
                 <option key={l.id} value={l.id}>
@@ -789,16 +816,30 @@ export function ProblemCodingWorkspace({
                 </option>
               ))}
             </select>
+            <ChevronDown
+              className={cn(
+                'pointer-events-none absolute right-2 h-3.5 w-3.5',
+                isDarkEditor ? 'text-[#A1A1AA]' : 'text-[var(--color-stone)]'
+              )}
+            />
           </div>
 
           <div
-            className="hidden sm:inline-flex items-center rounded-[6px] border border-[#3F3F46] bg-[#1E1E1E] text-[#D4D4D8] shrink-0"
+            className={cn(
+              'hidden sm:inline-flex items-center rounded-[6px] border shrink-0',
+              isDarkEditor
+                ? 'border-[#3F3F46] bg-[#1E1E1E] text-[#D4D4D8]'
+                : 'border-[var(--color-hairline)] bg-[var(--color-surface)] text-[var(--color-ink-secondary)]'
+            )}
             aria-label="Kích thước chữ trình soạn thảo"
           >
             <button
               type="button"
               onClick={() => setEditorFontSize((s) => Math.max(12, s - 1))}
-              className="px-1.5 py-1 hover:bg-[#333336] rounded-l-[5px] transition-colors"
+              className={cn(
+                'px-1.5 py-1 rounded-l-[5px] transition-colors',
+                isDarkEditor ? 'hover:bg-[#333336]' : 'hover:bg-[var(--color-surface-soft)]'
+              )}
               title="Giảm cỡ chữ"
               aria-label="Giảm cỡ chữ"
             >
@@ -810,7 +851,10 @@ export function ProblemCodingWorkspace({
             <button
               type="button"
               onClick={() => setEditorFontSize((s) => Math.min(18, s + 1))}
-              className="px-1.5 py-1 hover:bg-[#333336] rounded-r-[5px] transition-colors"
+              className={cn(
+                'px-1.5 py-1 rounded-r-[5px] transition-colors',
+                isDarkEditor ? 'hover:bg-[#333336]' : 'hover:bg-[var(--color-surface-soft)]'
+              )}
               title="Tăng cỡ chữ"
               aria-label="Tăng cỡ chữ"
             >
@@ -822,11 +866,58 @@ export function ProblemCodingWorkspace({
             type="button"
             onClick={handleRequestResetCode}
             title="Khôi phục mã nguồn mẫu"
-            className="inline-flex items-center gap-1 h-8 px-2 rounded-[6px] text-[12px] font-medium text-[#D4D4D8] hover:text-white hover:bg-[#333336] transition-colors shrink-0"
+            className={cn(
+              'inline-flex items-center gap-1 h-8 px-2 rounded-[6px] text-[12px] font-medium transition-colors shrink-0',
+              isDarkEditor
+                ? 'text-[#D4D4D8] hover:text-white hover:bg-[#333336]'
+                : 'text-[var(--color-ink-secondary)] hover:text-[var(--color-ink)] hover:bg-[var(--color-surface)]'
+            )}
           >
             <RotateCcw className="h-3.5 w-3.5" />
             <span className="hidden 2xl:inline">Khôi phục mẫu</span>
           </button>
+
+          {/* Snap tỷ lệ chia khung đề bài / editor */}
+          {!zenMode && (
+            <div
+              className={cn(
+                'hidden lg:inline-flex items-center rounded-[6px] border p-0.5 text-[11px] font-mono shrink-0',
+                isDarkEditor
+                  ? 'border-[#3F3F46] bg-[#1E1E1E] text-[#A1A1AA]'
+                  : 'border-[var(--color-hairline)] bg-[var(--color-surface)] text-[var(--color-stone)]'
+              )}
+              title="Đặt nhanh tỷ lệ khung đề bài / trình soạn thảo"
+            >
+              <button
+                type="button"
+                onClick={() => setLeftWidthPercent(44)}
+                className={cn(
+                  'px-1.5 py-0.5 rounded-[4px] transition-colors cursor-pointer',
+                  Math.abs(leftWidthPercent - 44) < 5
+                    ? isDarkEditor
+                      ? 'bg-[#333336] text-white'
+                      : 'bg-[var(--color-brand-soft)] text-[var(--color-brand)] font-semibold'
+                    : 'hover:text-[var(--color-ink)]'
+                )}
+              >
+                45/55
+              </button>
+              <button
+                type="button"
+                onClick={() => setLeftWidthPercent(30)}
+                className={cn(
+                  'px-1.5 py-0.5 rounded-[4px] transition-colors cursor-pointer',
+                  leftWidthPercent <= 35
+                    ? isDarkEditor
+                      ? 'bg-[#333336] text-white'
+                      : 'bg-[var(--color-brand-soft)] text-[var(--color-brand)] font-semibold'
+                    : 'hover:text-[var(--color-ink)]'
+                )}
+              >
+                30/70
+              </button>
+            </div>
+          )}
 
           <button
             type="button"
@@ -835,8 +926,10 @@ export function ProblemCodingWorkspace({
             className={cn(
               'hidden lg:inline-flex items-center gap-1 h-8 px-2 rounded-[6px] text-[12px] font-medium transition-colors cursor-pointer shrink-0',
               zenMode
-                ? 'bg-[#6D28D9] text-white'
-                : 'text-[#D4D4D8] hover:text-white hover:bg-[#333336]'
+                ? 'bg-[var(--color-primary)] text-white'
+                : isDarkEditor
+                  ? 'text-[#D4D4D8] hover:text-white hover:bg-[#333336]'
+                  : 'text-[var(--color-ink-secondary)] hover:text-[var(--color-ink)] hover:bg-[var(--color-surface)]'
             )}
           >
             {zenMode ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
@@ -849,8 +942,12 @@ export function ProblemCodingWorkspace({
             <div
               className={`inline-flex items-center gap-1 h-8 px-2 rounded-[6px] text-[11.5px] font-medium border whitespace-nowrap ${
                 isAttemptOvertime
-                  ? 'bg-[#7F1D1D]/40 border-[#EF4444]/50 text-[#FCA5A5]'
-                  : 'bg-[#2D2D30] border-[#3F3F46] text-[#E4E4E7]'
+                  ? isDarkEditor
+                    ? 'bg-[#7F1D1D]/40 border-[#EF4444]/50 text-[#FCA5A5]'
+                    : 'bg-[#FEF2F2] border-[#FECACA] text-[#DC2626]'
+                  : isDarkEditor
+                    ? 'bg-[#2D2D30] border-[#3F3F46] text-[#E4E4E7]'
+                    : 'bg-[var(--color-surface)] border-[var(--color-hairline)] text-[var(--color-ink)]'
               }`}
               title={
                 isAttemptOvertime
@@ -860,12 +957,12 @@ export function ProblemCodingWorkspace({
             >
               {isAttemptOvertime ? (
                 <>
-                  <AlertTriangle className="h-3.5 w-3.5 text-[#F87171] shrink-0" />
+                  <AlertTriangle className="h-3.5 w-3.5 text-[#EF4444] shrink-0" />
                   <span>Quá giờ (0đ)</span>
                 </>
               ) : (
                 <>
-                  <Clock className="h-3.5 w-3.5 text-[#A78BFA]" />
+                  <Clock className="h-3.5 w-3.5 text-[var(--color-brand)]" />
                   <span className="tabular-nums">
                     {remainingSeconds !== null ? formatCountdown(remainingSeconds) : '--:--'}
                   </span>
@@ -878,10 +975,18 @@ export function ProblemCodingWorkspace({
             disabled={running || submitting || isEditorLocked}
             onClick={handleRunCode}
             title="Chạy thử (Ctrl + Enter)"
-            className="inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-[7px] border border-[#3F3F46] bg-[#2D2D30] text-[13px] font-medium text-[#F4F4F5] hover:bg-[#3F3F46] hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
+            className={cn(
+              'inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-[7px] border text-[13px] font-medium disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer',
+              isDarkEditor
+                ? 'border-[#3F3F46] bg-[#2D2D30] text-[#F4F4F5] hover:bg-[#3F3F46] hover:text-white'
+                : 'border-[var(--color-hairline)] bg-[var(--color-surface)] text-[var(--color-ink)] hover:bg-[var(--color-surface-soft)]'
+            )}
           >
             <Play className="h-3.5 w-3.5" />
             <span>{running ? 'Đang chạy...' : 'Chạy thử'}</span>
+            <kbd className="hidden xl:inline-flex items-center px-1 rounded text-[10px] font-mono opacity-65 border border-current/25">
+              ^↵
+            </kbd>
           </button>
           <Button
             variant="primary"
@@ -900,7 +1005,7 @@ export function ProblemCodingWorkspace({
       {/* Monaco Editor */}
       <div
         style={{ height: `${editorHeight}px` }}
-        className="relative bg-[#1E1E1E] w-full"
+        className={cn('relative w-full', isDarkEditor ? 'bg-[#1E1E1E]' : 'bg-white')}
         onCopyCapture={handleBlockedClipboard}
         onCutCapture={handleBlockedClipboard}
         onPasteCapture={handleBlockedClipboard}
@@ -1101,7 +1206,7 @@ export function ProblemCodingWorkspace({
 
       {/* Console Body */}
       {!consoleCollapsed && (
-        <div className="p-4">
+        <div className="p-4 pb-6">
           {consoleTab === 'preview' && isFrontendUi && (
             <div className="space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1201,15 +1306,35 @@ export function ProblemCodingWorkspace({
 
                   <div className="space-y-2.5">
                     {runResult.sampleResults.length > 0 && (
-                      <div className="flex items-center justify-between text-[12px] text-[var(--color-muted)]">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[var(--color-muted)]">
                         <span>
                           Đạt{' '}
-                          <strong className="text-[var(--color-ink)]">
+                          <strong className="text-[var(--color-ink)] tabular-nums">
                             {runResult.sampleResults.filter((s) => s.passed).length}/
                             {runResult.sampleResults.length}
                           </strong>{' '}
                           test mẫu
                         </span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {runResult.sampleResults.map((sr) => (
+                            <span
+                              key={`pill-${sr.testCaseId}`}
+                              className={cn(
+                                'inline-flex items-center gap-1 px-2 py-0.5 rounded-[5px] border font-mono text-[11px] font-medium',
+                                sr.passed
+                                  ? 'border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D] dark:border-[#166534] dark:bg-[#052E16]/50 dark:text-[#4ADE80]'
+                                  : 'border-[#FECACA] bg-[#FEF2F2] text-[#DC2626] dark:border-[#991B1B] dark:bg-[#450A0A]/50 dark:text-[#F87171]'
+                              )}
+                            >
+                              {sr.passed ? (
+                                <CheckCircle2 className="h-3 w-3" />
+                              ) : (
+                                <XCircle className="h-3 w-3" />
+                              )}
+                              <span>#{sr.orderIndex}</span>
+                            </span>
+                          ))}
+                        </div>
                       </div>
                     )}
                     {runResult.sampleResults.map((sr) => {
@@ -1345,11 +1470,75 @@ export function ProblemCodingWorkspace({
                     </div>
                     <Link
                       to={ROUTES.CLIENT.SUBMISSION_DETAIL(submitResult.id)}
-                      className="text-[12.5px] font-medium text-[#6D28D9] hover:text-[#5B21B6] hover:underline"
+                      className="text-[12.5px] font-medium text-[var(--color-brand)] hover:underline"
                     >
                       Xem chi tiết bài nộp →
                     </Link>
                   </div>
+
+                  {/* Thanh đo tài nguyên thực thi so với giới hạn bài toán */}
+                  {(submitResult.executionTimeMs != null || submitResult.memoryUsedKb != null) &&
+                    workspace && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        {submitResult.executionTimeMs != null && (
+                          <div className="rounded-[8px] border border-[var(--color-hairline)] bg-[var(--color-surface-soft)] px-3 py-2 space-y-1.5">
+                            <div className="flex items-center justify-between text-[11.5px] font-mono tabular-nums">
+                              <span className="text-[var(--color-stone)]">Thời gian chạy</span>
+                              <span className="font-semibold text-[var(--color-ink)]">
+                                {submitResult.executionTimeMs} / {workspace.problem.timeLimitMs} ms
+                              </span>
+                            </div>
+                            <div className="h-1.5 w-full rounded-full bg-[var(--color-hairline)] overflow-hidden">
+                              <div
+                                className="h-full rounded-full bg-[var(--color-primary)] transition-all"
+                                style={{
+                                  width: `${Math.min(
+                                    100,
+                                    Math.max(
+                                      4,
+                                      Math.round(
+                                        (submitResult.executionTimeMs /
+                                          Math.max(1, workspace.problem.timeLimitMs)) *
+                                          100
+                                      )
+                                    )
+                                  )}%`,
+                                }}
+                              />
+                            </div>
+                          </div>
+                        )}
+                        {submitResult.memoryUsedKb != null && (
+                          <div className="rounded-[8px] border border-[var(--color-hairline)] bg-[var(--color-surface-soft)] px-3 py-2 space-y-1.5">
+                            <div className="flex items-center justify-between text-[11.5px] font-mono tabular-nums">
+                              <span className="text-[var(--color-stone)]">Bộ nhớ sử dụng</span>
+                              <span className="font-semibold text-[var(--color-ink)]">
+                                {formatMemoryKb(submitResult.memoryUsedKb)} /{' '}
+                                {Math.max(1, Math.round(workspace.problem.memoryLimitKb / 1024))} MB
+                              </span>
+                            </div>
+                            <div className="h-1.5 w-full rounded-full bg-[var(--color-hairline)] overflow-hidden">
+                              <div
+                                className="h-full rounded-full bg-[#0D9488] transition-all"
+                                style={{
+                                  width: `${Math.min(
+                                    100,
+                                    Math.max(
+                                      4,
+                                      Math.round(
+                                        (submitResult.memoryUsedKb /
+                                          Math.max(1, workspace.problem.memoryLimitKb)) *
+                                          100
+                                      )
+                                    )
+                                  )}%`,
+                                }}
+                              />
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
 
                   {submitResult.compileOutput && (
                     <div className="space-y-1">
@@ -1373,13 +1562,34 @@ export function ProblemCodingWorkspace({
                     </div>
                   )}
 
-                  <div className="rounded-[8px] border border-[var(--color-hairline)] bg-[var(--color-surface-soft)] px-3.5 py-2.5 text-[13px] text-[var(--color-stone)]">
-                    Test ẩn: đã vượt qua{' '}
-                    <strong className="text-[var(--color-ink)]">
-                      {submitResult.hiddenTestSummary.passedHidden}/
-                      {submitResult.hiddenTestSummary.totalHidden}
-                    </strong>{' '}
-                    bộ kiểm thử (dữ liệu test ẩn được bảo mật).
+                  <div className="rounded-[8px] border border-[var(--color-hairline)] bg-[var(--color-surface-soft)] px-3.5 py-2.5 space-y-2 text-[13px] text-[var(--color-stone)]">
+                    <div className="flex items-center justify-between gap-2">
+                      <span>Bộ kiểm thử ẩn</span>
+                      <strong className="font-mono text-[var(--color-ink)] tabular-nums">
+                        {submitResult.hiddenTestSummary.passedHidden}/
+                        {submitResult.hiddenTestSummary.totalHidden} đạt
+                      </strong>
+                    </div>
+                    {submitResult.hiddenTestSummary.totalHidden > 0 && (
+                      <div className="h-1.5 w-full rounded-full bg-[var(--color-hairline)] overflow-hidden">
+                        <div
+                          className={cn(
+                            'h-full rounded-full transition-all',
+                            submitResult.hiddenTestSummary.passedHidden ===
+                              submitResult.hiddenTestSummary.totalHidden
+                              ? 'bg-[#16A34A]'
+                              : 'bg-[#F59E0B]'
+                          )}
+                          style={{
+                            width: `${Math.round(
+                              (submitResult.hiddenTestSummary.passedHidden /
+                                submitResult.hiddenTestSummary.totalHidden) *
+                                100
+                            )}%`,
+                          }}
+                        />
+                      </div>
+                    )}
                   </div>
                 </>
               )}
@@ -1434,15 +1644,17 @@ export function ProblemCodingWorkspace({
             <div
               role="separator"
               aria-orientation="vertical"
+              title="Kéo để chỉnh chiều rộng (nhấp đúp để khôi phục 45/55)"
               aria-label="Kéo để thay đổi chiều rộng khung đề bài và trình soạn thảo"
+              onDoubleClick={() => setLeftWidthPercent(44)}
               onMouseDown={() => {
                 draggingHorizontalRef.current = true;
                 document.body.style.userSelect = 'none';
               }}
               className="w-3 self-stretch flex items-center justify-center cursor-col-resize group select-none shrink-0"
             >
-              <div className="h-14 w-1 rounded-full bg-[#E5E7EB] group-hover:bg-[#6D28D9] transition-colors flex items-center justify-center">
-                <GripVertical className="h-3.5 w-3.5 text-[#6D28D9] opacity-0 group-hover:opacity-100" />
+              <div className="h-14 w-1 rounded-full bg-[var(--color-hairline)] group-hover:bg-[var(--color-primary)] transition-colors flex items-center justify-center">
+                <GripVertical className="h-3.5 w-3.5 text-[var(--color-brand)] opacity-0 group-hover:opacity-100" />
               </div>
             </div>
           </>
@@ -1464,8 +1676,8 @@ export function ProblemCodingWorkspace({
             }}
             className="h-3 w-full flex items-center justify-center cursor-row-resize group select-none"
           >
-            <div className="w-14 h-1 rounded-full bg-[#E5E7EB] group-hover:bg-[#6D28D9] transition-colors flex items-center justify-center">
-              <GripHorizontal className="h-3.5 w-3.5 text-[#6D28D9] opacity-0 group-hover:opacity-100" />
+            <div className="w-14 h-1 rounded-full bg-[var(--color-hairline)] group-hover:bg-[var(--color-primary)] transition-colors flex items-center justify-center">
+              <GripHorizontal className="h-3.5 w-3.5 text-[var(--color-brand)] opacity-0 group-hover:opacity-100" />
             </div>
           </div>
 

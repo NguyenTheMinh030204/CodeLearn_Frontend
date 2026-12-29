@@ -9,16 +9,23 @@ export interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   error?: boolean;
 }
 
-export function Select({ options, placeholder, error, className, ...rest }: SelectProps) {
+export function Select({ options, placeholder, error, className, style, ...rest }: SelectProps) {
   return (
     <div className={cn('relative w-full', className)}>
       <select
         className={cn(
-          'w-full h-9 appearance-none [-webkit-appearance:none] [-moz-appearance:none] [&::-ms-expand]:hidden bg-none rounded-[6px] border bg-white dark:bg-[#0F172A] pl-3 pr-8 text-[14px] text-[#0F172A] dark:text-[#F1F5F9] transition-colors focus:outline-none disabled:bg-[#F1F5F9] dark:disabled:bg-[#1E293B] disabled:text-[#64748B] disabled:cursor-not-allowed',
+          'w-full h-9 appearance-none bg-none rounded-[6px] border bg-[var(--color-surface)] pl-3 pr-8 text-[14px] text-[var(--color-ink)] transition-colors focus:outline-none disabled:bg-[var(--color-surface-soft)] disabled:text-[var(--color-stone)] disabled:cursor-not-allowed',
           error
             ? 'border-[#DC2626] focus:ring-2 focus:ring-[#DC2626]/20'
-            : 'border-[#E5E1EF] dark:border-[#362666] focus:border-[#6D28D9] dark:focus:border-[#A855F7] focus:ring-2 focus:ring-[#6D28D9]/15'
+            : 'border-[var(--color-hairline)] focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/15'
         )}
+        style={{
+          WebkitAppearance: 'none',
+          MozAppearance: 'none',
+          appearance: 'none',
+          backgroundImage: 'none',
+          ...style,
+        }}
         {...rest}
       >
         {placeholder && <option value="">{placeholder}</option>}

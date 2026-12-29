@@ -264,7 +264,7 @@ export function ContestDetailPage() {
       }
     });
 
-    connection
+    const startPromise = connection
       .start()
       .then(() => {
         if (!disposed) {
@@ -277,8 +277,11 @@ export function ContestDetailPage() {
 
     return () => {
       disposed = true;
-      void connection.invoke('LeaveContestGroup', contestId).catch(() => {});
-      void connection.stop().catch(() => {});
+      // Chờ negotiate xong mới gọi stop để tránh lỗi console khi React StrictMode unmount sớm.
+      void startPromise.finally(() => {
+        void connection.invoke('LeaveContestGroup', contestId).catch(() => {});
+        void connection.stop().catch(() => {});
+      });
     };
   }, [contestId, user?.id, loadAll]);
 

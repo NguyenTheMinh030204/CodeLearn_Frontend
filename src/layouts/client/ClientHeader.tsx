@@ -6,7 +6,6 @@ import {
   Bookmark,
   BookOpen,
   ChevronDown,
-  FileText,
   LayoutDashboard,
   Loader2,
   LogOut,
@@ -233,7 +232,7 @@ export function ClientHeader() {
   };
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-40 h-16 bg-white/95 dark:bg-[#241747]/95 backdrop-blur-sm border-b border-[#E5E1EF] dark:border-[#362666] shadow-xs print:hidden">
+    <header className="fixed top-0 left-0 right-0 z-40 h-16 bg-[var(--color-surface)] border-b border-[var(--color-hairline)] shadow-xs print:hidden">
       <div className="w-full max-w-7xl mx-auto h-full px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-3">
         {/* Left: Logo + Main Nav */}
         <div className="flex items-center gap-3 xl:gap-6 min-w-0">
@@ -397,7 +396,7 @@ export function ClientHeader() {
             </kbd>
           </button>
 
-          {!user && <ThemeToggle size="md" />}
+          <ThemeToggle size="md" />
 
           {/* Community Chat */}
           <div className="relative" ref={chatRef}>
@@ -447,16 +446,16 @@ export function ClientHeader() {
               </IconButton>
 
               {notifOpen && (
-                <div className="absolute right-0 mt-2 w-[calc(100vw-2rem)] sm:w-80 bg-white border border-[#E5E5E5] rounded-[10px] shadow-lg overflow-hidden z-40 animate-dropdown-in ">
-                  <div className="px-4 py-2.5 border-b border-[#EDEDED] flex items-center justify-between gap-2">
-                    <span className="text-[13px] font-semibold text-[#0A0A0A]">
+                <div className="absolute right-0 mt-2 w-[calc(100vw-2rem)] sm:w-80 bg-[var(--color-surface)] border border-[var(--color-hairline)] rounded-[10px] shadow-lg overflow-hidden z-40 animate-dropdown-in ">
+                  <div className="px-4 py-2.5 border-b border-[var(--color-hairline-soft)] flex items-center justify-between gap-2">
+                    <span className="text-[13px] font-semibold text-[var(--color-ink)]">
                       Thông báo {unreadCount > 0 ? `(${unreadCount})` : ''}
                     </span>
                     {unreadCount > 0 && (
                       <button
                         type="button"
                         onClick={markAllAsRead}
-                        className="text-[11.5px] font-medium text-[#6D28D9] hover:underline"
+                        className="text-[11.5px] font-medium text-[var(--color-brand)] hover:underline"
                       >
                         Đánh dấu tất cả đã đọc
                       </button>
@@ -464,11 +463,11 @@ export function ClientHeader() {
                   </div>
 
                   {recentNotifications.length === 0 ? (
-                    <div className="px-4 py-6 text-center text-[13px] text-[#888888]">
+                    <div className="px-4 py-6 text-center text-[13px] text-[var(--color-muted)]">
                       Bạn chưa có thông báo nào.
                     </div>
                   ) : (
-                    <ul className="divide-y divide-[#EDEDED] max-h-80 overflow-y-auto">
+                    <ul className="divide-y divide-[var(--color-hairline-soft)] max-h-80 overflow-y-auto">
                       {recentNotifications.map((n) => (
                         <li key={n.id}>
                           <button
@@ -479,26 +478,26 @@ export function ClientHeader() {
                               if (n.to) navigate(n.to);
                             }}
                             className={cn(
-'w-full text-left px-4 py-2.5 hover:bg-[#F5F3FF] dark:hover:bg-[#2E1F59] transition-colors flex items-start gap-2.5',
-                              !n.isRead && 'bg-[#FAF8FF]'
+                              'w-full text-left px-4 py-2.5 hover:bg-[var(--color-brand-soft)] transition-colors flex items-start gap-2.5',
+                              !n.isRead && 'bg-[var(--color-brand-soft)]/70'
                             )}
                           >
                             <span
                               className={cn(
-'mt-1.5 h-2 w-2 rounded-full shrink-0',
-                                !n.isRead ? 'bg-[#6D28D9]' : 'bg-transparent'
+                                'mt-1.5 h-2 w-2 rounded-full shrink-0',
+                                !n.isRead ? 'bg-[var(--color-primary)]' : 'bg-transparent'
                               )}
                             />
                             <div className="min-w-0 flex-1">
                               <p
                                 className={cn(
-'text-[13px] text-[#1C1C1E] leading-snug line-clamp-2',
+                                  'text-[13px] text-[var(--color-ink)] leading-snug line-clamp-2',
                                   !n.isRead ? 'font-semibold' : 'font-medium'
                                 )}
                               >
                                 {n.title}
                               </p>
-                              <p className="text-[11px] text-[#888888] mt-0.5">
+                              <p className="text-[11px] text-[var(--color-muted)] mt-0.5">
                                 {formatRelativeTime(n.createdAt)}
                               </p>
                             </div>
@@ -508,11 +507,11 @@ export function ClientHeader() {
                     </ul>
                   )}
 
-                  <div className="border-t border-[#EDEDED] bg-[#FAFAFC]">
+                  <div className="border-t border-[var(--color-hairline-soft)] bg-[var(--color-surface-soft)]">
                     <Link
                       to={ROUTES.CLIENT.NOTIFICATIONS}
                       onClick={() => setNotifOpen(false)}
-                      className="block w-full px-4 py-2.5 text-center text-[12.5px] font-semibold text-[#6D28D9] hover:bg-[#F5F3FF] transition-colors"
+                      className="block w-full px-4 py-2.5 text-center text-[12.5px] font-semibold text-[var(--color-brand)] hover:bg-[var(--color-brand-soft)] transition-colors"
                     >
                       Xem tất cả thông báo
                     </Link>
@@ -621,14 +620,6 @@ export function ClientHeader() {
                           <Bookmark className="h-4 w-4 text-[var(--color-stone)]" />
                           <span>Thư viện của tôi</span>
                         </Link>
-                        <Link
-                          to={ROUTES.CLIENT.CV_BUILDER}
-                          onClick={() => setMenuOpen(false)}
-                          className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[var(--color-ink-secondary)] hover:bg-[var(--color-surface-soft)] hover:text-[var(--color-ink)] transition-colors"
-                        >
-                          <FileText className="h-4 w-4 text-[var(--color-stone)]" />
-                          <span>Tạo CV</span>
-                        </Link>
                       </>
                     )}
                   </div>
@@ -672,8 +663,8 @@ export function ClientHeader() {
         createPortal(
           <div className="fixed inset-0 z-50 lg:hidden flex justify-end">
             <div className="fixed inset-0 bg-black/40 animate-backdrop-in " onClick={() => setMobileOpen(false)} />
-            <div className="relative z-10 w-80 max-w-[85vw] bg-white h-dvh border-l border-[#E5E5E5] flex flex-col shadow-xl animate-drawer-in ">
-              <div className="h-16 px-4 border-b border-[#EDEDED] flex items-center justify-between shrink-0">
+            <div className="relative z-10 w-80 max-w-[85vw] bg-[var(--color-surface)] h-dvh border-l border-[var(--color-hairline)] flex flex-col shadow-xl animate-drawer-in ">
+              <div className="h-16 px-4 border-b border-[var(--color-hairline-soft)] flex items-center justify-between shrink-0">
                 <BrandLogo size="sm" textClassName="text-[17px]" />
                 <IconButton label="Đóng menu" onClick={() => setMobileOpen(false)} size="sm">
                   <X className="h-4 w-4" />
@@ -784,13 +775,6 @@ export function ClientHeader() {
                           className="block px-3 py-2 rounded-[6px] text-[14px] text-[#334155] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
                         >
                           Ghi chú của tôi
-                        </Link>
-                        <Link
-                          to={ROUTES.CLIENT.CV_BUILDER}
-                          onClick={() => setMobileOpen(false)}
-                          className="block px-3 py-2 rounded-[6px] text-[14px] text-[#334155] dark:text-[#E2E8F0] hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:hover:bg-[#2E1F59] dark:hover:text-[#E9D5FF] transition-colors"
-                        >
-                          Tạo CV
                         </Link>
                         <Link
                           to={ROUTES.CLIENT.PROFILE}

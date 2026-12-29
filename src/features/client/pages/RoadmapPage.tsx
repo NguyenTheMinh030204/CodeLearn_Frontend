@@ -359,6 +359,8 @@ export function RoadmapPage() {
                               categoryCode={course.categoryCode}
                               thumbnailUrl={course.thumbnailUrl}
                               title={course.courseTitle}
+                              compact
+                              inset={false}
                               className="h-full min-h-[92px]"
                             />
                           </div>

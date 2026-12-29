@@ -260,7 +260,7 @@ export function AdminDashboardPage() {
             actions={
               <Link
                 to={ROUTES.ADMIN.SUBMISSIONS}
-                className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[#6D28D9] hover:underline"
+                className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[var(--color-brand)] hover:underline"
               >
                 <span>Chi tiết bài nộp</span>
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -270,11 +270,19 @@ export function AdminDashboardPage() {
           <div className="h-[260px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={stats.submissionsByDay} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#EDEDED" vertical={false} />
-                <XAxis dataKey="dateLabel" tick={{ fontSize: 12, fill: '#5A5A5C' }} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: '#5A5A5C' }} />
-                <Tooltip contentStyle={{ borderRadius: 8, border: '1px solid #E5E5E5', fontSize: 13 }} />
-                <Bar dataKey="submissions" name="Tổng lượt nộp" fill="#6D28D9" radius={[4, 4, 0, 0]} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-hairline-soft)" vertical={false} />
+                <XAxis dataKey="dateLabel" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: 'var(--color-stone)' }} />
+                <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: 'var(--color-stone)' }} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: 'var(--color-surface)',
+                    borderRadius: 8,
+                    border: '1px solid var(--color-hairline)',
+                    color: 'var(--color-ink)',
+                    fontSize: 13,
+                  }}
+                />
+                <Bar dataKey="submissions" name="Tổng lượt nộp" fill="var(--color-primary)" radius={[4, 4, 0, 0]} />
                 <Bar dataKey="accepted" name="Accepted" fill="#10B981" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
@@ -288,7 +296,7 @@ export function AdminDashboardPage() {
             actions={
               <Link
                 to={ROUTES.ADMIN.SUBMISSIONS}
-                className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[#6D28D9] hover:underline"
+                className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[var(--color-brand)] hover:underline"
               >
                 <span>Xem tất cả</span>
                 <ArrowRight className="h-3.5 w-3.5" />

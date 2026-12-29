@@ -401,7 +401,7 @@ export function CourseListPage({ enrolledOnly = false }: { enrolledOnly?: boolea
 
         {/* Tier 2: Category Chips */}
         <div className="flex items-center justify-between gap-3 pt-2.5 border-t border-[var(--color-hairline-soft)]">
-          <div className="flex flex-1 min-w-0 items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+          <div className="flex flex-1 min-w-0 items-center gap-2 overflow-x-auto pb-1 scrollbar-none sm:flex-wrap sm:overflow-visible">
             <button
               type="button"
               onClick={() => handleSelectCategory('')}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2, Circle, RotateCcw } from 'lucide-react';
+import { ArrowRight, CalendarCheck2, CheckCircle2, Circle, RotateCcw } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { ROUTES } from '@/app/routes/route-paths';
@@ -133,6 +133,13 @@ export function ProblemListPage() {
   const hardTotal = problems.filter((p) => p.difficulty === 'Hard').length;
   const hardSolved = problems.filter((p) => p.difficulty === 'Hard' && p.isSolved).length;
 
+  const unsolvedPool = problems.filter((p) => !p.isSolved);
+  const pickPool = unsolvedPool.length > 0 ? unsolvedPool : problems;
+  const dailyPick =
+    !hasActiveFilters && pickPool.length > 0
+      ? pickPool[new Date().getDate() % pickPool.length]
+      : null;
+
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
   const paged = problems.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
@@ -253,22 +260,22 @@ export function ProblemListPage() {
       />
 
       {/* Compact Intro & Balanced Progress Block */}
-      <header className="pb-5 border-b border-[#E5E7EB] dark:border-[#362666] flex flex-col lg:flex-row lg:items-end justify-between gap-5">
+      <header className="pb-5 border-b border-[var(--color-hairline)] flex flex-col lg:flex-row lg:items-end justify-between gap-5">
         <div className="space-y-1.5 max-w-2xl">
-          <h1 className="text-[22px] sm:text-[24px] font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC] leading-tight">
+          <h1 className="font-display text-[24px] sm:text-[28px] font-bold tracking-[-0.025em] text-[var(--color-ink)] leading-tight">
             Ngân hàng bài tập thực hành
           </h1>
-          <p className="text-[14px] text-[#475569] dark:text-[#94A3B8] leading-relaxed">
+          <p className="text-[14px] text-[var(--color-stone)] leading-relaxed">
             Rèn luyện thuật toán, xử lý dữ liệu, truy vấn SQL và kịch bản Bash với hệ thống chấm bài tự động.
           </p>
           {!loading && !error && (
-            <p className="pt-0.5 text-[12.5px] text-[#64748B] dark:text-[#94A3B8] tabular-nums">
-              <strong className="font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+            <p className="pt-0.5 text-[12.5px] text-[var(--color-stone)] tabular-nums">
+              <strong className="font-semibold text-[var(--color-ink)]">
                 {totalCount}
               </strong>{' '}
               bài tập
-              <span className="mx-2 text-[#CBD5E1] dark:text-[#475569]">•</span>
-              <strong className="font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+              <span className="mx-2 opacity-50">•</span>
+              <strong className="font-semibold text-[var(--color-ink)]">
                 {earnedPoints}
               </strong>{' '}
               điểm tích lũy
@@ -276,17 +283,17 @@ export function ProblemListPage() {
           )}
         </div>
 
-        {/* Balanced Progress Summary */}
-        <div className="w-full lg:w-[340px] shrink-0 rounded-[10px] border border-[#E5E1EF] dark:border-[#362666] bg-[#FAF8FF]/80 dark:bg-[#241747] px-4 py-3 space-y-2">
+        {/* Balanced Progress Summary + Stacked Difficulty Distribution */}
+        <div className="w-full lg:w-[360px] shrink-0 rounded-[10px] border border-[var(--color-hairline)] bg-[var(--color-surface)] px-4 py-3.5 space-y-2.5 shadow-2xs">
           <div className="flex items-baseline justify-between gap-2">
-            <span className="text-[12.5px] font-medium text-[#475569] dark:text-[#CBD5E1]">
+            <span className="text-[12.5px] font-medium text-[var(--color-stone)]">
               Tiến độ hoàn thành
             </span>
             <div className="flex items-baseline gap-1.5 tabular-nums">
-              <span className="text-[15px] font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+              <span className="text-[15px] font-bold text-[var(--color-ink)]">
                 {solvedCount}/{totalCount}
               </span>
-              <span className="text-[12px] font-semibold text-[#6D28D9] dark:text-[#C4B5FD]">
+              <span className="text-[12px] font-semibold text-[var(--color-brand)]">
                 ({progressPercent}%)
               </span>
             </div>
@@ -294,7 +301,34 @@ export function ProblemListPage() {
 
           <ProgressBar value={solvedCount} max={Math.max(1, totalCount)} size="sm" />
 
-          <div className="flex items-center justify-between gap-2 pt-0.5 text-[12px] tabular-nums text-[#64748B] dark:text-[#94A3B8]">
+          {/* Stacked difficulty ratio bar */}
+          {totalCount > 0 && (
+            <div className="h-1.5 w-full rounded-full bg-[var(--color-surface-soft)] overflow-hidden flex gap-0.5">
+              {easySolved > 0 && (
+                <div
+                  className="h-full bg-[#16A34A] transition-all"
+                  style={{ width: `${(easySolved / totalCount) * 100}%` }}
+                  title={`Dễ: ${easySolved}/${easyTotal}`}
+                />
+              )}
+              {mediumSolved > 0 && (
+                <div
+                  className="h-full bg-[#F59E0B] transition-all"
+                  style={{ width: `${(mediumSolved / totalCount) * 100}%` }}
+                  title={`Trung bình: ${mediumSolved}/${mediumTotal}`}
+                />
+              )}
+              {hardSolved > 0 && (
+                <div
+                  className="h-full bg-[#DC2626] transition-all"
+                  style={{ width: `${(hardSolved / totalCount) * 100}%` }}
+                  title={`Khó: ${hardSolved}/${hardTotal}`}
+                />
+              )}
+            </div>
+          )}
+
+          <div className="flex items-center justify-between gap-2 pt-0.5 text-[12px] tabular-nums text-[var(--color-stone)]">
             <span>
               <span className="font-medium text-[#15803D] dark:text-[#4ADE80]">Dễ</span>{' '}
               {easySolved}/{easyTotal}
@@ -310,6 +344,47 @@ export function ProblemListPage() {
           </div>
         </div>
       </header>
+
+      {/* Thử thách gợi ý hôm nay */}
+      {!loading && !error && dailyPick && (
+        <div className="rounded-[10px] border border-[var(--color-primary)]/35 bg-[var(--color-brand-soft)]/70 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="h-8 w-8 rounded-[8px] bg-[var(--color-primary)] text-[var(--color-on-primary)] flex items-center justify-center shrink-0">
+              <CalendarCheck2 className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2 text-[11.5px]">
+                <span className="font-bold uppercase tracking-wider text-[var(--color-brand)]">
+                  Thử thách hôm nay
+                </span>
+                <span className="font-mono font-semibold text-[var(--color-stone)]">
+                  {dailyPick.code}
+                </span>
+                <span
+                  className={cn(
+                    'font-medium',
+                    DIFFICULTY_STYLES[dailyPick.difficulty].textClass
+                  )}
+                >
+                  • {DIFFICULTY_STYLES[dailyPick.difficulty].label}
+                </span>
+              </div>
+              <p className="text-[14px] font-semibold text-[var(--color-ink)] truncate">
+                {dailyPick.title}
+              </p>
+            </div>
+          </div>
+          <Button
+            size="sm"
+            variant="primary"
+            rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
+            onClick={() => handleOpenProblem(dailyPick.id)}
+            className="shrink-0 w-full sm:w-auto"
+          >
+            {dailyPick.isSolved ? 'Làm lại bài này' : 'Giải bài ngay'}
+          </Button>
+        </div>
+      )}
 
       {/* Unified Search & Filter Toolbar */}
       <section aria-label="Tìm kiếm và lọc bài tập" className="space-y-2.5">
@@ -369,9 +444,9 @@ export function ProblemListPage() {
 
         {hasActiveFilters && (
           <div className="flex items-center justify-between gap-2 text-[12.5px]">
-            <span className="text-[#64748B] dark:text-[#94A3B8]">
+            <span className="text-[var(--color-stone)]">
               Hiển thị{' '}
-              <strong className="font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+              <strong className="font-semibold text-[var(--color-ink)] tabular-nums">
                 {totalCount}
               </strong>{' '}
               bài tập phù hợp
@@ -379,7 +454,7 @@ export function ProblemListPage() {
             <button
               type="button"
               onClick={handleResetFilters}
-              className="inline-flex items-center gap-1 font-medium text-[#6D28D9] dark:text-[#C4B5FD] hover:underline cursor-pointer"
+              className="inline-flex items-center gap-1 font-medium text-[var(--color-brand)] hover:underline cursor-pointer"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               Xóa bộ lọc
@@ -415,7 +490,7 @@ export function ProblemListPage() {
             rowKey={(r) => r.id}
             loading={loading}
             onRowClick={(row) => handleOpenProblem(row.id)}
-            className="rounded-[10px] border-[#E5E7EB] dark:border-[#362666] dark:bg-[#241747]"
+            className="rounded-[10px]"
           />
           <Pagination
             page={page}

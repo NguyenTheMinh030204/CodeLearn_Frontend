@@ -258,28 +258,30 @@ export function CourseIllustration({
         categoryCode={categoryCode}
         className={cn(
           'pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 opacity-80',
-          compact ? 'h-20 w-32' : 'h-28 w-44',
+          compact ? 'hidden' : 'h-28 w-44',
           cfg.strokeClass
         )}
       />
 
-      <div className="space-y-1.5 z-10 max-w-[65%]">
+      <div className={cn('space-y-1.5 z-10', compact ? 'max-w-full' : 'max-w-[65%]')}>
         <span className="inline-block text-[11px] font-medium uppercase tracking-wider text-[#64748B]">
           {cfg.tag}
         </span>
-        <p className="text-[14px] font-semibold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight">
+        <p className="text-[14px] font-semibold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight leading-snug">
           {cfg.label}
         </p>
       </div>
 
-      <div
-        className={cn(
-          'z-10 h-11 w-11 rounded-[10px] border flex items-center justify-center shrink-0 shadow-xs',
-          cfg.accentClass
-        )}
-      >
-        <Icon className="h-5 w-5" />
-      </div>
+      {!compact && (
+        <div
+          className={cn(
+            'z-10 h-11 w-11 rounded-[10px] border flex items-center justify-center shrink-0 shadow-xs',
+            cfg.accentClass
+          )}
+        >
+          <Icon className="h-5 w-5" />
+        </div>
+      )}
     </div>
   );
 

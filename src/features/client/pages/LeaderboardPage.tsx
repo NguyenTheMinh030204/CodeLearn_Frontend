@@ -26,6 +26,7 @@ import { Breadcrumb } from '@/shared/components/navigation/Breadcrumb';
 import { Pagination } from '@/shared/components/navigation/Pagination';
 import { Avatar } from '@/shared/components/ui/Avatar';
 import { Badge } from '@/shared/components/ui/Badge';
+import { Button } from '@/shared/components/ui/Button';
 import { Modal } from '@/shared/components/ui/Modal';
 import { cn } from '@/shared/utils/cn';
 import { formatDate } from '@/shared/utils/format';
@@ -211,6 +212,9 @@ export function LeaderboardPage() {
   };
 
   const topThree = entries.slice(0, 3);
+  const myEntry = entries.find(
+    (e) => e.isCurrentUser || (Boolean(user?.id) && e.userId === user?.id)
+  );
   const totalPages = Math.max(1, Math.ceil(entries.length / LEADERBOARD_PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
   const startIndex = (safePage - 1) * LEADERBOARD_PAGE_SIZE;
@@ -235,16 +239,16 @@ export function LeaderboardPage() {
           ]}
         />
 
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-[#E5E1EF] dark:border-[#32225C]">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-[var(--color-hairline)]">
           <div className="space-y-1.5">
             <div className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold uppercase tracking-wider text-[#0D9488] dark:text-[#2DD4BF]">
               <Trophy className="h-3.5 w-3.5" />
               <span>Vinh danh học tập</span>
             </div>
-            <h1 className="text-[28px] sm:text-[32px] font-bold tracking-tight text-[#171329] dark:text-[#F8FAFC] leading-tight uppercase">
+            <h1 className="font-display text-[26px] sm:text-[32px] font-bold tracking-[-0.025em] text-[var(--color-ink)] leading-tight">
               Bảng xếp hạng
             </h1>
-            <p className="text-[15px] leading-relaxed text-[#625B75] dark:text-[#B4ACC9] max-w-2xl">
+            <p className="text-[15px] leading-relaxed text-[var(--color-stone)] max-w-2xl">
               Xếp hạng tính theo điểm và số bài giải đúng từ kho bài tập công khai (mục Luyện tập), không tính bài tập trong khóa học.
             </p>
           </div>
@@ -252,7 +256,7 @@ export function LeaderboardPage() {
           <div
             role="tablist"
             aria-label="Lọc bảng xếp hạng theo thời gian"
-            className="grid grid-cols-3 sm:inline-flex items-center gap-1 p-1 rounded-[10px] bg-[#F1F5F9] dark:bg-[#241747] border border-[#E2E8F0] dark:border-[#362666] w-full sm:w-auto self-start lg:self-auto"
+            className="grid grid-cols-3 sm:inline-flex items-center gap-1 p-1 rounded-[10px] bg-[var(--color-surface-soft)] border border-[var(--color-hairline)] w-full sm:w-auto self-start lg:self-auto"
           >
             {PERIOD_OPTIONS.map((opt) => {
               const isActive = period === opt.key;
@@ -264,10 +268,10 @@ export function LeaderboardPage() {
                   aria-selected={isActive}
                   onClick={() => setPeriod(opt.key)}
                   className={cn(
-                    'h-9 px-3 sm:px-4 rounded-[7px] text-[13.5px] sm:text-[14px] font-medium transition-all duration-150 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6D28D9] focus-visible:ring-offset-1',
+                    'h-9 px-3 sm:px-4 rounded-[7px] text-[13.5px] sm:text-[14px] font-medium transition-all duration-150 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-1',
                     isActive
-                      ? 'bg-[#171329] text-white shadow-sm ring-1 ring-[#171329]/10 dark:bg-[#6D28D9] dark:text-white dark:ring-[#A855F7]/30'
-                      : 'text-[#4E4663] hover:bg-white/80 hover:text-[#171329] dark:text-[#C4B5FD] dark:hover:bg-[#32225C]/70 dark:hover:text-white'
+                      ? 'bg-[var(--color-primary)] text-[var(--color-on-primary)] shadow-sm'
+                      : 'text-[var(--color-ink-secondary)] hover:bg-[var(--color-surface)]/80 hover:text-[var(--color-ink)]'
                   )}
                 >
                   {opt.label}
@@ -316,10 +320,10 @@ export function LeaderboardPage() {
                     type="button"
                     onClick={() => void openProfile(entry.userId)}
                     className={cn(
-                      'group relative w-full text-left rounded-[12px] border bg-white dark:bg-[#1E1638] overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6D28D9]',
+                      'group relative w-full text-left rounded-[12px] border bg-[var(--color-surface)] overflow-hidden transition-all duration-200 hover:-translate-y-1 hover:shadow-[var(--shadow-md)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]',
                       style.cardBorder,
                       getPodiumOrderClass(entry.rank),
-                      isFirst && 'md:shadow-xs'
+                      isFirst && 'md:-translate-y-2 md:shadow-[var(--shadow-sm)]'
                     )}
                   >
                     <div className={cn('h-1.5 w-full', style.topBar)} />
@@ -382,26 +386,26 @@ export function LeaderboardPage() {
                       </div>
                     </div>
 
-                    <div className="px-4 lg:px-5 py-3.5 border-t border-[#F1F5F9] dark:border-[#2D2052] bg-white dark:bg-[#1E1638] flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[13.5px]">
-                      <span className="text-[#4E4663] dark:text-[#C4B5FD]">
-                        <strong className="tabular-nums font-semibold text-[#171329] dark:text-[#F8FAFC]">
+                    <div className="px-4 lg:px-5 py-3.5 border-t border-[var(--color-hairline-soft)] bg-[var(--color-surface)] flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[13.5px]">
+                      <span className="text-[var(--color-stone)]">
+                        <strong className="tabular-nums font-semibold text-[var(--color-ink)]">
                           {entry.solvedCount}
                         </strong>{' '}
                         bài đã giải
                       </span>
-                      <span className="text-[#625B75] dark:text-[#94A3B8]">
-                        <strong className="tabular-nums font-medium text-[#171329] dark:text-[#E2E8F0]">
+                      <span className="text-[var(--color-stone)]">
+                        <strong className="tabular-nums font-medium text-[var(--color-ink)]">
                           {entry.acceptedCount}
                         </strong>{' '}
                         Accepted
                       </span>
                       {entry.totalSolveDurationSeconds != null && entry.totalSolveDurationSeconds > 0 && (
                         <span
-                          className="text-[#625B75] dark:text-[#94A3B8]"
+                          className="text-[var(--color-stone)]"
                           title="Tổng thời gian hoàn thành bài tập có tính giờ"
                         >
                           TG:{' '}
-                          <strong className="tabular-nums font-medium text-[#171329] dark:text-[#E2E8F0]">
+                          <strong className="tabular-nums font-medium text-[var(--color-ink)]">
                             {formatSolveDuration(entry.totalSolveDurationSeconds)}
                           </strong>
                         </span>
@@ -413,21 +417,46 @@ export function LeaderboardPage() {
             </div>
           </section>
 
+          {/* Tóm tắt thứ hạng của học viên đang đăng nhập */}
+          {myEntry && (
+            <div className="rounded-[10px] border border-[var(--color-primary)]/35 bg-[var(--color-brand-soft)]/70 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <RankIndicator rank={myEntry.rank} />
+                <div className="min-w-0">
+                  <p className="text-[13.5px] font-semibold text-[var(--color-ink)] truncate">
+                    Vị trí hiện tại của bạn: <span className="font-mono">#{myEntry.rank}</span>
+                  </p>
+                  <p className="text-[12px] text-[var(--color-stone)] tabular-nums">
+                    {myEntry.solvedCount} bài đã giải · {myEntry.acceptedCount} lượt Accepted
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3 shrink-0">
+                <span className="font-mono text-[16px] font-bold text-[#008C6B] dark:text-[#34D399] tabular-nums">
+                  {myEntry.totalPoints} điểm
+                </span>
+                <Button size="sm" variant="outline" onClick={() => void openProfile(myEntry.userId)}>
+                  Xem hồ sơ
+                </Button>
+              </div>
+            </div>
+          )}
+
           {/* Khu vực D: Bảng xếp hạng chi tiết */}
           <section
             aria-label="Bảng xếp hạng chi tiết"
-            className="rounded-[12px] border border-[#E5E1EF] dark:border-[#32225C] bg-white dark:bg-[#1E1638] overflow-hidden"
+            className="rounded-[12px] border border-[var(--color-hairline)] bg-[var(--color-surface)] overflow-hidden shadow-2xs"
           >
-            <div className="px-5 py-3.5 border-b border-[#E5E1EF] dark:border-[#32225C] flex flex-wrap items-center justify-between gap-2">
+            <div className="px-5 py-3.5 border-b border-[var(--color-hairline)] flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
-                <h2 className="text-[15px] font-semibold text-[#171329] dark:text-[#F8FAFC]">
+                <h2 className="font-display text-[15.5px] font-semibold text-[var(--color-ink)]">
                   Danh sách xếp hạng
                 </h2>
-                <span className="text-[12px] tabular-nums px-2 py-0.5 rounded-full bg-[#F1F5F9] dark:bg-[#241747] text-[#4E4663] dark:text-[#C4B5FD]">
+                <span className="text-[12px] tabular-nums px-2 py-0.5 rounded-full bg-[var(--color-surface-soft)] text-[var(--color-stone)] border border-[var(--color-hairline)]">
                   {entries.length} học viên
                 </span>
               </div>
-              <p className="text-[12.5px] text-[#625B75] dark:text-[#94A3B8]">
+              <p className="text-[12.5px] text-[var(--color-stone)]">
                 Nhấn vào học viên để xem hồ sơ công khai
               </p>
             </div>

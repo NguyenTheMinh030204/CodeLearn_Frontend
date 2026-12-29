@@ -254,7 +254,7 @@ export function CourseDetailPage() {
               </ul>
             </div>
 
-            <div className="rounded-[12px] border border-[var(--color-hairline)] bg-[#FAFAFC] p-5 space-y-3.5">
+            <div className="rounded-[12px] border border-[var(--color-hairline)] bg-[var(--color-surface-soft)] p-5 space-y-3.5">
               <div className="flex items-center gap-2.5">
                 <span className="h-8 w-8 rounded-[8px] bg-[var(--color-surface)] border border-[var(--color-hairline)] text-[var(--color-stone)] flex items-center justify-center shrink-0">
                   <Compass className="h-4 w-4" />
@@ -296,7 +296,7 @@ export function CourseDetailPage() {
             </div>
 
             {course.isEnrolled && course.lessonCount > 0 && (
-              <div className="rounded-[10px] border border-[var(--color-hairline)] bg-[#FAF8FF] px-4 py-3">
+              <div className="rounded-[10px] border border-[var(--color-hairline)] bg-[var(--color-brand-soft)] px-4 py-3">
                 <ProgressBar
                   value={course.completedLessonsCount}
                   max={course.lessonCount}
@@ -326,8 +326,10 @@ export function CourseDetailPage() {
                     <div
                       key={chapter.id}
                       className={cn(
-'rounded-[10px] border bg-[var(--color-surface)] overflow-hidden transition-colors',
-                        isOpen ? 'border-[#DDD6FE]' : 'border-[var(--color-hairline)] hover:border-[#CBD5E1]'
+                        'rounded-[10px] border bg-[var(--color-surface)] overflow-hidden transition-colors',
+                        isOpen
+                          ? 'border-[var(--color-primary)]/40'
+                          : 'border-[var(--color-hairline)] hover:border-[var(--color-primary)]/30'
                       )}
                     >
                       <button
@@ -335,17 +337,19 @@ export function CourseDetailPage() {
                         onClick={() => toggleChapter(chapter.id)}
                         aria-expanded={isOpen}
                         className={cn(
-'w-full px-4 sm:px-5 py-3.5 transition-colors flex items-center justify-between gap-3 text-left',
-                          isOpen ? 'bg-[#FAF8FF]' : 'bg-[var(--color-surface)] hover:bg-[var(--color-surface-soft)]'
+                          'w-full px-4 sm:px-5 py-3.5 transition-colors flex items-center justify-between gap-3 text-left',
+                          isOpen
+                            ? 'bg-[var(--color-brand-soft)]'
+                            : 'bg-[var(--color-surface)] hover:bg-[var(--color-surface-soft)]'
                         )}
                       >
                         <div className="flex items-start sm:items-center gap-3 min-w-0">
                           <span
                             className={cn(
-'h-7 w-7 rounded-[7px] text-[12px] font-semibold flex items-center justify-center shrink-0 transition-colors',
+                              'h-7 w-7 rounded-[7px] text-[12px] font-semibold flex items-center justify-center shrink-0 transition-colors',
                               isOpen
-                                ? 'bg-[#6D28D9] text-white'
-                                : 'bg-[#F1F5F9] text-[var(--color-stone)]'
+                                ? 'bg-[var(--color-primary)] text-white'
+                                : 'bg-[var(--color-surface-soft)] text-[var(--color-stone)]'
                             )}
                           >
                             {String(chIdx + 1).padStart(2, '0')}
@@ -386,7 +390,7 @@ export function CourseDetailPage() {
                       </button>
 
                       {isOpen && (
-                        <ul className="divide-y divide-[#F1F5F9] border-t border-[#EDE9FE]">
+                        <ul className="divide-y divide-[var(--color-hairline-soft)] border-t border-[var(--color-hairline)]">
                           {chapter.lessons.length === 0 ? (
                             <li className="px-5 py-3.5 text-[13px] text-[var(--color-muted)]">
                               Chưa có bài học nào trong chương này.
@@ -407,7 +411,7 @@ export function CourseDetailPage() {
                                   className={cn(
                                     'px-4 sm:px-5 py-3 flex items-center justify-between gap-3 transition-colors',
                                     canAccessLessons && !isLessonLocked
-                                      ? 'hover:bg-[#FAF8FF]'
+                                      ? 'hover:bg-[var(--color-brand-soft)]'
                                       : 'hover:bg-[var(--color-surface-soft)]'
                                   )}
                                 >

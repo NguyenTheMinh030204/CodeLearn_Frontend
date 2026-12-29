@@ -49,6 +49,14 @@ function formatCountdown(targetIso: string, nowMs: number): string {
   return `${pad(hours)}:${pad(mins)}:${pad(secs)}`;
 }
 
+function getRunningProgressPercent(startIso: string, endIso: string, nowMs: number): number {
+  const start = new Date(startIso).getTime();
+  const end = new Date(endIso).getTime();
+  if (end <= start) return 100;
+  const pct = ((nowMs - start) / (end - start)) * 100;
+  return Math.min(100, Math.max(2, Math.round(pct)));
+}
+
 function getUserStatusMeta(
   status: ContestStatus,
   isRegistered: boolean
@@ -210,11 +218,11 @@ export function ContestListPage() {
       />
 
       {/* A. Header */}
-      <header className="space-y-1.5 pb-4 border-b border-[#E5E1EF] dark:border-[#362666]">
-        <h1 className="text-[24px] sm:text-[28px] font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC] leading-tight">
+      <header className="space-y-1.5 pb-4 border-b border-[var(--color-hairline)]">
+        <h1 className="font-display text-[24px] sm:text-[28px] font-bold tracking-[-0.025em] text-[var(--color-ink)] leading-tight">
           Kỳ thi lập trình (Coding Contest)
         </h1>
-        <p className="text-[14px] text-[#475569] dark:text-[#94A3B8] max-w-2xl leading-relaxed">
+        <p className="text-[14px] text-[var(--color-stone)] max-w-2xl leading-relaxed">
           Thử sức giải đề trong thời gian giới hạn, xếp hạng trực tiếp theo luật ICPC (số bài Đạt và tổng thời gian phạt).
         </p>
       </header>
@@ -238,8 +246,8 @@ export function ContestListPage() {
                 className={cn(
                   'shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium border transition-colors cursor-pointer whitespace-nowrap',
                   active
-                    ? 'bg-[#6D28D9] text-white border-[#6D28D9] shadow-xs'
-                    : 'bg-white dark:bg-[#241747] text-[#334155] dark:text-[#E2E8F0] border-[#E5E1EF] dark:border-[#362666] hover:border-[#A78BFA] hover:text-[#6D28D9] dark:hover:text-[#E9D5FF]'
+                    ? 'bg-[var(--color-primary)] text-[var(--color-on-primary)] border-[var(--color-primary)] shadow-xs'
+                    : 'bg-[var(--color-surface)] text-[var(--color-ink-secondary)] border-[var(--color-hairline)] hover:border-[var(--color-primary)]/45 hover:text-[var(--color-brand)]'
                 )}
               >
                 <span>{tab.label}</span>
@@ -248,7 +256,7 @@ export function ContestListPage() {
                     'inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1.5 text-[10.5px] font-semibold tabular-nums',
                     active
                       ? 'bg-white/20 text-white'
-                      : 'bg-[#F5F3FF] dark:bg-[#1A1033] text-[#6D28D9] dark:text-[#C4B5FD]'
+                      : 'bg-[var(--color-brand-soft)] text-[var(--color-brand)]'
                   )}
                 >
                   {tab.count}
@@ -278,15 +286,18 @@ export function ContestListPage() {
             const isEnded = liveStatus === 'Ended';
             const userStatus = getUserStatusMeta(liveStatus, contest.isRegistered);
             const hasStandings = contest.participantCount > 0;
+            const runningPercent = isRunning
+              ? getRunningProgressPercent(contest.startAt, contest.endAt, nowMs)
+              : 0;
 
             return (
               <article
                 key={contest.id}
                 className={cn(
-                  'rounded-[12px] border bg-white dark:bg-[#241747] p-4 sm:p-5 flex flex-col lg:flex-row lg:items-stretch justify-between gap-4 lg:gap-6 transition-colors shadow-2xs',
+                  'rounded-[12px] border bg-[var(--color-surface)] p-4 sm:p-5 flex flex-col lg:flex-row lg:items-stretch justify-between gap-4 lg:gap-6 transition-colors shadow-2xs',
                   isRunning
-                    ? 'border-[#BBF7D0] dark:border-[#166534] border-l-[3px] border-l-[#16A34A]'
-                    : 'border-[#E5E1EF] dark:border-[#362666] hover:border-[#C4B5FD] dark:hover:border-[#5B21B6]'
+                    ? 'border-[#16A34A]/50 border-l-[3px] border-l-[#16A34A]'
+                    : 'border-[var(--color-hairline)] hover:border-[var(--color-primary)]/45'
                 )}
               >
                 {/* 1. Left: Primary Contest Information */}
@@ -294,7 +305,7 @@ export function ContestListPage() {
                   <div className="space-y-2">
                     {/* Code + Contest Status + User Status (clearly separated) */}
                     <div className="flex flex-wrap items-center gap-2 text-[12px]">
-                      <span className="inline-flex items-center rounded-[5px] border border-[#E2E8F0] dark:border-[#362666] bg-[#F8FAFC] dark:bg-[#1A1033] px-2 py-0.5 font-mono text-[11.5px] font-semibold text-[#475569] dark:text-[#CBD5E1]">
+                      <span className="inline-flex items-center rounded-[5px] border border-[var(--color-hairline)] bg-[var(--color-surface-soft)] px-2 py-0.5 font-mono text-[11.5px] font-semibold text-[var(--color-ink-secondary)]">
                         {contest.code}
                       </span>
 
@@ -313,7 +324,7 @@ export function ContestListPage() {
 
                       {user && (
                         <>
-                          <span className="text-[#CBD5E1] dark:text-[#475569]">·</span>
+                          <span className="text-[var(--color-muted)]">·</span>
                           <span className={cn('inline-flex items-center gap-1', userStatus.className)}>
                             {userStatus.showCheck && <CheckCircle2 className="h-3.5 w-3.5" />}
                             {userStatus.label}
@@ -325,48 +336,65 @@ export function ContestListPage() {
                     {/* Title (Most prominent element) */}
                     <Link
                       to={ROUTES.CLIENT.CONTEST_DETAIL(contest.id)}
-                      className="block text-[17px] sm:text-[18.5px] font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC] hover:text-[#6D28D9] dark:hover:text-[#C4B5FD] transition-colors leading-snug"
+                      className="block font-display text-[17.5px] sm:text-[19px] font-bold tracking-tight text-[var(--color-ink)] hover:text-[var(--color-brand)] transition-colors leading-snug"
                     >
                       {contest.title}
                     </Link>
 
                     {/* Description */}
                     {contest.description && (
-                      <p className="text-[13.5px] text-[#475569] dark:text-[#CBD5E1] leading-relaxed line-clamp-2">
+                      <p className="text-[13.5px] text-[var(--color-stone)] leading-relaxed line-clamp-2">
                         {contest.description}
                       </p>
                     )}
                   </div>
 
-                  {/* Metadata Row */}
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1 text-[12.5px] text-[#64748B] dark:text-[#94A3B8] tabular-nums">
-                    <span className="inline-flex items-center gap-1.5">
-                      <CalendarClock className="h-3.5 w-3.5 text-[#6D28D9] dark:text-[#C4B5FD] shrink-0" />
-                      <span>
-                        {formatDateTime(contest.startAt)} → {formatDateTime(contest.endAt)}
+                  {/* Metadata Row + Live Contest Timeline */}
+                  <div className="space-y-2 pt-1">
+                    {isRunning && (
+                      <div className="space-y-1 max-w-md">
+                        <div className="flex items-center justify-between text-[11px] font-mono text-[#15803D] dark:text-[#4ADE80] tabular-nums">
+                          <span>Tiến trình ca thi</span>
+                          <span>{runningPercent}% thời gian đã trôi qua</span>
+                        </div>
+                        <div className="h-1.5 w-full rounded-full bg-[var(--color-surface-soft)] overflow-hidden">
+                          <div
+                            className="h-full rounded-full bg-[#16A34A] transition-all"
+                            style={{ width: `${runningPercent}%` }}
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px] text-[var(--color-stone)] tabular-nums">
+                      <span className="inline-flex items-center gap-1.5">
+                        <CalendarClock className="h-3.5 w-3.5 text-[var(--color-brand)] shrink-0" />
+                        <span>
+                          {formatDateTime(contest.startAt)} → {formatDateTime(contest.endAt)}
+                        </span>
                       </span>
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <Code2 className="h-3.5 w-3.5 shrink-0" />
-                      <span>{contest.problemCount} bài thi</span>
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <Users className="h-3.5 w-3.5 shrink-0" />
-                      <span>{contest.participantCount} thí sinh</span>
-                    </span>
-                    <span>Phạt sai: +{contest.penaltyMinutes} phút</span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <Code2 className="h-3.5 w-3.5 shrink-0" />
+                        <span>{contest.problemCount} bài thi</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <Users className="h-3.5 w-3.5 shrink-0" />
+                        <span>{contest.participantCount} thí sinh</span>
+                      </span>
+                      <span>Phạt sai: +{contest.penaltyMinutes} phút</span>
+                    </div>
                   </div>
                 </div>
 
                 {/* 2 & 3. Right: Countdown / Status Summary + Action */}
-                <div className="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end justify-between gap-3.5 pt-3.5 lg:pt-0 border-t lg:border-t-0 lg:border-l border-[#F1F5F9] dark:border-[#362666] lg:pl-6 shrink-0 lg:w-60">
+                <div className="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end justify-between gap-3.5 pt-3.5 lg:pt-0 border-t lg:border-t-0 lg:border-l border-[var(--color-hairline-soft)] lg:pl-6 shrink-0 lg:w-60">
                   {/* Timing Block */}
                   {isEnded ? (
                     <div className="text-left lg:text-right space-y-0.5">
-                      <p className="text-[11px] uppercase tracking-wider font-semibold text-[#64748B] dark:text-[#94A3B8]">
+                      <p className="text-[11px] uppercase tracking-wider font-semibold text-[var(--color-stone)]">
                         Đã kết thúc
                       </p>
-                      <p className="text-[12.5px] text-[#475569] dark:text-[#CBD5E1] tabular-nums">
+                      <p className="text-[12.5px] text-[var(--color-ink-secondary)] tabular-nums">
                         {hasStandings
                           ? `${contest.participantCount} thí sinh đã tham gia`
                           : 'Chưa có bảng xếp hạng'}
@@ -379,23 +407,23 @@ export function ContestListPage() {
                           'text-[11px] uppercase tracking-wider font-semibold',
                           isRunning
                             ? 'text-[#15803D] dark:text-[#4ADE80]'
-                            : 'text-[#64748B] dark:text-[#94A3B8]'
+                            : 'text-[var(--color-stone)]'
                         )}
                       >
                         {isRunning ? 'Còn lại' : 'Bắt đầu sau'}
                       </p>
                       <p
                         className={cn(
-                          'font-mono text-[18px] sm:text-[20px] font-bold tracking-tight tabular-nums leading-tight',
+                          'font-mono text-[18px] sm:text-[20px] font-bold tracking-tight tabular-nums leading-tight px-2.5 py-1 rounded-[7px] border inline-block',
                           isRunning
-                            ? 'text-[#15803D] dark:text-[#4ADE80]'
-                            : 'text-[#6D28D9] dark:text-[#C4B5FD]'
+                            ? 'border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D] dark:border-[#166534] dark:bg-[#052E16]/45 dark:text-[#4ADE80]'
+                            : 'border-[var(--color-hairline)] bg-[var(--color-surface-soft)] text-[var(--color-brand)]'
                         )}
                       >
                         {formatCountdown(isRunning ? contest.endAt : contest.startAt, nowMs)}
                       </p>
                       {isUpcoming && (
-                        <p className="text-[11.5px] text-[#64748B] dark:text-[#94A3B8] tabular-nums">
+                        <p className="text-[11.5px] text-[var(--color-stone)] tabular-nums">
                           Bắt đầu: {formatDateTime(contest.startAt)}
                         </p>
                       )}
