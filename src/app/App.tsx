@@ -27,7 +27,6 @@ const ROUTE_TITLES: Array<{ prefix: string; title: string }> = [
   { prefix: '/app/achievements', title: 'Thành tích & Huy hiệu — CodeLearn' },
   { prefix: '/app/profile', title: 'Hồ sơ cá nhân — CodeLearn' },
   { prefix: '/app/settings', title: 'Cài đặt — CodeLearn' },
-  { prefix: '/app/cv-builder', title: 'Tạo CV lập trình — CodeLearn' },
   { prefix: '/app/faq', title: 'Câu hỏi thường gặp — CodeLearn' },
   { prefix: '/notifications', title: 'Thông báo — CodeLearn' },
   { prefix: '/admin', title: 'Quản trị hệ thống — CodeLearn' },

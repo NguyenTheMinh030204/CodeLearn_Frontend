@@ -78,11 +78,6 @@ const LeaderboardPage = lazy(() =>
 );
 
 // 5. Công cụ hỗ trợ (tools)
-const CvBuilderPage = lazy(() =>
-  import('@/features/client/pages/CvBuilderPage').then((m) => ({
-    default: m.CvBuilderPage,
-  }))
-);
 const FaqPage = lazy(() =>
   import('@/features/client/pages/FaqPage').then((m) => ({
     default: m.FaqPage,
@@ -137,7 +132,6 @@ export const clientRoutes = (
         <Route path="courses/:courseId" element={<CourseDetailPage />} />
         <Route path="roadmap" element={<RoadmapPage />} />
         <Route path="contests" element={<ContestListPage />} />
-        <Route path="cv-builder" element={<CvBuilderPage />} />
         <Route path="faq" element={<FaqPage />} />
       </Route>
     </Route>
