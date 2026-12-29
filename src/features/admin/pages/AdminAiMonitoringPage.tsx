@@ -26,6 +26,11 @@ export function AdminAiMonitoringPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [syncingId, setSyncingId] = useState<string | null>(null);
+  const [syncingAll, setSyncingAll] = useState(false);
+  const [syncProgress, setSyncProgress] = useState<{ done: number; total: number }>({
+    done: 0,
+    total: 0,
+  });
   const [page, setPage] = useState(1);
 
   const loadData = async () => {
@@ -55,6 +60,46 @@ export function AdminAiMonitoringPage() {
       showToast(err instanceof Error ? err.message : 'Đồng bộ thất bại.', 'error');
     } finally {
       setSyncingId(null);
+    }
+  };
+
+  const handleSyncAll = async () => {
+    if (syncingAll || lessons.length === 0) return;
+    const unsynced = lessons.filter((l) => l.embeddingStatus !== 'Synced');
+    const targets = unsynced.length > 0 ? unsynced : lessons;
+
+    setSyncingAll(true);
+    setSyncProgress({ done: 0, total: targets.length });
+
+    let successCount = 0;
+    let failCount = 0;
+    const batchSize = 3;
+
+    try {
+      for (let i = 0; i < targets.length; i += batchSize) {
+        const batch = targets.slice(i, i + batchSize);
+        const results = await Promise.allSettled(
+          batch.map((item) => adminService.triggerLessonEmbedding(item.id))
+        );
+        for (const r of results) {
+          if (r.status === 'fulfilled') successCount++;
+          else failCount++;
+        }
+        setSyncProgress({ done: Math.min(i + batch.length, targets.length), total: targets.length });
+      }
+
+      if (failCount === 0) {
+        showToast(`Đã đồng bộ xong ${successCount}/${targets.length} bài học.`, 'success');
+      } else {
+        showToast(
+          `Đồng bộ xong ${successCount}/${targets.length} bài học (${failCount} bài lỗi).`,
+          'warning'
+        );
+      }
+      await loadData();
+    } finally {
+      setSyncingAll(false);
+      setSyncProgress({ done: 0, total: 0 });
     }
   };
 
@@ -118,6 +163,7 @@ export function AdminAiMonitoringPage() {
           variant="outline"
           size="sm"
           loading={syncingId === row.id}
+          disabled={syncingAll || (syncingId !== null && syncingId !== row.id)}
           leftIcon={<RefreshCw className="h-3.5 w-3.5" />}
           onClick={() => handleSync(row.id)}
         >
@@ -132,7 +178,25 @@ export function AdminAiMonitoringPage() {
       <PageHeader
         title="Theo dõi đồng bộ AI / RAG"
         description="Giám sát trạng thái tạo vector embedding (pgvector) cho nội dung bài học Markdown."
-        actions={<AdminRefreshButton onRefresh={loadData} loading={loading} />}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="primary"
+              size="sm"
+              loading={syncingAll}
+              disabled={lessons.length === 0 || syncingId !== null}
+              leftIcon={<RefreshCw className="h-3.5 w-3.5" />}
+              onClick={() => void handleSyncAll()}
+            >
+              {syncingAll
+                ? `Đang đồng bộ ${syncProgress.done}/${syncProgress.total}...`
+                : pendingCount + failedCount > 0
+                  ? `Đồng bộ tất cả (${pendingCount + failedCount})`
+                  : 'Đồng bộ lại tất cả'}
+            </Button>
+            <AdminRefreshButton onRefresh={loadData} loading={loading || syncingAll} />
+          </div>
+        }
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

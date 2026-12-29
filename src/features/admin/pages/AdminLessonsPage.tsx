@@ -115,6 +115,7 @@ export function AdminLessonsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { showToast } = useToast();
 
+  const [courseFilter, setCourseFilter] = useState(searchParams.get('courseId') ?? '');
   const [chapterFilter, setChapterFilter] = useState(searchParams.get('chapterId') ?? '');
   const [search, setSearch] = useState('');
   const [publishFilter, setPublishFilter] = useState<PublishFilter>('');
@@ -273,6 +274,16 @@ export function AdminLessonsPage() {
     return lessonScoped.filter((p) => p.categoryId === formCourse.categoryId || p.id === problemId);
   }, [problems, formCourse, problemId]);
 
+  const chapterCourseMap = useMemo(
+    () => new Map(chapters.map((ch) => [ch.id, ch.courseId])),
+    [chapters]
+  );
+
+  const visibleChapterOptions = useMemo(
+    () => (courseFilter ? chapters.filter((ch) => ch.courseId === courseFilter) : chapters),
+    [chapters, courseFilter]
+  );
+
   // Overview stats
   const totalLessonsCount = lessons.length;
   const publishedCount = lessons.filter((l) => l.isPublished).length;
@@ -281,6 +292,7 @@ export function AdminLessonsPage() {
 
   const filtered = lessons.filter((l) => {
     const q = search.trim().toLowerCase();
+    const matchCourse = !courseFilter || chapterCourseMap.get(l.chapterId) === courseFilter;
     const matchSearch =
       !q ||
       l.title.toLowerCase().includes(q) ||
@@ -291,7 +303,7 @@ export function AdminLessonsPage() {
     const matchRag = !ragFilter || l.embeddingStatus === ragFilter;
     const matchVideo =
       !videoFilter || (videoFilter === 'has_video' ? Boolean(l.videoUrl) : !l.videoUrl);
-    return matchSearch && matchPublish && matchRag && matchVideo;
+    return matchCourse && matchSearch && matchPublish && matchRag && matchVideo;
   });
 
   const sorted =
@@ -318,6 +330,7 @@ export function AdminLessonsPage() {
 
   const hasActiveFilter = Boolean(
     search.trim() ||
+      courseFilter ||
       chapterFilter ||
       publishFilter ||
       ragFilter ||
@@ -331,6 +344,7 @@ export function AdminLessonsPage() {
 
   const handleResetFilters = () => {
     setSearch('');
+    setCourseFilter('');
     setChapterFilter('');
     setSearchParams({});
     setPublishFilter('');
@@ -1743,8 +1757,8 @@ export function AdminLessonsPage() {
       </div>
 
       {/* 2-Row Search, Filters & Sort Panel */}
-      <div className="rounded-[10px] border border-[#E5E7EB] bg-white p-3.5 space-y-2.5">
-        <div className="flex flex-col md:flex-row gap-2.5">
+      <div className="rounded-[10px] border border-[var(--color-hairline)] bg-[var(--color-surface)] p-3.5 space-y-2.5">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5">
           <SearchInput
             value={search}
             onChange={(v) => {
@@ -1752,22 +1766,49 @@ export function AdminLessonsPage() {
               setPage(1);
             }}
             placeholder="Tìm theo tên bài học, chương hoặc khóa học..."
-            className="flex-1"
+            className="md:col-span-5"
+          />
+          <Select
+            value={courseFilter}
+            onChange={(e) => {
+              const nextCourseId = e.target.value;
+              setCourseFilter(nextCourseId);
+              const keepChapter =
+                chapterFilter && (!nextCourseId || chapterCourseMap.get(chapterFilter) === nextCourseId)
+                  ? chapterFilter
+                  : '';
+              if (keepChapter !== chapterFilter) setChapterFilter(keepChapter);
+              const nextParams: Record<string, string> = {};
+              if (nextCourseId) nextParams.courseId = nextCourseId;
+              if (keepChapter) nextParams.chapterId = keepChapter;
+              setSearchParams(nextParams);
+              setPage(1);
+            }}
+            placeholder="Tất cả khóa học"
+            options={courses.map((c) => ({
+              value: c.id,
+              label: c.title,
+            }))}
+            className="md:col-span-3"
+            aria-label="Lọc theo khóa học"
           />
           <Select
             value={chapterFilter}
             onChange={(e) => {
               const val = e.target.value;
               setChapterFilter(val);
-              setSearchParams(val ? { chapterId: val } : {});
+              const nextParams: Record<string, string> = {};
+              if (courseFilter) nextParams.courseId = courseFilter;
+              if (val) nextParams.chapterId = val;
+              setSearchParams(nextParams);
               setPage(1);
             }}
             placeholder="Tất cả chương học"
-            options={chapters.map((ch) => ({
+            options={visibleChapterOptions.map((ch) => ({
               value: ch.id,
-              label: `${ch.courseTitle} — ${ch.title}`,
+              label: courseFilter ? ch.title : `${ch.courseTitle} — ${ch.title}`,
             }))}
-            className="md:w-80"
+            className="md:col-span-4"
             aria-label="Lọc theo chương học"
           />
         </div>
