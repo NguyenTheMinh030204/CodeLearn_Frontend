@@ -5,7 +5,7 @@
 
 @theme {
   --font-sans: "Inter", Arial, sans-serif;
-  --font-display: "Plus Jakarta Sans", "Inter", Arial, sans-serif;
+  --font-display: "Inter", Arial, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 

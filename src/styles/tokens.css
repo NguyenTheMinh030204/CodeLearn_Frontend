@@ -78,7 +78,7 @@
 
   /* Typography */
   --font-family-base: 'Inter', Arial, sans-serif;
-  --font-display: 'Plus Jakarta Sans', 'Inter', Arial, sans-serif;
+  --font-display: 'Inter', Arial, sans-serif;
   --font-sans: var(--font-family-base);
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
