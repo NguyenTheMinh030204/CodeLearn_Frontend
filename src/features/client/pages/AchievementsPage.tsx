@@ -13,6 +13,10 @@ import { PageSkeleton } from '@/shared/components/feedback/LoadingState';
 import { Breadcrumb } from '@/shared/components/navigation/Breadcrumb';
 import { Pagination } from '@/shared/components/navigation/Pagination';
 import { Badge } from '@/shared/components/ui/Badge';
+import {
+  BadgeDetailModal,
+  type BadgeDetailModalData,
+} from '@/shared/components/ui/BadgeDetailModal';
 import { Card } from '@/shared/components/ui/Card';
 import { useCountUp } from '@/shared/hooks/useCountUp';
 import { cn } from '@/shared/utils/cn';
@@ -25,6 +29,7 @@ export function AchievementsPage() {
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 9;
   const [error, setError] = useState('');
+  const [selectedBadge, setSelectedBadge] = useState<BadgeDetailModalData | null>(null);
   const [summary, setSummary] = useState<{
     totalPoints: number;
     solvedCount: number;
@@ -136,14 +141,23 @@ export function AchievementsPage() {
             key={badge.id}
             padding="md"
             hoverable
+            onClick={() => setSelectedBadge(badge)}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                setSelectedBadge(badge);
+              }
+            }}
             className={
               badge.isEarned
-                ? 'border-[#16A34A]/45 bg-[#ECFDF5]/40 dark:bg-[#052E16]/35'
-                : undefined
+                ? 'cursor-pointer border-[#16A34A]/45 bg-[#ECFDF5]/40 dark:bg-[#052E16]/35'
+                : 'cursor-pointer'
             }
           >
             <div className="flex items-start justify-between gap-3">
-              <div className="h-9 w-9 rounded-[8px] border border-[var(--color-hairline)] bg-[var(--color-surface-soft)] flex items-center justify-center shrink-0 overflow-hidden">
+              <div className="h-11 w-11 rounded-[10px] border border-[var(--color-hairline)] bg-[var(--color-surface-soft)] flex items-center justify-center shrink-0 overflow-hidden">
                 {badge.iconUrl ? (
                   <img
                     src={badge.iconUrl}
@@ -151,7 +165,7 @@ export function AchievementsPage() {
                     className={
                       badge.isEarned
                         ? 'h-full w-full object-cover'
-                        : 'h-full w-full object-cover opacity-40 grayscale'
+                        : 'h-full w-full object-cover opacity-80'
                     }
                   />
                 ) : badge.isEarned ? (
@@ -199,6 +213,8 @@ export function AchievementsPage() {
         pageSize={PAGE_SIZE}
         onPageChange={setPage}
       />
+
+      <BadgeDetailModal badge={selectedBadge} onClose={() => setSelectedBadge(null)} />
     </div>
   );
 }

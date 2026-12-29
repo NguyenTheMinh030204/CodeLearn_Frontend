@@ -24,6 +24,10 @@ import {
 import { useAuth } from '@/app/providers/AuthProvider';
 import { ROUTES } from '@/app/routes/route-paths';
 import {
+  BadgeDetailModal,
+  type BadgeDetailModalData,
+} from '@/shared/components/ui/BadgeDetailModal';
+import {
   analyticsService,
   type ActivityHeatmapData,
   type PublicLearnerProfile,
@@ -53,6 +57,7 @@ export function PublicProfilePage() {
   const [profile, setProfile] = useState<PublicLearnerProfile | null>(null);
   const [heatmap, setHeatmap] = useState<ActivityHeatmapData | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
+  const [selectedBadge, setSelectedBadge] = useState<BadgeDetailModalData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -433,9 +438,16 @@ export function PublicProfilePage() {
                 ) : (
                   <div className="flex flex-wrap gap-2.5">
                     {profile.earnedBadges.map((badge) => (
-                      <div
+                      <button
                         key={badge.id}
-                        className="inline-flex items-center gap-2 px-3 py-2 rounded-[8px] border border-[#A7F3D0] dark:border-[#065F46] bg-[#ECFDF5]/60 dark:bg-[#052E16]/30"
+                        type="button"
+                        onClick={() =>
+                          setSelectedBadge({
+                            ...badge,
+                            isEarned: true,
+                          })
+                        }
+                        className="inline-flex items-center gap-2 px-3 py-2 rounded-[8px] border border-[#A7F3D0] dark:border-[#065F46] bg-[#ECFDF5]/60 dark:bg-[#052E16]/30 hover:border-[#10B981] dark:hover:border-[#34D399] transition-colors cursor-pointer text-left"
                       >
                         <div className="h-7 w-7 rounded-[6px] bg-white dark:bg-[#241747] border border-[#A7F3D0] dark:border-[#065F46] flex items-center justify-center shrink-0 overflow-hidden">
                           {badge.iconUrl ? (
@@ -451,7 +463,7 @@ export function PublicProfilePage() {
                         <span className="text-[13px] font-medium text-[#171329] dark:text-[#F8FAFC]">
                           {badge.name}
                         </span>
-                      </div>
+                      </button>
                     ))}
                   </div>
                 )}
@@ -567,6 +579,8 @@ export function PublicProfilePage() {
           heatmap={heatmap}
         />
       )}
+
+      <BadgeDetailModal badge={selectedBadge} onClose={() => setSelectedBadge(null)} />
     </div>
   );
 }

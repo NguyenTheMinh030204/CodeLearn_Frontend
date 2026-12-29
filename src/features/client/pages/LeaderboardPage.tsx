@@ -26,6 +26,10 @@ import { Breadcrumb } from '@/shared/components/navigation/Breadcrumb';
 import { Pagination } from '@/shared/components/navigation/Pagination';
 import { Avatar } from '@/shared/components/ui/Avatar';
 import { Badge } from '@/shared/components/ui/Badge';
+import {
+  BadgeDetailModal,
+  type BadgeDetailModalData,
+} from '@/shared/components/ui/BadgeDetailModal';
 import { Button } from '@/shared/components/ui/Button';
 import { Modal } from '@/shared/components/ui/Modal';
 import { cn } from '@/shared/utils/cn';
@@ -171,6 +175,7 @@ export function LeaderboardPage() {
   const [profile, setProfile] = useState<PublicLearnerProfile | null>(null);
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileError, setProfileError] = useState('');
+  const [selectedBadge, setSelectedBadge] = useState<BadgeDetailModalData | null>(null);
 
   const loadData = async () => {
     setLoading(true);
@@ -749,9 +754,16 @@ export function LeaderboardPage() {
               ) : (
                 <div className="flex flex-wrap gap-2 max-h-[200px] overflow-y-auto pr-1">
                   {profile.earnedBadges.map((badge) => (
-                    <div
+                    <button
                       key={badge.id}
-                      className="inline-flex items-center gap-2 px-3 py-2 rounded-[8px] border border-[#A7F3D0] bg-[#ECFDF5]/40"
+                      type="button"
+                      onClick={() =>
+                        setSelectedBadge({
+                          ...badge,
+                          isEarned: true,
+                        })
+                      }
+                      className="inline-flex items-center gap-2 px-3 py-2 rounded-[8px] border border-[#A7F3D0] bg-[#ECFDF5]/40 hover:border-[#10B981] transition-colors cursor-pointer text-left"
                     >
                       <div className="h-7 w-7 rounded-[6px] bg-white border border-[#A7F3D0] flex items-center justify-center shrink-0 overflow-hidden">
                         {badge.iconUrl ? (
@@ -765,7 +777,7 @@ export function LeaderboardPage() {
                         )}
                       </div>
                       <span className="text-[13px] font-medium text-[#0A0A0A]">{badge.name}</span>
-                    </div>
+                    </button>
                   ))}
                 </div>
               )}
@@ -773,6 +785,8 @@ export function LeaderboardPage() {
           </div>
         )}
       </Modal>
+
+      <BadgeDetailModal badge={selectedBadge} onClose={() => setSelectedBadge(null)} />
     </div>
   );
 }
